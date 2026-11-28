@@ -21,6 +21,8 @@ export interface DetailsCardProps {
   columns?: 1 | 4;
   /** Content on the right of the title, such as a link. */
   aside?: ReactNode;
+  /** Content under the pairs, in the same card (a list, a note). */
+  footer?: ReactNode;
 }
 
 const LAYOUT = {
@@ -43,7 +45,13 @@ function hasNoValue(value: ReactNode): boolean {
  * placeholder. It does not know the domain: the caller gives the title, the labels and the values
  * already translated and formatted.
  */
-export function DetailsCard({ title, fields, columns = 1, aside }: DetailsCardProps): ReactElement {
+export function DetailsCard({
+  title,
+  fields,
+  columns = 1,
+  aside,
+  footer,
+}: DetailsCardProps): ReactElement {
   const { t } = useTranslation("common");
 
   return (
@@ -68,6 +76,7 @@ export function DetailsCard({ title, fields, columns = 1, aside }: DetailsCardPr
           </div>
         ))}
       </dl>
+      {footer ? <div className="mt-4">{footer}</div> : null}
     </Card>
   );
 }
