@@ -13,7 +13,7 @@ import {
   toLessonSubmitError,
   type LessonAlertErrorKind,
 } from "../lib/lesson-errors";
-import { applySavedLesson, invalidateLesson } from "../lib/lesson-queries";
+import { applyCancelledLesson, invalidateLesson } from "../lib/lesson-queries";
 import {
   cancelLessonFormSchema,
   LESSON_LIMITS,
@@ -34,7 +34,8 @@ export interface CancelLessonDialogProps {
  * live region and would be read together with the title of the dialog. The text has no number of
  * members, because there is no allocation yet. Cancelar aula (`danger`) sends
  * `PATCH /lessons/:id/cancel`, and on success the toast says so, the cache of the lesson becomes
- * the answer (it is cancelled now) and the dialog closes.
+ * the answer (it is cancelled now), the queue of applications, the agenda and the assignments are
+ * told (`applyCancelledLesson`) and the dialog closes.
  *
  * An empty reason, or one with only spaces, is refused on the field, with the focus there, and
  * nothing is sent. The errors of the API go to the reason (a `VALIDATION_FAILED` that points at it)
@@ -60,7 +61,7 @@ export function CancelLessonDialog({
   });
 
   const cancelLesson = useCancelLesson({
-    mutation: { onSuccess: (lesson) => void applySavedLesson(queryClient, lesson) },
+    mutation: { onSuccess: (lesson) => void applyCancelledLesson(queryClient, lesson) },
   });
   const isPending = cancelLesson.isPending;
   const isAlreadyCancelled = submitError === "lessonCancelled";

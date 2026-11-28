@@ -1,16 +1,25 @@
 import { QueryClient } from "@tanstack/react-query";
 import { describe, expect, it, vi } from "vitest";
 
+import {
+  getListLessonAssignmentsQueryKey,
+  getListMemberAssignmentsQueryKey,
+  getListMyAssignmentsQueryKey,
+  getListOpenLessonsQueryKey,
+  getListPendingApplicationsQueryKey,
+} from "@api/generated/assignments/assignments";
 import { getGetClassQueryKey } from "@api/generated/classes/classes";
 import {
   getGetLessonQueryKey,
   getListLessonsCalendarQueryKey,
   getListLessonsQueryKey,
 } from "@api/generated/lessons/lessons";
+import { getGetMemberQueryKey, getListMembersQueryKey } from "@api/generated/people/people";
 
 import { fetchLessonPlanPrefill } from "../lib/lesson-plan-prefill";
-import { applySavedLesson, invalidateLesson } from "../lib/lesson-queries";
+import { applyCancelledLesson, applySavedLesson, invalidateLesson } from "../lib/lesson-queries";
 import {
+  buildCancelledLesson,
   buildLesson,
   buildLessonPlanDetail,
   buildRescheduledLesson,
@@ -101,6 +110,85 @@ describe("applySavedLesson", () => {
 
     expect(isInvalidated(queryClient, getGetClassQueryKey(CLASS_ID))).toBe(true);
     expect(isInvalidated(queryClient, otherClassKey)).toBe(false);
+  });
+});
+
+describe("applyCancelledLesson", () => {
+  const MEMBER_A_ID = "01952ef7-0000-7000-8000-0000000000b1";
+  const MEMBER_B_ID = "01952ef7-0000-7000-8000-0000000000b2";
+
+  /** The seeded cache, plus what cancelling a lesson changes for who is in it and who applies. */
+  function seededForCancelling() {
+    const { queryClient, keys } = seededQueryClient();
+    const more = {
+      lessonAssignments: getListLessonAssignmentsQueryKey(LESSON_ID),
+      otherLessonAssignments: getListLessonAssignmentsQueryKey(OTHER_LESSON_ID),
+      queue: [...getListPendingApplicationsQueryKey({ status: "pending" })] as const,
+      agenda: [...getListMyAssignmentsQueryKey({ from: "2026-03-16", to: "2026-04-12" })] as const,
+      openLessons: getListOpenLessonsQueryKey(),
+      memberA: getListMemberAssignmentsQueryKey(MEMBER_A_ID),
+      memberB: getListMemberAssignmentsQueryKey(MEMBER_B_ID),
+      membersList: getListMembersQueryKey(),
+      memberDetail: getGetMemberQueryKey(MEMBER_A_ID),
+    };
+    for (const key of Object.values(more)) queryClient.setQueryData(key, []);
+
+    return { queryClient, keys: { ...keys, ...more } };
+  }
+
+  it("marks the queue, the agenda, the open lessons and the assignments of the lesson and of every member as out of date", async () => {
+    const { queryClient, keys } = seededForCancelling();
+
+    await applyCancelledLesson(queryClient, buildCancelledLesson());
+
+    expect(isInvalidated(queryClient, keys.queue)).toBe(true);
+    expect(isInvalidated(queryClient, keys.agenda)).toBe(true);
+    expect(isInvalidated(queryClient, keys.openLessons)).toBe(true);
+    expect(isInvalidated(queryClient, keys.lessonAssignments)).toBe(true);
+    expect(isInvalidated(queryClient, keys.memberA)).toBe(true);
+    expect(isInvalidated(queryClient, keys.memberB)).toBe(true);
+  });
+
+  it("does everything applySavedLesson does: the detail becomes the answer, and the lists, the calendar and the class are out of date", async () => {
+    const { queryClient, keys } = seededForCancelling();
+    const cancelled = buildCancelledLesson();
+
+    await applyCancelledLesson(queryClient, cancelled);
+
+    expect(queryClient.getQueryData(keys.lesson)).toEqual(cancelled);
+    expect(isInvalidated(queryClient, keys.lesson)).toBe(false);
+    expect(isInvalidated(queryClient, keys.list)).toBe(true);
+    expect(isInvalidated(queryClient, keys.calendar)).toBe(true);
+    expect(isInvalidated(queryClient, keys.class)).toBe(true);
+  });
+
+  it("leaves the other lessons, their assignments and what is not about assignments alone", async () => {
+    const { queryClient, keys } = seededForCancelling();
+
+    await applyCancelledLesson(queryClient, buildCancelledLesson());
+
+    expect(isInvalidated(queryClient, keys.otherLesson)).toBe(false);
+    expect(isInvalidated(queryClient, keys.otherLessonAssignments)).toBe(false);
+    expect(isInvalidated(queryClient, keys.course)).toBe(false);
+  });
+
+  it("takes only the assignments of the members: the list of members and a member's own detail stay", async () => {
+    const { queryClient, keys } = seededForCancelling();
+
+    await applyCancelledLesson(queryClient, buildCancelledLesson());
+
+    expect(isInvalidated(queryClient, keys.membersList)).toBe(false);
+    expect(isInvalidated(queryClient, keys.memberDetail)).toBe(false);
+  });
+
+  it("invalidates the assignments of a member nobody mentioned: it does not need to know who was in the lesson", async () => {
+    const { queryClient } = seededForCancelling();
+    const strangerKey = getListMemberAssignmentsQueryKey("01952ef7-0000-7000-8000-0000000000ff");
+    queryClient.setQueryData(strangerKey, []);
+
+    await applyCancelledLesson(queryClient, buildCancelledLesson());
+
+    expect(isInvalidated(queryClient, strangerKey)).toBe(true);
   });
 });
 

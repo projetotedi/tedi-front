@@ -1,5 +1,11 @@
 import type { QueryClient } from "@tanstack/react-query";
 
+import {
+  getListLessonAssignmentsQueryKey,
+  getListMyAssignmentsQueryKey,
+  getListOpenLessonsQueryKey,
+  getListPendingApplicationsQueryKey,
+} from "@api/generated/assignments/assignments";
 import { getGetClassQueryKey } from "@api/generated/classes/classes";
 import {
   getGetLessonQueryKey,
@@ -16,6 +22,14 @@ const [LESSON_CALENDAR_KEY] = getListLessonsCalendarQueryKey();
 
 function isLessonListKey(queryKey: readonly unknown[]): boolean {
   return queryKey[0] === LESSON_LISTS_KEY || queryKey[0] === LESSON_CALENDAR_KEY;
+}
+
+/** `/members/:id/assignments`: the list of one member, which is the first element of its key. */
+const MEMBER_ASSIGNMENTS_KEY = /^\/members\/[^/]+\/assignments$/;
+
+function isMemberAssignmentsKey(queryKey: readonly unknown[]): boolean {
+  const [path] = queryKey;
+  return typeof path === "string" && MEMBER_ASSIGNMENTS_KEY.test(path);
 }
 
 /**
@@ -41,6 +55,43 @@ export async function applySavedLesson(
   await Promise.all([
     queryClient.invalidateQueries({ predicate: ({ queryKey }) => isLessonListKey(queryKey) }),
     queryClient.invalidateQueries({ queryKey: getGetClassQueryKey(lesson.class.id) }),
+  ]);
+}
+
+/**
+ * What the app has to know after a lesson is cancelled, with the lesson the API answered
+ * (GUS-184). Cancelling ends the places in it (GUS-179): the confirmed assignments and the pending
+ * direct ones become `cancelled`, and the pending applications become `expired` and leave the queue.
+ * So, besides everything `applySavedLesson` does (the detail becomes the answer, the lists of
+ * lessons, the calendar and the class are out of date):
+ *
+ * - the assignments of that lesson (`/lessons/:id/assignments`), which carry the new status and the
+ *   reason of each one;
+ * - the queue of applications (`/applications`, whatever its parameters), so the button
+ *   "Candidaturas pendentes (N)" and its dialog stop counting the lesson;
+ * - what the member who applies sees: the agenda (`/me/assignments`) and the lessons with a vacancy
+ *   (`/me/open-lessons`), whatever period they were read with;
+ * - the assignments of **every** member (`/members/:id/assignments`), by a predicate: the dialog
+ *   counts who is in the lesson, but that count can have failed, and nobody can say who was in it
+ *   without it, so no list of a member is trusted. They are fetched again when somebody looks.
+ *
+ * Importing the keys of `assignments` is importing the contract, not the module: they are
+ * generated. The hours and the attendance are not touched here: the cancellation did not tell them
+ * before either.
+ */
+export async function applyCancelledLesson(
+  queryClient: QueryClient,
+  lesson: LessonResponseDto,
+): Promise<void> {
+  await Promise.all([
+    applySavedLesson(queryClient, lesson),
+    queryClient.invalidateQueries({ queryKey: getListLessonAssignmentsQueryKey(lesson.id) }),
+    queryClient.invalidateQueries({ queryKey: getListPendingApplicationsQueryKey() }),
+    queryClient.invalidateQueries({ queryKey: getListMyAssignmentsQueryKey() }),
+    queryClient.invalidateQueries({ queryKey: getListOpenLessonsQueryKey() }),
+    queryClient.invalidateQueries({
+      predicate: ({ queryKey }) => isMemberAssignmentsKey(queryKey),
+    }),
   ]);
 }
 

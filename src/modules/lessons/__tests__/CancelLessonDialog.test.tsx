@@ -1,7 +1,10 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw";
+import type { ReactElement } from "react";
 import { describe, expect, it, vi } from "vitest";
 
+import { useListPendingApplications } from "@api/generated/assignments/assignments";
 import { getGetLessonQueryKey } from "@api/generated/lessons/lessons";
 import { LessonStatus } from "@api/generated/model";
 
@@ -33,6 +36,12 @@ async function renderCancel() {
   );
   await screen.findByRole("dialog", { name: "Cancelar aula" });
   return { ...view, onClose, onCancelled };
+}
+
+/** What the button "Candidaturas pendentes (N)" does in the app: it reads the queue of applications. */
+function QueueProbe(): ReactElement {
+  const { data } = useListPendingApplications({ status: "pending" });
+  return <p>Candidaturas: {data === undefined ? "?" : data.total}</p>;
 }
 
 describe("CancelLessonDialog", () => {
@@ -153,6 +162,33 @@ describe("CancelLessonDialog", () => {
         status: LessonStatus.cancelled,
         cancelReason: "Feriado municipal.",
       });
+    });
+
+    it("after cancelling, the queue of applications is read again", async () => {
+      const onQueue = vi.fn();
+      server.use(
+        cancelLessonHandler(),
+        http.get("*/applications", () => {
+          onQueue();
+          return HttpResponse.json({ lessons: [], total: 0 });
+        }),
+      );
+      const user = userEvent.setup();
+      const onClose = vi.fn();
+      await renderWithProviders(
+        <>
+          <QueueProbe />
+          <CancelLessonDialog lessonId={LESSON_ID} onClose={onClose} />
+        </>,
+      );
+      await screen.findByRole("dialog", { name: "Cancelar aula" });
+      await waitFor(() => expect(onQueue).toHaveBeenCalledTimes(1));
+      await user.type(reasonField(), "Feriado");
+
+      await submit(user);
+
+      await screen.findByText("Aula cancelada");
+      await waitFor(() => expect(onQueue).toHaveBeenCalledTimes(2));
     });
 
     it("refreshes the lists and the class, and leaves the other lessons alone", async () => {
