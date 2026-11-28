@@ -10,6 +10,11 @@ import { MEMBER_STATUS_COLOR } from "../lib/status-colors";
 export interface MemberDetailHeaderProps {
   member: MemberDetailResponseDto;
   /**
+   * The tags of other modules, after the department, in the same list: each one an `<li>`, or
+   * nothing (today "42h30 aprovadas", of `hours`).
+   */
+  tags?: ReactNode;
+  /**
    * The buttons of the actions area, on the right of the name. The container exists only when
    * there is something in it, so a person with no permission for any action sees no empty box.
    */
@@ -24,15 +29,20 @@ export interface MemberDetailHeaderProps {
  * for active, blue for the RA and purple for the department; they only reinforce, every tag says
  * what it is in its text.
  *
- * The "42h30 aprovadas" tag of the Figma comes with the hours bank (GUS-165), and not before.
+ * The "42h30 aprovadas" tag of the Figma belongs to `hours` and comes by the slot of the page
+ * (`tags`, GUS-188), after the department.
  *
  * The actions go on the right of this row, in the order of the Figma: Inativar (`danger`,
  * `members.deactivate`) and Editar membro (`secondary`, `members.edit`), both of GUS-194, then
- * + Lançar horas (`secondary`, `hours.logForOthers`, GUS-163) and + Nova alocação (`primary`,
- * `assignments.create`, the allocation of E5, GUS-159), which do not exist on this page yet. Each
- * one is shown only with `useCan`, never by comparing the profile.
+ * + Lançar horas (`secondary`, `hours.logForOthers`) and + Nova alocação (`primary`,
+ * `assignments.create`), which come with GUS-192. Each one is shown only with `useCan`, never by
+ * comparing the profile.
  */
-export function MemberDetailHeader({ member, actions }: MemberDetailHeaderProps): ReactElement {
+export function MemberDetailHeader({
+  member,
+  tags,
+  actions,
+}: MemberDetailHeaderProps): ReactElement {
   const { t } = useTranslation(["people", "common"]);
 
   return (
@@ -61,6 +71,7 @@ export function MemberDetailHeader({ member, actions }: MemberDetailHeaderProps)
                 <Badge tone="highlight">{member.department.name}</Badge>
               </li>
             ) : null}
+            {tags}
           </ul>
         </div>
         {actions ? <div className="flex flex-wrap gap-3">{actions}</div> : null}

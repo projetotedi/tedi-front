@@ -12,6 +12,9 @@ import { renderWithProviders, server, setupAuthTestServer } from "./test-utils";
 
 setupAuthTestServer();
 
+const DESCRIPTION =
+  "O acesso a cada tela depende do seu perfil e, em algumas, do seu departamento. As telas que você pode usar estão no menu.";
+
 function renderForbidden(route: string, role: Role, permission: Permission = "access.manage") {
   server.use(meHandler({ user: buildMeUser({ role }) }));
   return renderWithProviders(
@@ -31,12 +34,31 @@ describe("ForbiddenPage (403 do Figma)", () => {
     expect(
       await screen.findByRole("heading", { level: 2, name: "Você não tem acesso a esta tela" }),
     ).toBeInTheDocument();
-    expect(screen.getByText(/Esta área é da coordenação\./)).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /O acesso a cada tela depende do seu perfil e, em algumas, do seu departamento\./,
+      ),
+    ).toBeInTheDocument();
     expect(
       screen.getByText(/Precisa deste acesso para alguma tarefa do projeto\?/),
     ).toBeInTheDocument();
     expect(screen.queryByText("Conteúdo protegido")).not.toBeInTheDocument();
   });
+
+  it.each([
+    [Role.member, "members.list", "/members", "Membro"],
+    [Role.director, "hours.review", "/hours/review", "Diretor"],
+  ] as const)(
+    "shows a description that holds for the %s profile",
+    async (role, permission, route, label) => {
+      await renderForbidden(route, role, permission);
+
+      expect(await screen.findByText(DESCRIPTION)).toBeInTheDocument();
+      expect(screen.getByText(`Seu perfil: ${label}`)).toBeInTheDocument();
+      expect(screen.queryByText(/banco de horas/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/Esta área é da coordenação/)).not.toBeInTheDocument();
+    },
+  );
 
   it("hides the decorative 403 numeral from screen readers", async () => {
     await renderForbidden("/members", Role.member);

@@ -1,4 +1,4 @@
-import { createBrowserRouter, Navigate } from "react-router-dom";
+import { createBrowserRouter, Navigate, type RouteObject } from "react-router-dom";
 
 import { assignmentsRoutes } from "@modules/assignments";
 import { authRoutes, AuthProvider, createAuthProtectedRoutes, RequireRole } from "@modules/auth";
@@ -7,6 +7,7 @@ import { createPeopleRoutes } from "@modules/people";
 import { createClassesRoutes } from "@modules/classes";
 import { hoursRoutes } from "@modules/hours";
 import { createLessonsRoutes } from "@modules/lessons";
+import type { RouteHandle } from "@shared/lib/route-handle";
 
 import { authRouteSlots } from "./auth-slots";
 import { catalogRouteSlots } from "./catalog-slots";
@@ -14,7 +15,9 @@ import { classesRouteSlots } from "./classes-slots";
 import { lessonsRouteSlots } from "./lessons-slots";
 import { peopleRouteSlots } from "./people-slots";
 import { AppLayout } from "./layouts/AppLayout";
+import { NotFoundLayout } from "./layouts/NotFoundLayout";
 import { PublicLayout } from "./layouts/PublicLayout";
+import { NotFoundPage } from "./pages/NotFoundPage";
 import { prototypeRoutes } from "./prototype-routes";
 
 /**
@@ -27,7 +30,8 @@ import { prototypeRoutes } from "./prototype-routes";
  * `createAuthProtectedRoutes`) que recebe os slots com o que as telas dele pedem a outros módulos (`catalog-slots.tsx`,
  * hoje o card "Turmas deste curso" do `classes`; `classes-slots.tsx`, hoje o "+ Nova aula" do `lessons`;
  * `lessons-slots.tsx`, hoje a chamada do `attendance`;
- * `people-slots.tsx`, hoje as horas do Meu perfil, do `hours`; `auth-slots.tsx`, hoje Editar membro e
+ * `people-slots.tsx`, hoje as horas do Meu perfil, do `hours`, e os blocos da ficha do membro, do `hours`,
+ * do `assignments` e do `attendance`; `auth-slots.tsx`, hoje Editar membro e
  * Inativar membro, do `people`, na lista de Membros).
  *
  * Rotas públicas (login, formulário de pré-inscrição) ficam sob PublicLayout;
@@ -36,11 +40,13 @@ import { prototypeRoutes } from "./prototype-routes";
  * permissão do `MenuItem`).
  * Rotas autenticadas declaram `handle: { title }`, que vira o título da topbar.
  * `prototypeRoutes` são as áreas do protótipo ainda sem módulo ("Em breve").
+ * Endereço que não casa com nenhuma rota cai na 404 (`NotFoundLayout`), fora do `RequireRole`:
+ * logado aparece no `AppLayout`, sem sessão no `PublicLayout`.
  *
  * AuthProvider entra como rota-layout raiz (e não em app/providers.tsx) porque precisa de
  * useNavigate/useLocation, que só existem dentro do RouterProvider.
  */
-export const router = createBrowserRouter([
+export const appRoutes: RouteObject[] = [
   {
     element: <AuthProvider />,
     children: [
@@ -64,11 +70,24 @@ export const router = createBrowserRouter([
               ...hoursRoutes,
               ...prototypeRoutes,
               ...createAuthProtectedRoutes(authRouteSlots),
-              { path: "*", element: <Navigate to="/" replace /> },
             ],
+          },
+        ],
+      },
+      {
+        // Endereço inexistente (GUS-187): a 404 aparece com ou sem sessão e não troca a URL.
+        element: <NotFoundLayout />,
+        children: [
+          {
+            path: "*",
+            handle: { title: "common:notFound.pageTitle" } satisfies RouteHandle,
+            element: <NotFoundPage />,
           },
         ],
       },
     ],
   },
-]);
+];
+
+/** Roteador do navegador. Os testes montam `appRoutes` num `createMemoryRouter`. */
+export const router = createBrowserRouter(appRoutes);

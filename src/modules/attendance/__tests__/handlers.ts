@@ -5,6 +5,7 @@ import {
   EnrollmentStatus,
   LessonStatus,
   type LessonResponseDto,
+  type MemberAttendanceHistoryResponseDto,
   type MemberAttendanceResponseDto,
   type MeResponseDto,
   type PermissionsDto,
@@ -28,12 +29,14 @@ export const STUDENT_NAMES = [
 ];
 
 const MANAGER = {
+  "members.view": "all",
   "attendance.takeStudents": "all",
   "attendance.confirmMember": "all",
   "attendance.correct": "all",
 } as PermissionsDto;
 
 const MEMBER = {
+  "members.view": "none",
   "attendance.takeStudents": "allocated",
   "attendance.confirmMember": "lessonTeacher",
   "attendance.correct": "none",
@@ -173,4 +176,70 @@ export function attendanceApi({
       }),
     ],
   };
+}
+
+/** The lessons of the history of the Figma, the latest first: 9 presences and 1 absence. */
+const HISTORY_LESSONS: [string, string, "present" | "absent"][] = [
+  ["Teclado, mouse e janelas", "2026-03-10", "present"],
+  ["Conhecendo o computador", "2026-03-03", "present"],
+  ["Arquivos e pastas", "2026-02-24", "present"],
+  ["Navegando na internet", "2026-02-19", "absent"],
+  ["E-mail no dia a dia", "2026-02-12", "present"],
+  ["Videochamadas com a família", "2026-02-05", "present"],
+  ["Fotos no celular", "2026-01-29", "present"],
+  ["WhatsApp com segurança", "2026-01-22", "present"],
+  ["Golpes na internet", "2026-01-15", "present"],
+  ["Aplicativos de banco", "2026-01-08", "present"],
+];
+
+/** `GET /members/:id/attendance` of the sheet of the Figma: 9 presences, 1 absence, 10 lessons. */
+export function buildMemberAttendanceHistory(
+  overrides: Partial<MemberAttendanceHistoryResponseDto> = {},
+): MemberAttendanceHistoryResponseDto {
+  return {
+    totals: { present: 9, absent: 1 },
+    items: HISTORY_LESSONS.map(([title, date, status], index) => ({
+      lesson: {
+        id: `01952ef7-0000-7000-8000-0000000001${String(index).padStart(2, "0")}`,
+        title,
+        date,
+        startTime: "09:00",
+        endTime: "11:00",
+      },
+      status,
+      confirmedAt: `${date}T14:00:00.000Z`,
+    })),
+    ...overrides,
+  };
+}
+
+interface MemberAttendanceHistoryHandlerOptions {
+  response?: MemberAttendanceHistoryResponseDto;
+  /** Answers with the `ApiErrorDto` shape and its status. */
+  error?: { statusCode: number; error: string };
+  /** Answers with a failed connection (`fetch` rejects with a `TypeError`). */
+  networkError?: boolean;
+  /** Holds the response until the promise settles. */
+  delay?: Promise<void>;
+  onCall?: (call: { id: string }) => void;
+}
+
+/** `GET /members/:id/attendance`: the history of the Figma by default. */
+export function memberAttendanceHistoryHandler({
+  response = buildMemberAttendanceHistory(),
+  error,
+  networkError = false,
+  delay,
+  onCall,
+}: MemberAttendanceHistoryHandlerOptions = {}) {
+  return http.get("*/members/:id/attendance", async ({ params }) => {
+    onCall?.({ id: String(params.id) });
+    if (delay) await delay;
+
+    if (networkError) return HttpResponse.error();
+    if (error) {
+      return HttpResponse.json({ ...error, message: error.error }, { status: error.statusCode });
+    }
+    return HttpResponse.json(response);
+  });
 }

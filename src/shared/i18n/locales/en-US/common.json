@@ -47,6 +47,14 @@
   "comingSoon": {
     "description": "This area is still under construction and is coming soon."
   },
+  "notFound": {
+    "pageTitle": "Page not found",
+    "title": "We couldn't find this page",
+    "description": "The address you opened does not exist. Check that it was typed correctly.",
+    "home": "Back to home",
+    "login": "Go to sign in",
+    "loading": "Loading…"
+  },
   "details": {
     "empty": "—",
     "notInformed": "Not provided"

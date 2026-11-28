@@ -3,6 +3,7 @@
     "close": "Fechar",
     "retry": "Tentar de novo",
     "loadError": "Não foi possível carregar as suas horas.",
+    "notValidated": "Ainda não validado",
     "categories": {
       "lesson": "Aula",
       "planning": "Planejamento",
@@ -22,6 +23,7 @@
       "date": "Data",
       "activity": "Atividade",
       "category": "Categoria",
+      "origin": "Origem",
       "declared": "Declarado",
       "validated": "Validado",
       "status": "Status"
@@ -71,6 +73,11 @@
       "lessonCancelled": "Aula cancelada",
       "lesson": "Vinculado a uma aula",
       "class": "Vinculado a uma turma"
+    },
+    "origin": {
+      "manual": "Manual",
+      "on_behalf": "Manual",
+      "attendance": "Automático"
     }
   },
   "logHours": {
@@ -394,5 +401,30 @@
       "memberNotFound": "Este membro não foi encontrado.",
       "generic": "Não foi possível salvar a observação. Tente de novo."
     }
+  },
+  "memberEntries": {
+    "title": "Lançamentos de horas",
+    "viewStatement": "Ver extrato",
+    "empty": "Nenhum lançamento ainda.",
+    "loading": "Carregando os lançamentos do membro…",
+    "loadError": "Não foi possível carregar as horas do membro.",
+    "forbidden": "Você não tem permissão para ver as horas deste membro.",
+    "forbiddenScope": "Você só vê as horas de membros do seu departamento.",
+    "footnote": "A hora de aula nasce da presença confirmada, com a duração real da aula. O valor declarado nunca é apagado — o ajuste fica ao lado dele, com justificativa."
+  },
+  "memberBank": {
+    "title": "Banco de horas",
+    "validated": "Horas validadas",
+    "pending": "Pendentes",
+    "planningMonth": "Planejamento no mês",
+    "loading": "Carregando o banco de horas do membro…",
+    "planningLoading": "Carregando o planejamento do mês…",
+    "planningLoadError": "Não foi possível carregar o planejamento do mês.",
+    "loadError": "Não foi possível carregar o banco de horas do membro.",
+    "forbidden": "Você não tem permissão para ver o banco de horas deste membro.",
+    "forbiddenScope": "Você só vê o banco de horas de membros do seu departamento."
+  },
+  "memberTag": {
+    "approved": "{{hours}} aprovadas"
   }
 }

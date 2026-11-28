@@ -11,7 +11,8 @@
     "confirmed": "Confirmed",
     "declined": "Declined",
     "cancelled": "Cancelled",
-    "expired": "Expired"
+    "expired": "Expired",
+    "unknown": "Other status"
   },
   "statusReasons": {
     "lessonCancelled": "lesson cancelled"

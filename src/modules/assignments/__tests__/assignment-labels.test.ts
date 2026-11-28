@@ -71,6 +71,19 @@ describe("assignmentStatusLabelKey", () => {
     }
   });
 
+  it("says Outro status for a status the contract of the front does not know", () => {
+    // What the back may send before the front has it: the type is the contract, the value comes from
+    // JSON. `archived` is made up: `expired` is part of the contract now.
+    const fromTheBack: AssignmentStatus = JSON.parse('"archived"');
+
+    for (const source of Object.values(AssignmentSource)) {
+      const key = assignmentStatusLabelKey(fromTheBack, source);
+
+      expect(key).toBe("status.unknown");
+      expect(text(key)).toBe("Outro status");
+    }
+  });
+
   it("has a text in the translations for every status and source", () => {
     for (const status of Object.values(AssignmentStatus)) {
       for (const source of Object.values(AssignmentSource)) {
@@ -89,6 +102,12 @@ describe("assignmentStatusTone", () => {
     [AssignmentStatus.expired, "neutral"],
   ])("gives %s the tone %s", (status, tone) => {
     expect(assignmentStatusTone(status)).toBe(tone);
+  });
+
+  it("gives a status the contract of the front does not know the quiet tone", () => {
+    const fromTheBack: AssignmentStatus = JSON.parse('"archived"');
+
+    expect(assignmentStatusTone(fromTheBack)).toBe("neutral");
   });
 });
 

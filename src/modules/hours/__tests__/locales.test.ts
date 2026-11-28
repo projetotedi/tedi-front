@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { HourEntryCategory, HourEntryEventType, HourEntryStatus } from "@api/generated/model";
+import {
+  HourEntryCategory,
+  HourEntryEventType,
+  HourEntryOrigin,
+  HourEntryStatus,
+} from "@api/generated/model";
 
 import enUS from "../locales/en-US.json";
 import ptBR from "../locales/pt-BR.json";
@@ -79,8 +84,11 @@ describe("hours locales", () => {
     expect(variablesByKey(enUS)).toEqual(variablesByKey(ptBR));
   });
 
-  it("has a label for every category, status and event type of the contract", () => {
+  it("has a label for every category, status, origin and event type of the contract", () => {
     for (const locale of [ptBR, enUS]) {
+      for (const origin of Object.values(HourEntryOrigin)) {
+        expect(valueAt(locale, `entries.origin.${origin}`), origin).toEqual(expect.any(String));
+      }
       for (const category of Object.values(HourEntryCategory)) {
         expect(valueAt(locale, `bank.categories.labels.${category}`), category).toEqual(
           expect.any(String),

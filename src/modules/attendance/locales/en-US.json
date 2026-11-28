@@ -148,13 +148,13 @@
     "title": "Attendance",
     "loading": "Loading attendance…",
     "loadError": "Attendance could not be loaded.",
-    "totals": "{{present}} · {{absent}}",
+    "forbidden": "You are not allowed to see the attendance of this member.",
+    "forbiddenScope": "You only see the attendance of members of your department.",
     "empty": "No attendance recorded.",
     "listLabel": "Lessons with recorded attendance",
-    "present_one": "{{count}} presence",
-    "present_other": "{{count}} presences",
-    "absent_one": "{{count}} absence",
-    "absent_other": "{{count}} absences"
+    "fields": {
+      "present": "Presences"
+    }
   },
   "errors": {
     "lessonInFuture": "The roll call only opens on the day of the lesson.",

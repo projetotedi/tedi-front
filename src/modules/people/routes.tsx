@@ -13,7 +13,9 @@ import { StudentsPage } from "./pages/StudentsPage";
  * What the screens of `people` take from other modules. `people` never imports another module (a
  * module is a closed box, and an entry of hours belongs to the person: `hours → people` in the back),
  * so what one of its screens shows that belongs to another is a slot: the composition in `app/`
- * (`people-slots.tsx`) fills it and gives the routes to the router.
+ * (`people-slots.tsx`) fills it and gives the routes to the router. "Meu perfil" takes the hours of
+ * the person (`hours`); the sheet of a member takes her allocations (`assignments`), her hours
+ * (`hours`) and her attendance (`attendance`), each block by the id of the member (GUS-188).
  */
 export interface PeopleRouteSlots {
   /**
@@ -25,6 +27,20 @@ export interface PeopleRouteSlots {
   renderProfileHoursSummary: () => ReactNode;
   /** The cards of the hours of the person, on top of the main column of "Meu perfil". */
   renderProfileHoursCards: () => ReactNode;
+  /**
+   * The tags of other modules in the header of the sheet of a member, after the department: each one
+   * an `<li>` of its own, or nothing (a piece that may draw nothing gives its own item, so the list
+   * never has an empty one).
+   */
+  renderMemberHeaderTags: (memberId: string) => ReactNode;
+  /** "Alocações em aulas", in the main column of the sheet, under the data of the member. */
+  renderMemberAssignments: (memberId: string) => ReactNode;
+  /** "Lançamentos de horas", in the main column of the sheet, under the allocations. */
+  renderMemberEntries: (memberId: string) => ReactNode;
+  /** "Banco de horas", on top of the side column of the sheet. */
+  renderMemberHoursBank: (memberId: string) => ReactNode;
+  /** "Presença", in the side column of the sheet, under the hours bank. */
+  renderMemberAttendance: (memberId: string) => ReactNode;
 }
 
 /** Rotas autenticadas do módulo, montadas sob AppLayout em app/router.tsx. */
@@ -76,7 +92,13 @@ export function createPeopleRoutes(slots: PeopleRouteSlots): RouteObject[] {
       handle: { title: "people:member.routeTitle" } satisfies RouteHandle,
       element: (
         <RequirePermission permission="members.view">
-          <MemberDetailPage />
+          <MemberDetailPage
+            renderHeaderTags={slots.renderMemberHeaderTags}
+            renderAssignments={slots.renderMemberAssignments}
+            renderEntries={slots.renderMemberEntries}
+            renderHoursBank={slots.renderMemberHoursBank}
+            renderAttendance={slots.renderMemberAttendance}
+          />
         </RequirePermission>
       ),
     },

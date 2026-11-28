@@ -1,6 +1,7 @@
 import {
   HourEntryStatus,
   type HourEntryCategory,
+  type HoursCategoryTotalDto,
   type HoursSummaryResponseDto,
 } from "@api/generated/model";
 
@@ -54,6 +55,24 @@ export interface CategoryRow {
   note: string | null;
 }
 
+/** What a category counts for the person: validated plus waiting for validation (what was cut or rejected does not). */
+function countedMinutes(item: HoursCategoryTotalDto): number {
+  return item.bankMinutes + item.pendingMinutes;
+}
+
+/**
+ * The hours of one category, as the column Horas of its row in "Horas por categoria" counts them
+ * (the Planejamento no mês of the sheet of a member, GUS-188). The API always answers the seven
+ * categories; one that is missing counts 0.
+ */
+export function categoryCountedMinutes(
+  summary: HoursSummaryResponseDto,
+  category: HourEntryCategory,
+): number {
+  const item = summary.byCategory.find((total) => total.category === category);
+  return item === undefined ? 0 : countedMinutes(item);
+}
+
 /**
  * The rows of "Horas por categoria": only the categories that have entries in the summary or an
  * observation of the coordination (the API always answers the seven), the most hours first, a tie
@@ -67,7 +86,7 @@ export function categoryRows(summary: HoursSummaryResponseDto): CategoryRow[] {
     .filter((item) => item.entries > 0 || item.note !== null)
     .map((item) => ({
       category: item.category,
-      hoursMinutes: item.bankMinutes + item.pendingMinutes,
+      hoursMinutes: countedMinutes(item),
       pendingMinutes: item.pendingMinutes,
       note: item.note,
     }))

@@ -1,14 +1,12 @@
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { http, HttpResponse } from "msw";
 import { describe, expect, it, vi } from "vitest";
 
 import { Role } from "@shared/lib/role";
 
-import { MemberAttendanceCard } from "../components/MemberAttendanceCard";
 import { PendingAttendanceAlert } from "../components/PendingAttendanceAlert";
 import { RegisterAttendanceButton } from "../components/RegisterAttendanceButton";
-import { toAttendanceError } from "../lib/attendance-errors";
+import { isOutOfScope, toAttendanceError } from "../lib/attendance-errors";
 import { formatSignedAt, projectDateOf } from "../lib/attendance-format";
 import { attendanceApi, buildLesson, buildMeUser, MONITOR_ID } from "./handlers";
 import { renderWithProviders, server, setupAttendanceTestServer } from "./test-utils";
@@ -56,34 +54,6 @@ describe("Registrar chamada", () => {
   });
 });
 
-describe("MemberAttendanceCard", () => {
-  it("shows the totals and the lessons", async () => {
-    server.use(
-      http.get("*/members/:id/attendance", () =>
-        HttpResponse.json({
-          totals: { present: 2, absent: 1 },
-          items: [
-            {
-              lesson: {
-                id: "l",
-                title: "Janelas",
-                date: "2026-03-10",
-                startTime: "09:00",
-                endTime: "11:00",
-              },
-              status: "present",
-              confirmedAt: "2026-03-10T14:00:00.000Z",
-            },
-          ],
-        }),
-      ),
-    );
-    await renderWithProviders(<MemberAttendanceCard memberId={MONITOR_ID} />);
-    expect(await screen.findByText("2 presenças · 1 falta")).toBeInTheDocument();
-    expect(screen.getByText("Janelas")).toBeInTheDocument();
-  });
-});
-
 describe("helpers", () => {
   it("reads instants in the time zone of the project", () => {
     expect(projectDateOf(new Date("2026-03-11T02:30:00.000Z"))).toBe("2026-03-10");
@@ -98,5 +68,14 @@ describe("helpers", () => {
     expect(toAttendanceError(new TypeError("x"))).toBe("network");
     expect(toAttendanceError({ statusCode: 503 })).toBe("network");
     expect(toAttendanceError({ statusCode: 500 })).toBe("unknown");
+  });
+
+  it("tells the refusal of the scope apart from the one of the permission", () => {
+    expect(isOutOfScope({ statusCode: 403, error: "FORBIDDEN_SCOPE" })).toBe(true);
+
+    expect(isOutOfScope({ statusCode: 403, error: "FORBIDDEN" })).toBe(false);
+    expect(isOutOfScope({ statusCode: 404, error: "FORBIDDEN_SCOPE" })).toBe(false);
+    expect(isOutOfScope(new TypeError("x"))).toBe(false);
+    expect(isOutOfScope(null)).toBe(false);
   });
 });

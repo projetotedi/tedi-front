@@ -1,5 +1,6 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw";
 import { describe, expect, it, vi } from "vitest";
 
 import {
@@ -129,6 +130,26 @@ describe("MemberAssignmentsCard", () => {
         ["Teclado, mouse e janelas", "10/03", "Professor(a)", "Confirmada", ""],
         ["Conhecendo o computador", "03/03", "Professor(a)", "Confirmada", ""],
       ]);
+    });
+
+    it("shows a status tag with text for an assignment the front contract does not know", async () => {
+      // A status the back may add before the contract of the front has it. `archived` is made up:
+      // `expired` is part of the contract now.
+      server.use(
+        http.get("*/members/:id/assignments", () =>
+          HttpResponse.json([{ ...SENHAS, status: "archived" }, TECLADO]),
+        ),
+      );
+      await renderCard();
+
+      const table = await findTable();
+
+      expect(cellsOf(table)).toEqual([
+        ["Senhas e privacidade", "24/03", "Monitor(a)", "Outro status", ""],
+        ["Teclado, mouse e janelas", "10/03", "Professor(a)", "Confirmada", ""],
+      ]);
+      // Not active: no button to cancel it.
+      expect(screen.queryByRole("button", { name: CANCEL_SENHAS })).not.toBeInTheDocument();
     });
 
     it("is a card with its title as a heading of level 2, and has no column of the class (F7)", async () => {

@@ -11,7 +11,8 @@
     "confirmed": "Confirmada",
     "declined": "Recusada",
     "cancelled": "Cancelada",
-    "expired": "Expirada"
+    "expired": "Expirada",
+    "unknown": "Outro status"
   },
   "statusReasons": {
     "lessonCancelled": "aula cancelada"
