@@ -13,10 +13,10 @@ import {
   ASSIGNMENT_ROLE_LABEL_KEYS,
   assignmentRoleTone,
   assignmentStatusLabelKey,
-  assignmentStatusTone,
 } from "../lib/assignment-labels";
 import { formatDayMonth } from "../lib/format";
 import { isActiveAssignment } from "../lib/lesson-staff";
+import { AssignmentStatusTag } from "./AssignmentStatusTag";
 import { CancelAssignmentDialog } from "./CancelAssignmentDialog";
 
 /** How many assignments the card lists at first: "Ver todas as N" opens the whole list on the same screen. */
@@ -36,8 +36,10 @@ export interface MemberAssignmentsCardProps {
  * does not paginate it. The role and the status are tags with text, and a pending assignment that
  * came from an application is "Inscrita". Who can assign (`assignments.create`) also has, on each
  * assignment that is still pending or confirmed, the button that cancels it, named after the lesson
- * and the day, which opens `CancelAssignmentDialog`. The cancelled assignment stays in the list, as
- * "Cancelada", with no button: the list of the member is history too.
+ * and the day, which opens `CancelAssignmentDialog`. A cancelled or expired assignment stays in the
+ * list, as "Cancelada" or "Expirada", with no button: the list of the member is history too. When
+ * the system ended it (the lesson was cancelled), the tag has the reason under it, "Motivo: aula
+ * cancelada" (`AssignmentStatusTag`); an application that expired by the date has no reason.
  *
  * It asks the API by itself (`GET /members/:id/assignments`), so the failure is the card's. Only with
  * `members.view`: without it the card is not drawn and nothing is asked. A director reads the
@@ -106,9 +108,11 @@ export function MemberAssignmentsCard({
       header: t("memberAssignments.columns.status"),
       headerClassName: "uppercase",
       render: (assignment) => (
-        <Badge tone={assignmentStatusTone(assignment.status)}>
-          {t(assignmentStatusLabelKey(assignment.status, assignment.source))}
-        </Badge>
+        <AssignmentStatusTag
+          status={assignment.status}
+          labelKey={assignmentStatusLabelKey(assignment.status, assignment.source)}
+          statusReason={assignment.statusReason}
+        />
       ),
     },
     ...(canCancel

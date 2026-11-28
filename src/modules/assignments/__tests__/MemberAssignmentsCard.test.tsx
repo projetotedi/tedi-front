@@ -11,6 +11,7 @@ import {
   AssignmentRole,
   AssignmentSource,
   AssignmentStatus,
+  AssignmentStatusReason,
   LessonStatus,
 } from "@api/generated/model";
 import { Role } from "@shared/lib/role";
@@ -198,6 +199,132 @@ describe("MemberAssignmentsCard", () => {
       expect(within(rowOf(table, "Aula cancelada")).getByText("Cancelada")).toHaveClass(
         "bg-tedi-neutral",
       );
+    });
+
+    describe("when the system ended the assignment", () => {
+      const ended = (
+        id: string,
+        title: string,
+        overrides: Parameters<typeof buildMemberAssignment>[0],
+      ) =>
+        buildMemberAssignment({
+          id,
+          lesson: { ...lessonRef(id, title, "2026-03-05"), status: LessonStatus.cancelled },
+          ...overrides,
+        });
+      const CANCELLED_ID = "01952ef7-0000-7000-8000-0000000000a6";
+      const EXPIRED_ID = "01952ef7-0000-7000-8000-0000000000a7";
+      const statusCell = (table: HTMLElement, title: string) =>
+        within(rowOf(table, title)).getAllByRole("cell")[3];
+
+      it("shows Cancelada with the reason aula cancelada, in the same cell as the tag", async () => {
+        server.use(
+          listMemberAssignmentsHandler({
+            response: [
+              ended(CANCELLED_ID, "Aula que caiu", {
+                status: AssignmentStatus.cancelled,
+                statusReason: AssignmentStatusReason.lesson_cancelled,
+              }),
+            ],
+          }),
+        );
+        await renderCard();
+        const table = await findTable();
+
+        const cell = within(statusCell(table, "Aula que caiu"));
+        expect(cell.getByText("Cancelada")).toHaveClass("bg-tedi-neutral");
+        expect(cell.getByText("Motivo: aula cancelada")).toBeVisible();
+      });
+
+      it("shows Expirada with the reason aula cancelada, in the same cell as the tag", async () => {
+        server.use(
+          listMemberAssignmentsHandler({
+            response: [
+              ended(EXPIRED_ID, "Aula que caiu", {
+                status: AssignmentStatus.expired,
+                source: AssignmentSource.application,
+                statusReason: AssignmentStatusReason.lesson_cancelled,
+              }),
+            ],
+          }),
+        );
+        await renderCard();
+        const table = await findTable();
+
+        const cell = within(statusCell(table, "Aula que caiu"));
+        expect(cell.getByText("Expirada")).toHaveClass("bg-tedi-neutral");
+        expect(cell.getByText("Motivo: aula cancelada")).toBeVisible();
+      });
+
+      it("shows only Expirada when there is no reason: the application expired by the date", async () => {
+        server.use(
+          listMemberAssignmentsHandler({
+            response: [
+              ended(EXPIRED_ID, "Aula que passou", {
+                lesson: lessonRef(EXPIRED_ID, "Aula que passou", "2026-03-05"),
+                status: AssignmentStatus.expired,
+                source: AssignmentSource.application,
+                statusReason: null,
+              }),
+            ],
+          }),
+        );
+        await renderCard();
+        const table = await findTable();
+
+        expect(statusCell(table, "Aula que passou")).toHaveTextContent(/^Expirada$/);
+        expect(screen.queryByText(/^Motivo:/)).not.toBeInTheDocument();
+      });
+
+      it("draws no reason for what a person decided, a refusal for one", async () => {
+        server.use(
+          listMemberAssignmentsHandler({
+            response: [
+              buildMemberAssignment({
+                id: CANCELLED_ID,
+                lesson: lessonRef(CANCELLED_ID, "Aula recusada", "2026-03-05"),
+                status: AssignmentStatus.declined,
+                statusReason: null,
+              }),
+            ],
+          }),
+        );
+        await renderCard();
+        const table = await findTable();
+
+        expect(statusCell(table, "Aula recusada")).toHaveTextContent(/^Recusada$/);
+      });
+
+      it("offers no cancel button on an expired assignment, nor on a cancelled one", async () => {
+        server.use(
+          listMemberAssignmentsHandler({
+            response: [
+              SENHAS,
+              ended(CANCELLED_ID, "Aula que caiu", {
+                status: AssignmentStatus.cancelled,
+                statusReason: AssignmentStatusReason.lesson_cancelled,
+              }),
+              ended(EXPIRED_ID, "Aula que expirou", {
+                status: AssignmentStatus.expired,
+                source: AssignmentSource.application,
+                statusReason: AssignmentStatusReason.lesson_cancelled,
+              }),
+            ],
+          }),
+        );
+        await renderCard();
+        const table = await findTable();
+
+        expect(
+          screen
+            .getAllByRole("button", { name: /^Cancelar a alocação em / })
+            .map((button) => button.getAttribute("aria-label")),
+        ).toEqual([CANCEL_SENHAS]);
+        expect(within(rowOf(table, "Aula que caiu")).queryByRole("button")).not.toBeInTheDocument();
+        expect(
+          within(rowOf(table, "Aula que expirou")).queryByRole("button"),
+        ).not.toBeInTheDocument();
+      });
     });
 
     it("says Pendente for a pending assignment that a coordinator made, and Inscrita only for an application", async () => {
