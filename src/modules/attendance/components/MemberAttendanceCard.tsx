@@ -73,7 +73,6 @@ export function MemberAttendanceCard({ memberId }: MemberAttendanceCardProps): R
   return (
     <DetailsCard
       title={title}
-      columns={1}
       fields={[{ label: t("history.fields.present"), value: history.totals.present }]}
       footer={
         history.items.length === 0 ? (
