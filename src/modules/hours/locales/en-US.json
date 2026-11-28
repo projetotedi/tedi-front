@@ -417,7 +417,9 @@
     "planningLoadError": "We could not load the planning of the month.",
     "loadError": "We could not load the hours bank of the member.",
     "forbidden": "You are not allowed to see the hours bank of this member.",
-    "forbiddenScope": "You only see the hours bank of members of your department.",
-    "approvedTag": "{{hours}} approved"
+    "forbiddenScope": "You only see the hours bank of members of your department."
+  },
+  "memberTag": {
+    "approved": "{{hours}} approved"
   }
 }

@@ -421,7 +421,9 @@
     "planningLoadError": "Não foi possível carregar o planejamento do mês.",
     "loadError": "Não foi possível carregar o banco de horas do membro.",
     "forbidden": "Você não tem permissão para ver o banco de horas deste membro.",
-    "forbiddenScope": "Você só vê o banco de horas de membros do seu departamento.",
-    "approvedTag": "{{hours}} aprovadas"
+    "forbiddenScope": "Você só vê o banco de horas de membros do seu departamento."
+  },
+  "memberTag": {
+    "approved": "{{hours}} aprovadas"
   }
 }

@@ -37,7 +37,7 @@ export function MemberApprovedHoursTag({
   return (
     <li>
       <Badge tone="success">
-        {t("memberBank.approvedTag", {
+        {t("memberTag.approved", {
           hours: formatHours(summaryTotals(query.data.summary).validated),
         })}
       </Badge>

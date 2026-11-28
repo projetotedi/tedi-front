@@ -99,7 +99,6 @@ export function MemberBankCard({ memberId }: MemberBankCardProps): ReactElement 
   return (
     <DetailsCard
       title={title}
-      columns={1}
       fields={[
         { label: t("memberBank.validated"), value: formatHours(totals.validated) },
         { label: t("memberBank.pending"), value: formatHours(totals.pending) },
