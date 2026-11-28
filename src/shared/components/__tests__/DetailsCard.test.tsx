@@ -139,4 +139,26 @@ describe("DetailsCard", () => {
 
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
   });
+
+  it("draws the footer under the pairs, inside the same card", () => {
+    render(
+      <DetailsCard
+        title="Presença"
+        fields={[{ label: "Presenças", value: 9 }]}
+        footer={<ul aria-label="Aulas com presença registrada" />}
+      />,
+    );
+
+    const footer = screen.getByRole("list", { name: "Aulas com presença registrada" });
+    const card = screen.getByRole("heading", { name: "Presença" }).closest("[data-slot='card']");
+    expect(card).toContainElement(footer);
+    expect(list().compareDocumentPosition(footer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(list()).not.toContainElement(footer);
+  });
+
+  it("has nothing after the pairs without a footer", () => {
+    render(<DetailsCard title="Curso de origem" fields={FIELDS} />);
+
+    expect(list().nextElementSibling).toBeNull();
+  });
 });

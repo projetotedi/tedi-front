@@ -24,6 +24,14 @@ registerModuleLocales("hours", { "pt-BR": ptBR, "en-US": enUS });
  *   completo ›" opens the statement, where a pending entry is removed) and `MyCategoryHoursCard`
  *   ("Horas por categoria"), the hours of "Meu perfil", each with its own read of `/me/*`.
  *
+ * GUS-188 brings the hours of the sheet of a member, each with `memberId` and only with
+ * `hours.viewOthers`, over one shared read of `/members/:id/hours` (the numbers of the member's own
+ * "Meu perfil"):
+ *
+ * - `MemberEntriesCard` ("Lançamentos de horas", with "Ver extrato ›" to her view in Banco de horas);
+ * - `MemberBankCard` ("Banco de horas": Horas validadas, Pendentes and Planejamento no mês);
+ * - `MemberApprovedHoursTag` ("42h30 aprovadas"), an item of the list of tags of the header.
+ *
  * The labels of the categories and of the statuses, the tag of the status and the reading of hours
  * typed as "2h30" are owned here (GUS-163), for every screen of hours to share.
  */
@@ -37,3 +45,9 @@ export type { LogHoursForMemberButtonProps } from "./components/LogHoursForMembe
 export { MyHoursSummary } from "./components/MyHoursSummary";
 export { MyEntriesCard } from "./components/MyEntriesCard";
 export { MyCategoryHoursCard } from "./components/MyCategoryHoursCard";
+export { MemberEntriesCard } from "./components/MemberEntriesCard";
+export type { MemberEntriesCardProps } from "./components/MemberEntriesCard";
+export { MemberBankCard } from "./components/MemberBankCard";
+export type { MemberBankCardProps } from "./components/MemberBankCard";
+export { MemberApprovedHoursTag } from "./components/MemberApprovedHoursTag";
+export type { MemberApprovedHoursTagProps } from "./components/MemberApprovedHoursTag";

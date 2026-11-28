@@ -256,22 +256,6 @@
       "approvedByValue": "{{name}} on {{date}}",
       "approvedOn": "On {{date}}"
     },
-    "assignments": {
-      "title": "Class assignments",
-      "unavailable": "The class assignments of the member will show up here soon."
-    },
-    "entries": {
-      "title": "Hour entries",
-      "unavailable": "The hour entries of the member will show up here soon."
-    },
-    "hoursBank": {
-      "title": "Hours bank",
-      "unavailable": "The hours bank of the member will show up here soon."
-    },
-    "attendance": {
-      "title": "Attendance",
-      "unavailable": "The attendance of the member in classes will show up here soon."
-    },
     "actions": {
       "deactivate": "Deactivate",
       "edit": "Edit member"

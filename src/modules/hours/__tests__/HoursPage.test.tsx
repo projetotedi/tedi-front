@@ -622,6 +622,22 @@ describe("HoursPage", () => {
     expect(await screen.findByText("Não foi possível abrir este membro")).toBeInTheDocument();
   });
 
+  // "Ver extrato ›" of the sheet of a member (GUS-188) links to `/hours?member=<id>`, with no period.
+  it("opens the view of the member from /hours?member=<id> with no period, on the current month", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-03-16T12:00:00-03:00"));
+    const spies = createBankSpies();
+    await renderBankRoutes({ route: `/hours?member=${BEATRIZ_ID}`, spies });
+
+    expect(await within(viewGroup()).findByText("Beatriz Nunes")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Período/ })).toHaveTextContent("Março/2026");
+    expect(await categoriesTable()).toBeInTheDocument();
+    const read = requestsTo(spies, "GET", `/members/${BEATRIZ_ID}/hours`).at(-1);
+    expect(read?.url.searchParams.get("from")).toBe("2026-03-01");
+    expect(read?.url.searchParams.get("to")).toBe("2026-03-31");
+    expect(screen.queryByRole("table", { name: /^Horas por membro/ })).not.toBeInTheDocument();
+  });
+
   it("lists the pending entries of the member in the period", async () => {
     const spies = createBankSpies();
     await renderHoursPage({ route: BEATRIZ_VIEW, spies });

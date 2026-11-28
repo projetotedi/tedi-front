@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { categoryRows, summaryTotals } from "../lib/my-hours-summary";
+import { categoryCountedMinutes, categoryRows, summaryTotals } from "../lib/my-hours-summary";
 import { buildSummary, SUMMARY_ALL, SUMMARY_MONTH } from "./entries-handlers";
 
 describe("summaryTotals", () => {
@@ -229,5 +229,35 @@ describe("categoryRows", () => {
     });
 
     expect(categoryRows(summary).map((row) => row.category)).toEqual(["lesson"]);
+  });
+});
+
+describe("categoryCountedMinutes", () => {
+  it("counts a category as validated plus pending, the HORAS of its row", () => {
+    const summary = buildSummary({
+      byCategory: [
+        {
+          category: "planning",
+          entries: 3,
+          declaredMinutes: 240,
+          bankMinutes: 120,
+          pendingMinutes: 60,
+          note: null,
+        },
+      ],
+    });
+
+    expect(categoryCountedMinutes(summary, "planning")).toBe(180);
+    for (const row of categoryRows(SUMMARY_MONTH)) {
+      expect(categoryCountedMinutes(SUMMARY_MONTH, row.category), row.category).toBe(
+        row.hoursMinutes,
+      );
+    }
+  });
+
+  it("gives 0 for a category the summary does not have", () => {
+    const summary = buildSummary({ byCategory: [] });
+
+    expect(categoryCountedMinutes(summary, "planning")).toBe(0);
   });
 });

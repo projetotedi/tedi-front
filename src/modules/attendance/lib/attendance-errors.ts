@@ -48,3 +48,20 @@ export function toAttendanceError(error: unknown): AttendanceErrorKind {
   if (GATEWAY_STATUS_CODES.has(statusCode)) return "network";
   return (typeof code === "string" ? KIND_BY_CODE[code] : undefined) ?? "unknown";
 }
+
+/**
+ * Whether a refusal is the one of the scope, 403 `FORBIDDEN_SCOPE`: the person has the permission,
+ * but not over this member (a director and a member of another department). `toAttendanceError`
+ * calls it `forbidden` together with 403 `FORBIDDEN`, the profile that may not, which says nothing
+ * about a department.
+ */
+export function isOutOfScope(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "statusCode" in error &&
+    error.statusCode === 403 &&
+    "error" in error &&
+    error.error === "FORBIDDEN_SCOPE"
+  );
+}

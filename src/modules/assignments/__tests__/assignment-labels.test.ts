@@ -63,6 +63,18 @@ describe("assignmentStatusLabelKey", () => {
     }
   });
 
+  it("says Outro status for a status the contract of the front does not know (expired)", () => {
+    // What the back already sends (GUS-184): the type is the contract, the value comes from JSON.
+    const fromTheBack: AssignmentStatus = JSON.parse('"expired"');
+
+    for (const source of Object.values(AssignmentSource)) {
+      const key = assignmentStatusLabelKey(fromTheBack, source);
+
+      expect(key).toBe("status.unknown");
+      expect(text(key)).toBe("Outro status");
+    }
+  });
+
   it("has a text in the translations for every status and source", () => {
     for (const status of Object.values(AssignmentStatus)) {
       for (const source of Object.values(AssignmentSource)) {
@@ -80,6 +92,12 @@ describe("assignmentStatusTone", () => {
     [AssignmentStatus.cancelled, "neutral"],
   ])("gives %s the tone %s", (status, tone) => {
     expect(assignmentStatusTone(status)).toBe(tone);
+  });
+
+  it("gives a status the contract of the front does not know (expired) the quiet tone", () => {
+    const fromTheBack: AssignmentStatus = JSON.parse('"expired"');
+
+    expect(assignmentStatusTone(fromTheBack)).toBe("neutral");
   });
 });
 

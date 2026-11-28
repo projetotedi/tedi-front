@@ -10,7 +10,8 @@
     "applied": "Applied",
     "confirmed": "Confirmed",
     "declined": "Declined",
-    "cancelled": "Cancelled"
+    "cancelled": "Cancelled",
+    "unknown": "Other status"
   },
   "newAssignment": {
     "button": "New assignment",

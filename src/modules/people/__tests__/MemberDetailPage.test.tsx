@@ -33,6 +33,15 @@ setupAuthTestServer();
 const MEMBER_ROUTE = `/members/${MEMBER_ID}`;
 const DATA_TITLE = "Dados do membro";
 const RECORD_TITLE = "Registro e permissões";
+/** The tag the stand-in of the slot of the header gives, with the id of the member. */
+const SLOT_TAG = `Horas aprovadas (slot) ${MEMBER_ID}`;
+/** The regions the stand-ins of the blocks of other modules draw. */
+const SLOT_BLOCKS = [
+  "Alocações em aulas (slot)",
+  "Lançamentos de horas (slot)",
+  "Banco de horas (slot)",
+  "Presença (slot)",
+];
 
 interface RenderOptions {
   member?: MemberDetailResponseDto;
@@ -143,7 +152,8 @@ describe("MemberDetailPage", () => {
         await renderPage({ onGet });
 
         expect(onGet).toHaveBeenCalledExactlyOnceWith({ id: MEMBER_ID });
-        // Not the allocations, the hours nor the attendance: those cards are "em breve".
+        // The blocks of other modules come by slot (stand-ins here, which ask nothing); their reads
+        // are proven with the real pieces in `app/__tests__/people-slots.test.tsx`.
         expect(requests.withoutSession()).toEqual([`GET /members/${MEMBER_ID}`]);
       } finally {
         requests.stop();
@@ -158,20 +168,20 @@ describe("MemberDetailPage", () => {
       expect(
         within(header()).getByRole("heading", { level: 2, name: MEMBER_NAME }),
       ).toBeInTheDocument();
-      expect(tags(header())).toEqual(["Membro", "Ativa", "RA 202400003", "Tecnologia"]);
+      expect(tags(header())).toEqual(["Membro", "Ativa", "RA 202400003", "Tecnologia", SLOT_TAG]);
     });
 
     it("shows Inativa for an inactive member, in the tags and in the data", async () => {
       await renderPage({ member: buildMemberDetail({ status: MemberStatus.inactive }) });
 
-      expect(tags(header())).toEqual(["Membro", "Inativa", "RA 202400003", "Tecnologia"]);
+      expect(tags(header())).toEqual(["Membro", "Inativa", "RA 202400003", "Tecnologia", SLOT_TAG]);
       expect(valueOf(data(), "Status")).toHaveTextContent(/^Inativa$/);
     });
 
     it("has no role tag while role is null, because the profile is only granted on approval", async () => {
       await renderPage({ member: buildMemberDetail({ role: null }) });
 
-      expect(tags(header())).toEqual(["Ativa", "RA 202400003", "Tecnologia"]);
+      expect(tags(header())).toEqual(["Ativa", "RA 202400003", "Tecnologia", SLOT_TAG]);
       expectNoValue(valueOf(data(), "Perfil de acesso"), "Perfil de acesso");
     });
 
@@ -180,19 +190,20 @@ describe("MemberDetailPage", () => {
       const seed = buildSeedMemberDetail();
       const first = await renderPage({ member: seed });
 
-      expect(tags(header(seed.name))).toEqual(["Coordenadora", "Ativa", "RA a0000001"]);
+      const seedTag = `Horas aprovadas (slot) ${seed.id}`;
+      expect(tags(header(seed.name))).toEqual(["Coordenadora", "Ativa", "RA a0000001", seedTag]);
       first.unmount();
 
       await renderPage({ member: { ...seed, ra: null } });
 
-      expect(tags(header(seed.name))).toEqual(["Coordenadora", "Ativa"]);
+      expect(tags(header(seed.name))).toEqual(["Coordenadora", "Ativa", seedTag]);
     });
 
     it.each([
       ["coordinator", Role.coordinator],
       ["director", Role.director],
     ])(
-      "has no + Lançar horas nor + Nova alocação in the header, for the %s: they come with GUS-163 and E5",
+      "has no + Lançar horas nor + Nova alocação in the header, for the %s: they come with GUS-192",
       async (_label, role) => {
         await renderPage({ role });
 
@@ -203,10 +214,14 @@ describe("MemberDetailPage", () => {
       },
     );
 
-    it("has no tag of approved hours: the hours bank is not here yet", async () => {
+    it("puts the tags of other modules after the department, for this member", async () => {
       await renderPage();
 
-      expect(screen.queryByText(/aprovadas/i)).not.toBeInTheDocument();
+      const department = within(header()).getByText("Tecnologia").closest("li");
+      const slotTag = within(header()).getByText(SLOT_TAG);
+      expect(slotTag.tagName).toBe("LI");
+      expect(slotTag.parentElement).toBe(department?.parentElement);
+      expect(department?.nextElementSibling).toBe(slotTag);
     });
   });
 
@@ -527,28 +542,66 @@ describe("MemberDetailPage", () => {
     });
   });
 
-  describe("what is not here yet", () => {
-    it.each([
-      ["Alocações em aulas", "As alocações do membro em aulas vão aparecer aqui em breve."],
-      ["Lançamentos de horas", "Os lançamentos de horas do membro vão aparecer aqui em breve."],
-      ["Banco de horas", "O banco de horas do membro vai aparecer aqui em breve."],
-      ["Presença", "A presença do membro nas aulas vai aparecer aqui em breve."],
-    ])("says in the card %s that it is coming soon, with no data", async (title, message) => {
+  describe("the blocks of other modules", () => {
+    /** The region a stand-in of a slot draws. */
+    const block = (name: string) => screen.getByRole("region", { name });
+
+    it("gives each block of other modules the id of the member", async () => {
       await renderPage();
 
-      const soon = card(title);
-      expect(within(soon).getByText(message)).toBeInTheDocument();
-      expect(within(soon).queryByRole("table")).not.toBeInTheDocument();
-      expect(within(soon).queryByRole("link")).not.toBeInTheDocument();
-      expect(within(soon).queryByRole("button")).not.toBeInTheDocument();
-      expect(within(soon).queryByText(/\d/)).not.toBeInTheDocument();
+      for (const name of SLOT_BLOCKS) {
+        expect(block(name), name).toHaveTextContent(new RegExp(`^${MEMBER_ID}$`));
+      }
+      expect(within(header()).getByText(SLOT_TAG)).toBeInTheDocument();
     });
 
-    it("shows Alocações em aulas, Lançamentos de horas, Banco de horas and Presença as coming soon, with no table", async () => {
+    it("keeps the order of the Figma: Dados, Alocações and Lançamentos in the main column; Banco de horas, Presença and Registro in the side one", async () => {
       await renderPage();
 
-      expect(screen.queryByRole("table")).not.toBeInTheDocument();
-      expect(screen.getAllByText(/(vão|vai) aparecer aqui em breve/)).toHaveLength(4);
+      const main = [data(), block(SLOT_BLOCKS[0]), block(SLOT_BLOCKS[1])];
+      const side = [block(SLOT_BLOCKS[2]), block(SLOT_BLOCKS[3]), record()];
+      for (const column of [main, side]) {
+        column.forEach((element, index) => {
+          expect(element.parentElement, String(index)).toBe(column[0].parentElement);
+          const next = column[index + 1];
+          if (next !== undefined) {
+            expect(
+              element.compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING,
+            ).toBeTruthy();
+          }
+        });
+      }
+      const mainColumn = main[0].parentElement;
+      const sideColumn = side[0].parentElement;
+      if (mainColumn === null || sideColumn === null) throw new Error("No columns");
+      expect(mainColumn).not.toBe(sideColumn);
+      expect(
+        mainColumn.compareDocumentPosition(sideColumn) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    });
+
+    it("has no card that says em breve", async () => {
+      await renderPage();
+
+      expect(screen.queryByText(/em breve/i)).not.toBeInTheDocument();
+      expect(screen.queryByText(/vão aparecer aqui|vai aparecer aqui/)).not.toBeInTheDocument();
+    });
+
+    it("asks for no block before the member is loaded", async () => {
+      const deferred = createDeferred();
+      server.use(meHandler(), getMemberHandler({ delay: deferred.promise }));
+      await renderRoutes(peopleRoutes, { route: MEMBER_ROUTE });
+
+      expect(await screen.findByText("Carregando o membro…")).toBeInTheDocument();
+      for (const name of SLOT_BLOCKS) {
+        expect(screen.queryByRole("region", { name }), name).not.toBeInTheDocument();
+      }
+      expect(screen.queryByText(SLOT_TAG)).not.toBeInTheDocument();
+
+      deferred.resolve();
+
+      expect(await screen.findByRole("region", { name: SLOT_BLOCKS[0] })).toBeInTheDocument();
+      expect(screen.getByText(SLOT_TAG)).toBeInTheDocument();
     });
   });
 
@@ -556,7 +609,7 @@ describe("MemberDetailPage", () => {
     it("the director sees a member of his department", async () => {
       await renderPage({ role: Role.director });
 
-      expect(tags(header())).toEqual(["Membro", "Ativa", "RA 202400003", "Tecnologia"]);
+      expect(tags(header())).toEqual(["Membro", "Ativa", "RA 202400003", "Tecnologia", SLOT_TAG]);
       expect(screen.getByRole("heading", { level: 2, name: DATA_TITLE })).toBeInTheDocument();
       expect(screen.queryByText(/Você não tem acesso/)).not.toBeInTheDocument();
     });
@@ -707,20 +760,12 @@ describe("MemberDetailPage", () => {
       expect(screen.queryByRole("heading", { level: 1 })).not.toBeInTheDocument();
     });
 
-    it("has one h2 per card, the header first, in the order of the Figma", async () => {
+    it("has one h2 per card of its own, the header first: the blocks of other modules bring theirs", async () => {
       await renderPage();
 
       expect(
         screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent),
-      ).toEqual([
-        MEMBER_NAME,
-        DATA_TITLE,
-        "Alocações em aulas",
-        "Lançamentos de horas",
-        "Banco de horas",
-        "Presença",
-        RECORD_TITLE,
-      ]);
+      ).toEqual([MEMBER_NAME, DATA_TITLE, RECORD_TITLE]);
     });
 
     it("gives every label a value", async () => {

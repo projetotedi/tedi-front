@@ -1,4 +1,8 @@
-import { HourEntryCategory, type HourEntryStatus } from "@api/generated/model";
+import {
+  HourEntryCategory,
+  type HourEntryOrigin,
+  type HourEntryStatus,
+} from "@api/generated/model";
 
 /** The label of each category of the contract, as a key of the `hours` namespace. */
 export const ENTRY_CATEGORY_LABEL_KEYS = {
@@ -18,6 +22,17 @@ export const ENTRY_STATUS_LABEL_KEYS = {
   adjusted: "entries.status.adjusted",
   rejected: "entries.status.rejected",
 } as const satisfies Record<HourEntryStatus, string>;
+
+/**
+ * The label of each origin of an entry, as a key of the `hours` namespace: "Automático" for the
+ * hours the confirmed attendance created, "Manual" for the ones a person typed, herself or on behalf
+ * of the member (P6 of GUS-188).
+ */
+export const ENTRY_ORIGIN_LABEL_KEYS = {
+  manual: "entries.origin.manual",
+  on_behalf: "entries.origin.on_behalf",
+  attendance: "entries.origin.attendance",
+} as const satisfies Record<HourEntryOrigin, string>;
 
 /**
  * The categories a person logs by hand, in the order of F7.7. `lesson` is not one of them: the API
