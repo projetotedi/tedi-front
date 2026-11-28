@@ -139,8 +139,9 @@ export function ChangePasswordPage(): ReactElement {
   const { status, user } = useAuth();
   const location = useLocation();
 
-  // Com a API fora o título é o da tela de indisponível. O `SessionUnavailable` também o define,
-  // mas o efeito desta página, que roda por último, o trocaria e não o devolveria na recuperação.
+  // Com a API fora o título é o da tela de indisponível. O `useDocumentTitle` só reescreve a aba
+  // quando o título muda: com um título fixo aqui, a aba ficaria em "Serviço indisponível" depois
+  // da recuperação, porque este efeito não rodaria de novo.
   useDocumentTitle(
     t(status === "unavailable" ? "session.unavailable.title" : "changePassword.title"),
   );

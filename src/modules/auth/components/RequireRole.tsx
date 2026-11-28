@@ -32,7 +32,8 @@ export function RequireRole({ children }: RequireRoleProps): ReactElement {
   }
 
   if (status === "unavailable") {
-    // Este guarda é a rota-layout raiz, sem o `PublicLayout` por cima: leva o `<main>` por conta.
+    // Este guarda fica acima do `AppLayout` e fora do `PublicLayout`: nenhum `<main>` envolve a
+    // tela, então ele leva o seu.
     return (
       <main>
         <SessionUnavailable />
