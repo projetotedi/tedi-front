@@ -3,6 +3,7 @@
     "close": "Fechar",
     "retry": "Tentar de novo",
     "loadError": "Não foi possível carregar as suas horas.",
+    "notValidated": "Ainda não validado",
     "categories": {
       "lesson": "Aula",
       "planning": "Planejamento",

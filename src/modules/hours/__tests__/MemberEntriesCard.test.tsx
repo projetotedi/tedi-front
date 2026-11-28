@@ -114,7 +114,7 @@ describe("MemberEntriesCard", () => {
     expect(bodyRows().map((cells) => cells[2])).toEqual(["Automático", "Manual", "Manual"]);
   });
 
-  it("shows a dash read as Não informado while an entry was not validated", async () => {
+  it("shows a dash read as Ainda não validado while an entry was not validated", async () => {
     const entries: HourEntriesPageDto = {
       data: [buildEntry({ id: entryId(34), validatedMinutes: null, status: "pending" })],
       page: 1,
@@ -128,7 +128,8 @@ describe("MemberEntriesCard", () => {
 
     const validated = within(table()).getAllByRole("cell")[4];
     expect(within(validated).getByText("—")).toHaveAttribute("aria-hidden", "true");
-    expect(within(validated).getByText("Não informado")).toHaveClass("sr-only");
+    expect(within(validated).getByText("Ainda não validado")).toHaveClass("sr-only");
+    expect(within(validated).queryByText("Não informado")).not.toBeInTheDocument();
     expect(bodyRows()[0][5]).toBe("Pendente");
   });
 

@@ -70,7 +70,7 @@ describe("MyEntriesCard", () => {
     expect(lesson[5]).toHaveTextContent(/^Aprovado$/);
   });
 
-  it("shows declared and validated time in hours, a dash read as Não informado before validation and 0h when rejected", async () => {
+  it("shows declared and validated time in hours, a dash read as Ainda não validado before validation and 0h when rejected", async () => {
     server.use(myHourEntriesHandler());
     await renderCard();
     await screen.findByRole("table", { name: "Meus lançamentos" });
@@ -82,7 +82,7 @@ describe("MyEntriesCard", () => {
     const pending = cellsOfRow(/Feira de tecnologia/);
     expect(pending[3]).toHaveTextContent(/^4h$/);
     expect(within(pending[4]).getByText("—")).toHaveAttribute("aria-hidden", "true");
-    expect(within(pending[4]).getByText("Não informado")).toBeInTheDocument();
+    expect(within(pending[4]).getByText("Ainda não validado")).toHaveClass("sr-only");
     expect(pending[5]).toHaveTextContent(/^Pendente$/);
 
     const rejected = cellsOfRow(/Material de apoio sem comprovação/);

@@ -45,12 +45,16 @@ function headerClass(width: string): string {
   return `uppercase ${width}`.trim();
 }
 
-/** The validated time, or a dash a screen reader reads as "Não informado" while it was not validated. */
+/**
+ * The validated time, or a dash while it was not validated. The API sends `null` only until the
+ * review (a rejected entry is validated with 0), so a screen reader reads the dash as "Ainda não
+ * validado", which says why there is no value, and not as "Não informado".
+ */
 function validatedCell(t: TFunction<"hours">, entry: HourEntryResponseDto) {
   return entry.validatedMinutes === null ? (
     <>
       <span aria-hidden="true">{t("details.empty", { ns: "common" })}</span>
-      <span className="sr-only">{t("details.notInformed", { ns: "common" })}</span>
+      <span className="sr-only">{t("entries.notValidated")}</span>
     </>
   ) : (
     formatHours(entry.validatedMinutes)
@@ -60,7 +64,7 @@ function validatedCell(t: TFunction<"hours">, entry: HourEntryResponseDto) {
 /**
  * The columns of a list of the person's entries: Data, Atividade, Categoria, Declarado, Validado and
  * Status. The hours are always in the format of the TEDI ("2h30"); a time that was not validated yet
- * is a dash a screen reader reads as "Não informado", and a rejected entry is validated with "0h".
+ * is a dash a screen reader reads as "Ainda não validado", and a rejected entry is validated with "0h".
  * Under the activity goes its link (`EntryLinkNote`, GUS-174), with the tag "Aula cancelada".
  * With `withReviewNote`, the justification of an adjustment or the reason of a rejection goes under
  * the activity, in quotes ("Ajustado pela coordenação: “…”").
