@@ -1,5 +1,6 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -25,6 +26,7 @@ import {
   myHoursSummaryHandler,
   type MemberHoursCall,
 } from "@modules/hours/__tests__/entries-handlers";
+import { hoursRoutes } from "@modules/hours";
 import { createPeopleRoutes } from "@modules/people";
 import {
   buildMemberDetail,
@@ -408,12 +410,32 @@ describe("the slots of the sheet of a member, filled by the app", () => {
     ).toEqual(mine);
   });
 
-  it("Ver extrato › leads to the view of the member in Banco de horas", async () => {
-    await renderMember();
-
-    expect(await screen.findByRole("link", { name: "Ver extrato" })).toHaveAttribute(
-      "href",
-      `/hours?member=${MEMBER_ID}`,
+  it("Ver extrato › opens Banco de horas on the view of the member", async () => {
+    const user = userEvent.setup();
+    // The routes of the app for these two screens: the sheet, of `people`, and Banco de horas, of `hours`.
+    const routesWithBank = [...routes, ...hoursRoutes];
+    server.use(
+      meHandler({ user: coordinator() }),
+      getMemberHandler(),
+      listMemberAssignmentsHandler({ response: FIGMA_ASSIGNMENTS }),
+      memberHoursHandler(),
+      memberAttendanceHistoryHandler(),
+      // The queue of pending entries and the probes of the Período of Banco de horas: none.
+      http.get("*/hour-entries", () =>
+        HttpResponse.json({ data: [], page: 1, limit: 20, total: 0 }),
+      ),
     );
+    const { router } = await renderRoutes(routesWithBank, { route: MEMBER_ROUTE });
+    const link = await screen.findByRole("link", { name: "Ver extrato" });
+    expect(link).toHaveAttribute("href", `/hours?member=${MEMBER_ID}`);
+
+    await user.click(link);
+
+    expect(router.state.location.pathname).toBe("/hours");
+    expect(new URLSearchParams(router.state.location.search).get("member")).toBe(MEMBER_ID);
+    const view = await screen.findByRole("group", { name: "Visão" });
+    expect(await within(view).findByText("Beatriz Nunes Carvalho")).toBeInTheDocument();
+    expect(await screen.findByText("Horas por categoria do membro")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { level: 2, name: MEMBER_NAME })).not.toBeInTheDocument();
   });
 });
