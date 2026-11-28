@@ -33,8 +33,12 @@ src/
 │   │   ├── useExpandedMenuGroups.ts  # grupos abertos: o da rota + o que a pessoa abriu (sessionStorage)
 │   │   ├── ProfileMenu.tsx           # avatar + perfil → Perfil / Sair
 │   │   ├── SidebarBrand.tsx
+│   │   ├── NotFoundLayout.tsx        # 404 (GUS-187): AppLayout com sessão, PublicLayout nos outros casos; fora do RequireRole
+│   │   ├── useNotFoundShell.ts       # casca da 404 pela sessão (loading, app ou public), lida pelo layout e pela página
 │   │   └── PublicLayout.tsx          # login e formulário público (acessibilidade reforçada)
-│   └── pages/ComingSoonPage.tsx
+│   └── pages/
+│       ├── ComingSoonPage.tsx        # "Em breve", das áreas do protótipo
+│       └── NotFoundPage.tsx          # 404 (GUS-187): endereço que não casa com nenhuma rota
 │
 ├── assets/                           # SVGs baixados do Figma (ícones, marca, textura da sidebar)
 │
@@ -115,6 +119,8 @@ Um módulo pode exportar mais de um array de rotas quando parte é pública e pa
 diferentes. `createAuthProtectedRoutes` não usa `lazy`: a GUS-86 não usa lazy loading em nenhuma rota
 do módulo `auth`, e misturar um padrão diferente só nessa rota seria inconsistente — diverge do
 padrão do exemplo acima, decisão tomada na integração GUS-86/87.
+
+**Página não encontrada (GUS-187).** O endereço que não casa com nenhuma rota cai numa rota `*` que mora num ramo próprio do `app/router.tsx`, irmão do `PublicLayout` e do `RequireRole`: o `NotFoundLayout` (`app/layouts/NotFoundLayout.tsx`) a envolve e a `NotFoundPage` (`app/pages/NotFoundPage.tsx`) é o conteúdo. O ramo fica fora do `RequireRole` de propósito, porque um endereço que não existe é igual para todos: a 404 aparece com ou sem sessão, e a URL digitada não muda (ninguém é mandado para o login nem para Meu perfil). Quem escolhe a casca é a sessão (`useNotFoundShell`): logado e sem troca de senha pendente, a 404 aparece no `AppLayout`, com o menu, e o título "Página não encontrada" da topbar vem do `handle` da rota, então o título da página é um `<h2>`; nos outros casos (sem sessão, API fora, senha por trocar) aparece no `PublicLayout`, e o título da página é o `<h1>`. Enquanto a sessão carrega, só o aviso "Carregando…". O foco vai ao título ao abrir. O botão leva a `/profile` ou, sem sessão, a `/login` sem `returnTo` (voltar a um endereço que não existe não faz sentido); com a API fora ou a senha por trocar ele também leva a `/profile`, e o `RequireRole` decide o que mostrar. A página chama `useDocumentTitle`, uma exceção à regra do título da rota (logo abaixo), porque também é pública e o `PublicLayout` não cuida da aba; no `AppLayout` os dois gravam a mesma string. O "não encontrado" de um recurso (`/members/:id`, curso, turma) continua dentro de cada módulo: a rota existe, e quem diz que o registro não foi encontrado é a tela do módulo. Para os testes montarem as rotas reais num `createMemoryRouter`, o `router.tsx` exporta o array `appRoutes`, além do `router`.
 
 **Menu e título da página.** O layout autenticado (`app/layouts/AppLayout.tsx`) não conhece o domínio; cada módulo contribui com o que é dele.
 
