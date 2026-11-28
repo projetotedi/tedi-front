@@ -10,7 +10,7 @@ import { Alert, Button, Card, Skeleton } from "@shared/ui";
 
 import { MEMBER_RECENT_HOURS_PARAMS, memberMonthHoursParams } from "../lib/member-hours";
 import { categoryCountedMinutes, summaryTotals } from "../lib/my-hours-summary";
-import { isForbidden } from "../lib/review-errors";
+import { isForbidden, isOutOfScope } from "../lib/review-errors";
 
 export interface MemberBankCardProps {
   memberId: string;
@@ -34,8 +34,10 @@ export interface MemberBankCardProps {
  * so with "Tentar de novo" (a failed re-read keeps the numbers). That button also reads the month
  * again when the month has no data either: the failure that took the history down almost always took
  * the month too (same route, same connection), and reading only the history would bring the card back
- * with a second alert, the one of the month, asking for a second press. A director reads the hours of
- * her own department only, so a 403 is told in words, not shown as a failure. Zero is a value: "0h".
+ * with a second alert, the one of the month, asking for a second press. A 403 is told in words, not
+ * shown as a failure: a director reads the hours of her own department only (`FORBIDDEN_SCOPE`), and
+ * a profile that lost the permission (`FORBIDDEN`) is told so with no word about a department. Zero
+ * is a value: "0h".
  */
 export function MemberBankCard({ memberId }: MemberBankCardProps): ReactElement | null {
   const { t } = useTranslation("hours");
@@ -60,7 +62,9 @@ export function MemberBankCard({ memberId }: MemberBankCardProps): ReactElement 
     return (
       <Card title={title}>
         {isForbidden(all.error) ? (
-          <p className="text-base text-muted">{t("memberBank.forbidden")}</p>
+          <p className="text-base text-muted">
+            {t(isOutOfScope(all.error) ? "memberBank.forbiddenScope" : "memberBank.forbidden")}
+          </p>
         ) : (
           <div className="flex flex-col items-start gap-3">
             <Alert variant="error">{t("memberBank.loadError")}</Alert>

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   invalidFields,
   isForbidden,
+  isOutOfScope,
   STALE_QUEUE_ERRORS,
   toReviewError,
   type ReviewErrorKind,
@@ -66,5 +67,15 @@ describe("isForbidden", () => {
     expect(isForbidden(apiError(500, "INTERNAL_SERVER_ERROR"))).toBe(false);
     expect(isForbidden(new TypeError("Failed to fetch"))).toBe(false);
     expect(isForbidden(null)).toBe(false);
+  });
+});
+
+describe("isOutOfScope", () => {
+  it("is only the refusal of the scope: 403 FORBIDDEN_SCOPE", () => {
+    expect(isOutOfScope(apiError(403, "FORBIDDEN_SCOPE"))).toBe(true);
+
+    expect(isOutOfScope(apiError(403, "FORBIDDEN"))).toBe(false);
+    expect(isOutOfScope(apiError(404, "FORBIDDEN_SCOPE"))).toBe(false);
+    expect(isOutOfScope(new TypeError("Failed to fetch"))).toBe(false);
   });
 });

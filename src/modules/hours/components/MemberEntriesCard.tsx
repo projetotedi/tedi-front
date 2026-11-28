@@ -8,7 +8,7 @@ import { DataTable } from "@shared/components/DataTable";
 import { Alert, Button, Card, Skeleton } from "@shared/ui";
 
 import { MEMBER_RECENT_HOURS_PARAMS, memberBankPath } from "../lib/member-hours";
-import { isForbidden } from "../lib/review-errors";
+import { isForbidden, isOutOfScope } from "../lib/review-errors";
 import { memberEntryColumns } from "./entry-columns";
 
 /**
@@ -33,8 +33,9 @@ export interface MemberEntriesCardProps {
  *
  * Only with `hours.viewOthers`, the guard of the route: without it nothing is drawn and nothing is
  * asked. While it loads the card shows skeletons; a failed read with nothing in the cache says so with
- * "Tentar de novo" (a failed re-read keeps the list). A director reads the hours of her own department
- * only, so a 403 is told in words, not shown as a failure.
+ * "Tentar de novo" (a failed re-read keeps the list). A 403 is told in words, not shown as a failure:
+ * a director reads the hours of her own department only (`FORBIDDEN_SCOPE`), and a profile that lost
+ * the permission (`FORBIDDEN`) is told so with no word about a department.
  */
 export function MemberEntriesCard({ memberId }: MemberEntriesCardProps): ReactElement | null {
   const { t, i18n } = useTranslation("hours");
@@ -72,7 +73,15 @@ export function MemberEntriesCard({ memberId }: MemberEntriesCardProps): ReactEl
     // nothing to show.
     if (entries === undefined) {
       if (isForbidden(query.error)) {
-        return <p className="text-base text-muted">{t("memberEntries.forbidden")}</p>;
+        return (
+          <p className="text-base text-muted">
+            {t(
+              isOutOfScope(query.error)
+                ? "memberEntries.forbiddenScope"
+                : "memberEntries.forbidden",
+            )}
+          </p>
+        );
       }
 
       return (

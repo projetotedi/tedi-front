@@ -403,7 +403,8 @@
     "empty": "No entries yet.",
     "loading": "Loading the entries of the member…",
     "loadError": "We could not load the hours of the member.",
-    "forbidden": "You only see the hours of members of your department.",
+    "forbidden": "You are not allowed to see the hours of this member.",
+    "forbiddenScope": "You only see the hours of members of your department.",
     "footnote": "A lesson hour comes from the confirmed attendance, with the real length of the lesson. The declared value is never erased — the adjustment stays next to it, with a justification."
   },
   "memberBank": {
@@ -415,7 +416,8 @@
     "planningLoading": "Loading the planning of the month…",
     "planningLoadError": "We could not load the planning of the month.",
     "loadError": "We could not load the hours bank of the member.",
-    "forbidden": "You only see the hours bank of members of your department.",
+    "forbidden": "You are not allowed to see the hours bank of this member.",
+    "forbiddenScope": "You only see the hours bank of members of your department.",
     "approvedTag": "{{hours}} approved"
   }
 }

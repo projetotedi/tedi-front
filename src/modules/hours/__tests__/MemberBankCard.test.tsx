@@ -28,6 +28,7 @@ const TITLE = "Banco de horas";
 const MONTH_ERROR = "Não foi possível carregar o planejamento do mês.";
 const SERVER_ERROR = { statusCode: 500, error: "INTERNAL_SERVER_ERROR" };
 const FORBIDDEN_SCOPE = { statusCode: 403, error: "FORBIDDEN_SCOPE" };
+const FORBIDDEN = { statusCode: 403, error: "FORBIDDEN" };
 const WHOLE_CALL = { id: BEATRIZ_ID, from: null, to: null, page: null, limit: "5" };
 const MONTH_CALL = { id: BEATRIZ_ID, from: "2026-03-01", to: "2026-03-31", page: "1", limit: "1" };
 
@@ -286,6 +287,18 @@ describe("MemberBankCard", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Tentar de novo" })).not.toBeInTheDocument();
     expect(screen.queryByRole("term")).not.toBeInTheDocument();
+  });
+
+  it("tells a profile that lost the permission that it may not see this bank, with no word about a department", async () => {
+    server.use(memberHoursHandler({ error: FORBIDDEN }));
+    await renderCard();
+
+    const message = await screen.findByText(
+      "Você não tem permissão para ver o banco de horas deste membro.",
+    );
+    expect(message).toHaveClass("text-muted");
+    expect(screen.queryByText(/departamento/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("draws nothing and asks nothing without hours.viewOthers", async () => {

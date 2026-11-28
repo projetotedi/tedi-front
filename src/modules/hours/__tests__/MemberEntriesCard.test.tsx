@@ -31,6 +31,7 @@ const FOOTNOTE =
   "A hora de aula nasce da presença confirmada, com a duração real da aula. O valor declarado nunca é apagado — o ajuste fica ao lado dele, com justificativa.";
 const SERVER_ERROR = { statusCode: 500, error: "INTERNAL_SERVER_ERROR" };
 const FORBIDDEN_SCOPE = { statusCode: 403, error: "FORBIDDEN_SCOPE" };
+const FORBIDDEN = { statusCode: 403, error: "FORBIDDEN" };
 const EMPTY_PAGE: HourEntriesPageDto = { data: [], page: 1, limit: 5, total: 0 };
 
 const table = () => screen.getByRole("table", { name: TITLE });
@@ -199,6 +200,7 @@ describe("MemberEntriesCard", () => {
     );
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
     expect(screen.queryByText(FOOTNOTE)).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Ver extrato" })).not.toBeInTheDocument();
 
     server.use(memberHoursHandler());
     await user.click(screen.getByRole("button", { name: "Tentar de novo" }));
@@ -246,6 +248,20 @@ describe("MemberEntriesCard", () => {
     expect(screen.queryByRole("button", { name: "Tentar de novo" })).not.toBeInTheDocument();
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
     expect(screen.queryByText(FOOTNOTE)).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Ver extrato" })).not.toBeInTheDocument();
+  });
+
+  it("tells a profile that lost the permission that it may not see these hours, with no word about a department", async () => {
+    server.use(memberHoursHandler({ error: FORBIDDEN }));
+    await renderCard();
+
+    const message = await screen.findByText(
+      "Você não tem permissão para ver as horas deste membro.",
+    );
+    expect(message).toHaveClass("text-muted");
+    expect(screen.queryByText(/departamento/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Ver extrato" })).not.toBeInTheDocument();
   });
 
   it("draws nothing and asks nothing without hours.viewOthers", async () => {

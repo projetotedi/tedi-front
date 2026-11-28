@@ -36,6 +36,16 @@ export function isForbidden(error: unknown): boolean {
 }
 
 /**
+ * Whether the refusal is the one of the scope, 403 `FORBIDDEN_SCOPE`: the person has the permission,
+ * but not over this member (a director and a member of another department). A 403 `FORBIDDEN` is
+ * the profile that may not, and says nothing about a department.
+ */
+export function isOutOfScope(error: unknown): boolean {
+  const { statusCode, code } = readApiError(error);
+  return statusCode === 403 && code === "FORBIDDEN_SCOPE";
+}
+
+/**
  * The kind of a refusal of validate, adjust or reject. The code is read together with the status, as
  * the other modules do: a code with another status is not the refusal it names.
  *
