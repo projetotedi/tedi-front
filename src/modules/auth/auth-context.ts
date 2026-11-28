@@ -2,8 +2,11 @@ import { createContext } from "react";
 
 import type { MeResponseDto } from "@api/generated/model";
 
-/** "loading" até o primeiro GET /auth/me responder. */
-export type AuthStatus = "loading" | "authenticated" | "anonymous";
+/**
+ * "loading" até o primeiro GET /auth/me responder. "unavailable" quando a API está fora (rede ou
+ * 5xx) e não há sessão em cache: não se sabe se a pessoa está logada, então não é "anonymous".
+ */
+export type AuthStatus = "loading" | "authenticated" | "anonymous" | "unavailable";
 
 export interface AuthContextValue {
   /** "loading" até o primeiro GET /auth/me responder. */
