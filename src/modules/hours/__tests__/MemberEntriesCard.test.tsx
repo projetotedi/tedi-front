@@ -140,11 +140,7 @@ describe("MemberEntriesCard", () => {
     expect(link).toHaveAttribute("href", `/hours?member=${BEATRIZ_ID}`);
     expect(within(link).getByText("›")).toHaveAttribute("aria-hidden", "true");
     // It is next to the title, in the header of the card.
-    expect(
-      within(screen.getByRole("heading", { name: TITLE }).parentElement as HTMLElement).getByRole(
-        "link",
-      ),
-    ).toBe(link);
+    expect(screen.getByRole("heading", { name: TITLE }).parentElement).toContainElement(link);
   });
 
   it("shows the note of the Figma under the table, and under the empty state too", async () => {
