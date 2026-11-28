@@ -99,6 +99,26 @@ describe("LoginPage", () => {
     expect(screen.queryByText(SESSION_LOADING)).not.toBeInTheDocument();
   });
 
+  it("shows the login form when /auth/me fails with 503", async () => {
+    server.use(meHandler({ failure: 503 }));
+    const { router } = await renderLoginPage("/login");
+
+    expect(await screen.findByLabelText("Matrícula (RA)")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Entrar" })).toBeInTheDocument();
+    expect(screen.queryByText("Serviço indisponível")).not.toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/login");
+  });
+
+  it("signs in from the form when /auth/me failed but the API is back at the submit", async () => {
+    const user = userEvent.setup();
+    server.use(meHandler({ failure: 503 }), loginHandler());
+    const { router } = await renderLoginPage("/login?returnTo=%2Fpeople");
+
+    await fillAndSubmit(user);
+
+    await waitFor(() => expect(router.state.location.pathname).toBe("/people"));
+  });
+
   it("redirects to returnTo when the session becomes authenticated", async () => {
     server.use(meHandler({ user: buildMeUser() }));
     const { router } = await renderLoginPage("/login?returnTo=%2Fpeople");

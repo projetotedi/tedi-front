@@ -57,6 +57,19 @@ describe("RequirePermission", () => {
     });
   });
 
+  it("shows Serviço indisponível, and not the forbidden page, when the API is down", async () => {
+    server.use(meHandler({ failure: 503 }));
+    const { router } = await renderProtected("hours.viewOthers", "/hours");
+
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Serviço indisponível" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Tentar de novo" })).toBeInTheDocument();
+    expect(screen.queryByText("Você não tem acesso a esta tela")).not.toBeInTheDocument();
+    expect(screen.queryByText("Conteúdo protegido")).not.toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/hours");
+  });
+
   it("shows the loading status while the session loads", async () => {
     server.use(
       http.get("*/auth/me", async () => {
