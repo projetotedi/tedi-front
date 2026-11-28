@@ -1,5 +1,7 @@
 import type { ApiFieldErrorDto } from "@api/generated/model";
 
+import { isForbidden } from "./review-errors";
+
 /** The fields of "Lançar horas", in the order they are on the screen: the first invalid one takes the focus. */
 export const LOG_HOURS_FIELDS = [
   "activity",
@@ -48,8 +50,6 @@ function linkFieldOf(details: unknown, fallback: "classId" | "lessonId"): "class
 }
 
 const GATEWAY_STATUS_CODES: ReadonlySet<number> = new Set([502, 503, 504]);
-
-const FORBIDDEN_CODES: ReadonlySet<unknown> = new Set(["FORBIDDEN", "FORBIDDEN_SCOPE"]);
 
 interface ApiErrorShape {
   statusCode?: unknown;
@@ -147,7 +147,7 @@ export function toLogHoursError(error: unknown): LogHoursError {
       fields: [{ name: linkFieldOf(details, "classId"), message: "classArchived" }],
     };
   }
-  if (statusCode === 403 && FORBIDDEN_CODES.has(code)) return { kind: "issue", issue: "forbidden" };
+  if (isForbidden(error)) return { kind: "issue", issue: "forbidden" };
   if (statusCode === 404 && code === "MEMBER_NOT_FOUND") {
     return { kind: "issue", issue: "memberNotFound" };
   }

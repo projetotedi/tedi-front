@@ -7,7 +7,8 @@ import { useCan } from "@modules/auth";
 import { DataTable } from "@shared/components/DataTable";
 import { Alert, Button, Card, Skeleton } from "@shared/ui";
 
-import { isForbiddenRead, MEMBER_RECENT_HOURS_PARAMS, memberBankPath } from "../lib/member-hours";
+import { MEMBER_RECENT_HOURS_PARAMS, memberBankPath } from "../lib/member-hours";
+import { isForbidden } from "../lib/review-errors";
 import { memberEntryColumns } from "./entry-columns";
 
 /**
@@ -70,7 +71,7 @@ export function MemberEntriesCard({ memberId }: MemberEntriesCardProps): ReactEl
     // A failed re-read with the list in the cache keeps the list: the error is for when there is
     // nothing to show.
     if (entries === undefined) {
-      if (isForbiddenRead(query.error)) {
+      if (isForbidden(query.error)) {
         return <p className="text-base text-muted">{t("memberEntries.forbidden")}</p>;
       }
 

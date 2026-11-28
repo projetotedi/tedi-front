@@ -2,7 +2,6 @@ import type { GetMemberHoursParams } from "@api/generated/model";
 
 import { monthPeriod } from "./entry-format";
 import { MY_RECENT_ENTRIES_PARAMS } from "./entry-queries";
-import { readApiError } from "./review-errors";
 
 /**
  * The read of the sheet of a member (GUS-188): the whole history, with no period, and the five most
@@ -28,14 +27,4 @@ export function memberMonthHoursParams(now: Date = new Date()): GetMemberHoursPa
 /** The view of the member in Banco de horas (`/hours?member=<id>`, the parameter `useBankParams` reads). */
 export function memberBankPath(memberId: string): string {
   return `/hours?${new URLSearchParams({ member: memberId }).toString()}`;
-}
-
-/**
- * Whether a read was refused by the scope of the person: 403 `FORBIDDEN` or `FORBIDDEN_SCOPE` (a
- * director reads the members of her own department only). The code is read together with the
- * status, as the other modules do.
- */
-export function isForbiddenRead(error: unknown): boolean {
-  const { statusCode, code } = readApiError(error);
-  return statusCode === 403 && (code === "FORBIDDEN" || code === "FORBIDDEN_SCOPE");
 }

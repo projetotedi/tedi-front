@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   invalidFields,
+  isForbidden,
   STALE_QUEUE_ERRORS,
   toReviewError,
   type ReviewErrorKind,
@@ -51,5 +52,19 @@ describe("toReviewError", () => {
     expect(invalidFields(error)).toEqual(["justification", "validatedMinutes"]);
     expect(invalidFields({ statusCode: 400, error: "VALIDATION_FAILED" })).toEqual([]);
     expect(invalidFields(new TypeError("Failed to fetch"))).toEqual([]);
+  });
+});
+
+describe("isForbidden", () => {
+  it("tells a 403 FORBIDDEN or FORBIDDEN_SCOPE apart from the other errors", () => {
+    expect(isForbidden(apiError(403, "FORBIDDEN"))).toBe(true);
+    expect(isForbidden(apiError(403, "FORBIDDEN_SCOPE"))).toBe(true);
+
+    expect(isForbidden(apiError(403, "OWN_ACCOUNT"))).toBe(false);
+    expect(isForbidden(apiError(404, "FORBIDDEN_SCOPE"))).toBe(false);
+    expect(isForbidden(apiError(404, "MEMBER_NOT_FOUND"))).toBe(false);
+    expect(isForbidden(apiError(500, "INTERNAL_SERVER_ERROR"))).toBe(false);
+    expect(isForbidden(new TypeError("Failed to fetch"))).toBe(false);
+    expect(isForbidden(null)).toBe(false);
   });
 });

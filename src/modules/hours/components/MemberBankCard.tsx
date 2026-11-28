@@ -8,12 +8,9 @@ import { DetailsCard } from "@shared/components/DetailsCard";
 import { formatHours } from "@shared/lib/format";
 import { Alert, Button, Card, Skeleton } from "@shared/ui";
 
-import {
-  isForbiddenRead,
-  MEMBER_RECENT_HOURS_PARAMS,
-  memberMonthHoursParams,
-} from "../lib/member-hours";
+import { MEMBER_RECENT_HOURS_PARAMS, memberMonthHoursParams } from "../lib/member-hours";
 import { categoryCountedMinutes, summaryTotals } from "../lib/my-hours-summary";
+import { isForbidden } from "../lib/review-errors";
 
 export interface MemberBankCardProps {
   memberId: string;
@@ -57,7 +54,7 @@ export function MemberBankCard({ memberId }: MemberBankCardProps): ReactElement 
   if (summary === undefined) {
     return (
       <Card title={title}>
-        {isForbiddenRead(all.error) ? (
+        {isForbidden(all.error) ? (
           <p className="text-base text-muted">{t("memberBank.forbidden")}</p>
         ) : (
           <div className="flex flex-col items-start gap-3">

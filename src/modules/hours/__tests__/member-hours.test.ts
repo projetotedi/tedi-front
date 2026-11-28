@@ -10,7 +10,6 @@ import {
   MY_RECENT_ENTRIES_PARAMS,
 } from "../lib/entry-queries";
 import {
-  isForbiddenRead,
   MEMBER_RECENT_HOURS_PARAMS,
   memberBankPath,
   memberMonthHoursParams,
@@ -51,18 +50,6 @@ describe("member-hours", () => {
   it("builds /hours?member=<id>, the parameter useBankParams reads", () => {
     expect(memberBankPath(BEATRIZ_ID)).toBe(`/hours?member=${BEATRIZ_ID}`);
     expect(new URLSearchParams(memberBankPath("a b&c").split("?")[1]).get("member")).toBe("a b&c");
-  });
-
-  it("tells a 403 FORBIDDEN or FORBIDDEN_SCOPE apart from the other errors", () => {
-    expect(isForbiddenRead({ statusCode: 403, error: "FORBIDDEN" })).toBe(true);
-    expect(isForbiddenRead({ statusCode: 403, error: "FORBIDDEN_SCOPE" })).toBe(true);
-
-    expect(isForbiddenRead({ statusCode: 403, error: "OWN_ACCOUNT" })).toBe(false);
-    expect(isForbiddenRead({ statusCode: 404, error: "FORBIDDEN_SCOPE" })).toBe(false);
-    expect(isForbiddenRead({ statusCode: 404, error: "MEMBER_NOT_FOUND" })).toBe(false);
-    expect(isForbiddenRead({ statusCode: 500, error: "INTERNAL_SERVER_ERROR" })).toBe(false);
-    expect(isForbiddenRead(new TypeError("Failed to fetch"))).toBe(false);
-    expect(isForbiddenRead(null)).toBe(false);
   });
 
   it("keeps the reads of the sheet under the key every change of the hours of the member invalidates", async () => {

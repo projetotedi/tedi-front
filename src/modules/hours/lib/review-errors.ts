@@ -26,6 +26,16 @@ export function readApiError(error: unknown): ApiErrorFields {
 }
 
 /**
+ * Whether the API refused by the permissions: 403 `FORBIDDEN` (the profile may not) or
+ * `FORBIDDEN_SCOPE` (a director and a member of another department). The code is read together
+ * with the status, as the other modules do: a code with another status is not the refusal it names.
+ */
+export function isForbidden(error: unknown): boolean {
+  const { statusCode, code } = readApiError(error);
+  return statusCode === 403 && (code === "FORBIDDEN" || code === "FORBIDDEN_SCOPE");
+}
+
+/**
  * The kind of a refusal of validate, adjust or reject. The code is read together with the status, as
  * the other modules do: a code with another status is not the refusal it names.
  *
