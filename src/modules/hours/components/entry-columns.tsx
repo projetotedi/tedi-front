@@ -45,6 +45,18 @@ function headerClass(width: string): string {
   return `uppercase ${width}`.trim();
 }
 
+/** The validated time, or a dash a screen reader reads as "Não informado" while it was not validated. */
+function validatedCell(t: TFunction<"hours">, entry: HourEntryResponseDto) {
+  return entry.validatedMinutes === null ? (
+    <>
+      <span aria-hidden="true">{t("details.empty", { ns: "common" })}</span>
+      <span className="sr-only">{t("details.notInformed", { ns: "common" })}</span>
+    </>
+  ) : (
+    formatHours(entry.validatedMinutes)
+  );
+}
+
 /**
  * The columns of a list of the person's entries: Data, Atividade, Categoria, Declarado, Validado and
  * Status. The hours are always in the format of the TEDI ("2h30"); a time that was not validated yet
@@ -103,15 +115,7 @@ export function entryColumns(
       header: t("entries.columns.validated"),
       headerClassName: headerClass(widths.validated),
       cellClassName: "whitespace-nowrap",
-      render: (entry) =>
-        entry.validatedMinutes === null ? (
-          <>
-            <span aria-hidden="true">{t("details.empty", { ns: "common" })}</span>
-            <span className="sr-only">{t("details.notInformed", { ns: "common" })}</span>
-          </>
-        ) : (
-          formatHours(entry.validatedMinutes)
-        ),
+      render: (entry) => validatedCell(t, entry),
     },
     {
       header: t("entries.columns.status"),
