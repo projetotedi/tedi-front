@@ -1,18 +1,25 @@
 import { beforeAll, describe, expect, it } from "vitest";
 
-import { AssignmentRole, AssignmentSource, AssignmentStatus } from "@api/generated/model";
+import {
+  AssignmentRole,
+  AssignmentSource,
+  AssignmentStatus,
+  AssignmentStatusReason,
+} from "@api/generated/model";
 import i18n from "@shared/i18n";
 
 import {
   APPLY_ROLE_ORDER,
   ASSIGNABLE_STATUSES,
   ASSIGNMENT_ROLE_LABEL_KEYS,
+  ASSIGNMENT_STATUS_REASON_LABEL_KEYS,
   assignmentRoleTone,
   assignmentStatusLabelKey,
   assignmentStatusTone,
   lessonLabel,
   MY_LESSON_STATUS_LABEL_KEYS,
   ROLE_INLINE_KEYS,
+  statusReasonLabelKey,
 } from "../lib/assignment-labels";
 import ptBR from "../locales/pt-BR.json";
 import "../index";
@@ -129,6 +136,31 @@ describe("MY_LESSON_STATUS_LABEL_KEYS", () => {
     expect(text(MY_LESSON_STATUS_LABEL_KEYS.declined)).toBe("Recusada");
     expect(text(MY_LESSON_STATUS_LABEL_KEYS.cancelled)).toBe("Cancelada");
     expect(text(MY_LESSON_STATUS_LABEL_KEYS.expired)).toBe("Expirada");
+  });
+});
+
+describe("ASSIGNMENT_STATUS_REASON_LABEL_KEYS", () => {
+  it("has a text for every reason of the contract", () => {
+    expect(Object.keys(ASSIGNMENT_STATUS_REASON_LABEL_KEYS).sort()).toEqual(
+      Object.values(AssignmentStatusReason).sort(),
+    );
+    expect(text(ASSIGNMENT_STATUS_REASON_LABEL_KEYS.lesson_cancelled)).toBe("aula cancelada");
+  });
+
+  it("is the line the screens show under the tag, with the reason inside it", () => {
+    expect(text("statusReasonLine")).toBe("Motivo: {{reason}}");
+  });
+});
+
+describe("statusReasonLabelKey", () => {
+  it("is the key of the text of the reason the API gave", () => {
+    expect(statusReasonLabelKey(AssignmentStatusReason.lesson_cancelled)).toBe(
+      "statusReasons.lessonCancelled",
+    );
+  });
+
+  it("is null when there is no reason, so the tag stands alone", () => {
+    expect(statusReasonLabelKey(null)).toBeNull();
   });
 });
 

@@ -4,6 +4,7 @@ import {
   AssignmentRole,
   AssignmentSource,
   AssignmentStatus,
+  AssignmentStatusReason,
   type AssignmentLessonResponseDto,
 } from "@api/generated/model";
 import type { BadgeProps } from "@shared/ui";
@@ -106,6 +107,25 @@ export const MY_LESSON_STATUS_LABEL_KEYS = {
   [AssignmentStatus.cancelled]: "myLessons.status.cancelled",
   [AssignmentStatus.expired]: "myLessons.status.expired",
 } as const satisfies Record<AssignmentStatus, string>;
+
+/**
+ * The key of the text of each reason the system gives for ending an assignment, under
+ * `statusReasons`. The API sends a stable code and the front translates it: the screen shows
+ * "Motivo: aula cancelada" next to the tag, so the person sees why a place went away without anyone
+ * having decided it.
+ */
+export const ASSIGNMENT_STATUS_REASON_LABEL_KEYS = {
+  [AssignmentStatusReason.lesson_cancelled]: "statusReasons.lessonCancelled",
+} as const satisfies Record<AssignmentStatusReason, string>;
+
+/**
+ * The key of the text of the reason of a status, or `null` when there is none to say: the status
+ * came from what a person decided, or from the date (an application nobody decided before its
+ * lesson happened), and then the tag stands alone.
+ */
+export function statusReasonLabelKey(reason: AssignmentStatusReason | null): string | null {
+  return reason === null ? null : ASSIGNMENT_STATUS_REASON_LABEL_KEYS[reason];
+}
 
 /**
  * The name of a lesson as the screens of this module show it: "Aula 3 · Arquivos e pastas", the

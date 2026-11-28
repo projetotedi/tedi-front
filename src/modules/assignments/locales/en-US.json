@@ -13,6 +13,10 @@
     "cancelled": "Cancelled",
     "expired": "Expired"
   },
+  "statusReasons": {
+    "lessonCancelled": "lesson cancelled"
+  },
+  "statusReasonLine": "Reason: {{reason}}",
   "newAssignment": {
     "button": "New assignment",
     "title": "New member assignment",

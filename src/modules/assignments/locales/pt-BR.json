@@ -13,6 +13,10 @@
     "cancelled": "Cancelada",
     "expired": "Expirada"
   },
+  "statusReasons": {
+    "lessonCancelled": "aula cancelada"
+  },
+  "statusReasonLine": "Motivo: {{reason}}",
   "newAssignment": {
     "button": "Nova alocação",
     "title": "Nova alocação de membro",
