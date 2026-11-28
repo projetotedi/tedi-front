@@ -31,7 +31,9 @@ describe("ForbiddenPage (403 do Figma)", () => {
     expect(
       await screen.findByRole("heading", { level: 2, name: "Você não tem acesso a esta tela" }),
     ).toBeInTheDocument();
-    expect(screen.getByText(/Esta área é da coordenação\./)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Esta área é liberada só para alguns perfis do projeto\./),
+    ).toBeInTheDocument();
     expect(
       screen.getByText(/Precisa deste acesso para alguma tarefa do projeto\?/),
     ).toBeInTheDocument();
