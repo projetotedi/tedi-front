@@ -61,6 +61,19 @@ function countedMinutes(item: HoursCategoryTotalDto): number {
 }
 
 /**
+ * The hours of one category, as the column Horas of its row in "Horas por categoria" counts them
+ * (the Planejamento no mês of the sheet of a member, GUS-188). The API always answers the seven
+ * categories; one that is missing counts 0.
+ */
+export function categoryCountedMinutes(
+  summary: HoursSummaryResponseDto,
+  category: HourEntryCategory,
+): number {
+  const item = summary.byCategory.find((total) => total.category === category);
+  return item === undefined ? 0 : countedMinutes(item);
+}
+
+/**
  * The rows of "Horas por categoria": only the categories that have entries in the summary or an
  * observation of the coordination (the API always answers the seven), the most hours first, a tie
  * in the order of the contract. A category whose entries were all rejected stays, with 0h: there

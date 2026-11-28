@@ -9,7 +9,10 @@ import {
 } from "@api/generated/hours/hours";
 import type { ListMyHourEntriesParams } from "@api/generated/model";
 
-/** The card "Meus lançamentos" of the profile: the five most recent entries. */
+/**
+ * The card "Meus lançamentos" of the profile: the five most recent entries. The sheet of a member
+ * reads the same number (`MEMBER_RECENT_HOURS_PARAMS`), so both list the same entries (GUS-188).
+ */
 export const MY_RECENT_ENTRIES_PARAMS = { limit: 5 } as const satisfies ListMyHourEntriesParams;
 
 /** The page of the full statement: the default page of the API. */

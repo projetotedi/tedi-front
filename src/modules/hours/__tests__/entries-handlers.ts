@@ -3,9 +3,11 @@ import { http, HttpResponse } from "msw";
 import type {
   ApiFieldErrorDto,
   CreateHourEntryDto,
+  HourEntriesPageDto,
   HourEntryResponseDto,
   HoursSummaryResponseDto,
   ListMyHourEntries200,
+  MemberRefDto,
 } from "@api/generated/model";
 import { LogMyHoursBody } from "@api/generated/zod/hours/hours";
 
@@ -605,6 +607,158 @@ export function myHourEntriesHandler({
   });
 }
 
+/** Beatriz as `GET /members/:id/hours` names her. */
+export const BEATRIZ_REF: MemberRefDto = {
+  id: BEATRIZ_ID,
+  name: BEATRIZ_NAME,
+  department: { id: "6a1f0c2e-5555-4a55-8a55-555555555555", name: "Tecnologia" },
+};
+
+/**
+ * The bank of Beatriz on the sheet of the Figma ("Membro · detalhe"), over her whole history: 42h30
+ * validated and 1h30 pending.
+ */
+export const MEMBER_SUMMARY_ALL: HoursSummaryResponseDto = buildSummary({
+  bankMinutes: 2550,
+  byStatus: [
+    { status: "pending", entries: 1, declaredMinutes: 90, validatedMinutes: 0 },
+    { status: "approved", entries: 20, declaredMinutes: 2370, validatedMinutes: 2370 },
+    { status: "adjusted", entries: 1, declaredMinutes: 180, validatedMinutes: 120 },
+    { status: "rejected", entries: 1, declaredMinutes: 60, validatedMinutes: 0 },
+  ],
+});
+
+/** Her month: Planejamento has 3h validated and 1h30 pending, the 4h30 of the Figma. */
+export const MEMBER_SUMMARY_MONTH: HoursSummaryResponseDto = buildSummary({
+  from: "2026-03-01",
+  to: "2026-03-31",
+  bankMinutes: 420,
+  byStatus: [
+    { status: "pending", entries: 1, declaredMinutes: 90, validatedMinutes: 0 },
+    { status: "approved", entries: 3, declaredMinutes: 420, validatedMinutes: 420 },
+    { status: "adjusted", entries: 0, declaredMinutes: 0, validatedMinutes: 0 },
+    { status: "rejected", entries: 0, declaredMinutes: 0, validatedMinutes: 0 },
+  ],
+  byCategory: buildSummary().byCategory.map((total) => {
+    if (total.category === "lesson") {
+      return { ...total, entries: 2, declaredMinutes: 240, bankMinutes: 240 };
+    }
+    if (total.category === "planning") {
+      return { ...total, entries: 2, declaredMinutes: 270, bankMinutes: 180, pendingMinutes: 90 };
+    }
+    return total;
+  }),
+});
+
+const BEATRIZ_REVIEWED = {
+  personId: BEATRIZ_ID,
+  createdById: BEATRIZ_ID,
+  reviewedAt: "2026-03-12T13:00:00.000Z",
+  reviewedById: COORD_ID,
+} as const;
+
+/** The three entries of the Figma, the newest day first: two lesson hours and an adjusted planning. */
+export const MEMBER_ENTRIES: HourEntryResponseDto[] = [
+  buildEntry({
+    ...BEATRIZ_REVIEWED,
+    id: entryId(21),
+    date: "2026-03-10",
+    activity: "Aula — Teclado, mouse e janelas (INFO-A)",
+    category: "lesson",
+    origin: "attendance",
+    declaredMinutes: 120,
+    validatedMinutes: 120,
+    status: "approved",
+  }),
+  buildEntry({
+    ...BEATRIZ_REVIEWED,
+    id: entryId(22),
+    date: "2026-03-08",
+    activity: "Planejamento da aula de redes sociais",
+    category: "planning",
+    origin: "manual",
+    declaredMinutes: 180,
+    validatedMinutes: 120,
+    status: "adjusted",
+    reviewNote: "Planejamento revisado com a coordenação.",
+  }),
+  buildEntry({
+    ...BEATRIZ_REVIEWED,
+    id: entryId(23),
+    date: "2026-03-03",
+    activity: "Aula — Conhecendo o computador (INFO-A)",
+    category: "lesson",
+    origin: "attendance",
+    declaredMinutes: 120,
+    validatedMinutes: 120,
+    status: "approved",
+  }),
+];
+
+/** The page of the sheet: the three entries of the Figma, out of 23 (so "Ver extrato ›" shows). */
+export const MEMBER_RECENT_ENTRIES: HourEntriesPageDto = {
+  data: MEMBER_ENTRIES,
+  page: 1,
+  limit: 5,
+  total: 23,
+};
+
+/** What a read of the hours of a member sent, as it went in the URL (`null` when it was not sent). */
+export interface MemberHoursCall {
+  id: string;
+  from: string | null;
+  to: string | null;
+  page: string | null;
+  limit: string | null;
+}
+
+interface MemberHoursHandlerOptions extends HandlerOptions<MemberHoursCall> {
+  /** The summary with no period (the whole history). */
+  all?: HoursSummaryResponseDto;
+  /** The summary of a period, whatever the period. */
+  month?: HoursSummaryResponseDto;
+  entries?: HourEntriesPageDto;
+  member?: MemberRefDto;
+  /**
+   * Answers only the read with no period (`all`) or the one with a period (`month`); the other falls
+   * through to the next handler. Both when it is not given.
+   */
+  read?: "all" | "month";
+}
+
+/** `GET /members/:id/hours`: `all` with no period, `month` with one, Beatriz of the Figma by default. */
+export function memberHoursHandler({
+  all = MEMBER_SUMMARY_ALL,
+  month = MEMBER_SUMMARY_MONTH,
+  entries = MEMBER_RECENT_ENTRIES,
+  member = BEATRIZ_REF,
+  read,
+  error,
+  networkError = false,
+  delay,
+  onCall,
+}: MemberHoursHandlerOptions = {}) {
+  return http.get("*/members/:id/hours", async ({ request, params }) => {
+    const search = new URL(request.url).searchParams;
+    const call: MemberHoursCall = {
+      id: String(params.id),
+      from: search.get("from"),
+      to: search.get("to"),
+      page: search.get("page"),
+      limit: search.get("limit"),
+    };
+    const isPeriod = call.from !== null || call.to !== null;
+    if (read !== undefined && isPeriod !== (read === "month")) return undefined;
+    onCall?.(call);
+    if (delay) await delay;
+
+    if (networkError) return HttpResponse.error();
+    if (error) return apiErrorResponse(error);
+    const summary = isPeriod ? { ...month, from: call.from, to: call.to } : all;
+    return HttpResponse.json({ member, summary, entries });
+  });
+}
+
 /** The summary with a pending entry more (`sign` 1) or less (`sign` -1). */
 function withPendingEntry(
   summary: HoursSummaryResponseDto,
@@ -643,7 +797,8 @@ function byNewestDay(first: HourEntryResponseDto, second: HourEntryResponseDto):
  * the order of the API) and in her summaries (the whole period, and March when it is in March), and
  * removing a pending one takes it out of both. It
  * starts as the Figma: the tiles of `SUMMARY_ALL`, the month of `SUMMARY_MONTH` and the 8 entries of
- * `STATEMENT`. Its `handlers` answer the screens of the profile from it.
+ * `STATEMENT`. Its `handlers` answer the screens of the profile from it, and the sheet of Ana as a
+ * member (`GET /members/:id/hours`, GUS-188) from the same state; another member is a 404.
  */
 export function createHoursStore() {
   const state = {
@@ -683,6 +838,23 @@ export function createHoursStore() {
         return HttpResponse.json(
           pageOf(state.entries, { page: params.get("page"), limit: params.get("limit") }),
         );
+      }),
+      http.get("*/members/:id/hours", ({ request, params }) => {
+        if (String(params.id) !== ANA_ID) {
+          return apiErrorResponse({ statusCode: 404, error: "MEMBER_NOT_FOUND" });
+        }
+        const search = new URL(request.url).searchParams;
+        const from = search.get("from");
+        const to = search.get("to");
+        const isPeriod = from !== null || to !== null;
+        const entries = state.entries.filter(
+          (entry) => (from === null || entry.date >= from) && (to === null || entry.date <= to),
+        );
+        return HttpResponse.json({
+          member: { id: ANA_ID, name: "Ana Paula Torres", department: null },
+          summary: isPeriod ? { ...state.month, from, to } : state.all,
+          entries: pageOf(entries, { page: search.get("page"), limit: search.get("limit") }),
+        });
       }),
       logMyHoursHandler({ onCreated: add }),
       removeMyHourEntryHandler({ onRemoved: remove }),

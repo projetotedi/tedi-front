@@ -22,6 +22,7 @@
       "date": "Date",
       "activity": "Activity",
       "category": "Category",
+      "origin": "Origin",
       "declared": "Declared",
       "validated": "Validated",
       "status": "Status"
@@ -67,6 +68,11 @@
       "lessonCancelled": "Lesson cancelled",
       "lesson": "Linked to a lesson",
       "class": "Linked to a class"
+    },
+    "origin": {
+      "manual": "Manual",
+      "on_behalf": "Manual",
+      "attendance": "Automatic"
     }
   },
   "logHours": {
@@ -390,5 +396,25 @@
       "memberNotFound": "This member was not found.",
       "generic": "The note could not be saved. Try again."
     }
+  },
+  "memberEntries": {
+    "title": "Hour entries",
+    "viewStatement": "See statement",
+    "empty": "No entries yet.",
+    "loading": "Loading the entries of the member…",
+    "loadError": "We could not load the hours of the member.",
+    "forbidden": "You only see the hours of members of your department.",
+    "footnote": "A lesson hour comes from the confirmed attendance, with the real length of the lesson. The declared value is never erased — the adjustment stays next to it, with a justification."
+  },
+  "memberBank": {
+    "title": "Hours bank",
+    "validated": "Validated hours",
+    "pending": "Pending",
+    "planningMonth": "Planning this month",
+    "loading": "Loading the hours bank of the member…",
+    "planningLoading": "Loading the planning of the month…",
+    "loadError": "We could not load the hours bank of the member.",
+    "forbidden": "You only see the hours bank of members of your department.",
+    "approvedTag": "{{hours}} approved"
   }
 }

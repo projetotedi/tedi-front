@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { HourEntryCategory, HourEntryStatus } from "@api/generated/model";
+import { HourEntryCategory, HourEntryOrigin, HourEntryStatus } from "@api/generated/model";
 import i18n from "@shared/i18n";
 
 // Registers the "hours" namespace.
 import "../index";
 import {
   ENTRY_CATEGORY_LABEL_KEYS,
+  ENTRY_ORIGIN_LABEL_KEYS,
   ENTRY_STATUS_LABEL_KEYS,
   LOGGABLE_CATEGORIES,
   toLoggableCategory,
@@ -53,6 +54,23 @@ describe("entry labels", () => {
     expect(t(ENTRY_CATEGORY_LABEL_KEYS.meeting)).toBe("Reunião");
     expect(t(ENTRY_CATEGORY_LABEL_KEYS.support)).toBe("Atendimento");
     expect(t(ENTRY_CATEGORY_LABEL_KEYS.lesson)).toBe("Aula");
+  });
+
+  it("has a label key for every origin of the contract, and on_behalf reads Manual (P6)", () => {
+    expect(Object.keys(ENTRY_ORIGIN_LABEL_KEYS).sort()).toEqual(
+      Object.values(HourEntryOrigin).sort(),
+    );
+    for (const language of LANGUAGES) {
+      for (const origin of Object.values(HourEntryOrigin)) {
+        const key = ENTRY_ORIGIN_LABEL_KEYS[origin];
+        expect(i18n.exists(key, { ns: "hours", lng: language }), `${language} ${key}`).toBe(true);
+      }
+    }
+
+    const t = i18n.getFixedT("pt-BR", "hours");
+    expect(t(ENTRY_ORIGIN_LABEL_KEYS.attendance)).toBe("Automático");
+    expect(t(ENTRY_ORIGIN_LABEL_KEYS.manual)).toBe("Manual");
+    expect(t(ENTRY_ORIGIN_LABEL_KEYS.on_behalf)).toBe("Manual");
   });
 
   it("turns a value of the select into a loggable category and anything else into null", () => {
