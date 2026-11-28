@@ -71,9 +71,10 @@ export async function applySavedLesson(
  *   "Candidaturas pendentes (N)" and its dialog stop counting the lesson;
  * - what the member who applies sees: the agenda (`/me/assignments`) and the lessons with a vacancy
  *   (`/me/open-lessons`), whatever period they were read with;
- * - the assignments of **every** member (`/members/:id/assignments`), by a predicate: the dialog
- *   counts who is in the lesson, but that count can have failed, and nobody can say who was in it
- *   without it, so no list of a member is trusted. They are fetched again when somebody looks.
+ * - the assignments of **every** member (`/members/:id/assignments`), by a predicate: the list of
+ *   the assignments of the lesson says who was in it, but that read can have failed, so the
+ *   cancellation does not depend on it and marks the list of each member. They are fetched again
+ *   when somebody looks at them.
  *
  * Importing the keys of `assignments` is importing the contract, not the module: they are
  * generated. The hours and the attendance are not touched here: the cancellation did not tell them

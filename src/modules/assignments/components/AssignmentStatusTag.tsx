@@ -8,7 +8,7 @@ import { assignmentStatusTone, statusReasonLabelKey } from "../lib/assignment-la
 
 interface AssignmentStatusTagProps {
   status: AssignmentStatus;
-  /** The key of the text of the tag: each screen says its status in its own words (`labelKey`). */
+  /** The key of the text of the tag, since each screen says the status in its own words. */
   labelKey: string;
   /** Why the system ended the assignment, or `null` when a person decided it or it came from the date. */
   statusReason: AssignmentStatusReason | null;
