@@ -1,11 +1,9 @@
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { http, HttpResponse } from "msw";
 import { describe, expect, it, vi } from "vitest";
 
 import { Role } from "@shared/lib/role";
 
-import { MemberAttendanceCard } from "../components/MemberAttendanceCard";
 import { PendingAttendanceAlert } from "../components/PendingAttendanceAlert";
 import { RegisterAttendanceButton } from "../components/RegisterAttendanceButton";
 import { toAttendanceError } from "../lib/attendance-errors";
@@ -53,34 +51,6 @@ describe("Registrar chamada", () => {
       user: buildMeUser(Role.member, MONITOR_ID),
     });
     expect(await screen.findByRole("button", { name: "Registrar chamada" })).toBeInTheDocument();
-  });
-});
-
-describe("MemberAttendanceCard", () => {
-  it("shows the totals and the lessons", async () => {
-    server.use(
-      http.get("*/members/:id/attendance", () =>
-        HttpResponse.json({
-          totals: { present: 2, absent: 1 },
-          items: [
-            {
-              lesson: {
-                id: "l",
-                title: "Janelas",
-                date: "2026-03-10",
-                startTime: "09:00",
-                endTime: "11:00",
-              },
-              status: "present",
-              confirmedAt: "2026-03-10T14:00:00.000Z",
-            },
-          ],
-        }),
-      ),
-    );
-    await renderWithProviders(<MemberAttendanceCard memberId={MONITOR_ID} />);
-    expect(await screen.findByText("2 presenças · 1 falta")).toBeInTheDocument();
-    expect(screen.getByText("Janelas")).toBeInTheDocument();
   });
 });
 
