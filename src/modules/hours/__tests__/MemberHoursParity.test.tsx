@@ -45,7 +45,8 @@ async function renderBoth() {
   await screen.findByRole("table", { name: "Meus lançamentos" });
   await screen.findByRole("table", { name: "Lançamentos de horas" });
   await screen.findByRole("table", { name: "Horas por categoria" });
-  await within(card("Banco de horas")).findByText("Planejamento no mês");
+  // On the screen: the card of the bank is another element once its loading state is gone.
+  await screen.findByText("Planejamento no mês", { selector: "dt" });
   await screen.findByText(/aprovadas$/);
   return view;
 }
