@@ -168,6 +168,18 @@ describe("MemberAttendanceCard", () => {
     expect(screen.queryByRole("button", { name: "Tentar de novo" })).not.toBeInTheDocument();
   });
 
+  it("tells a profile that lost the permission that it may not see this attendance, with no word about a department", async () => {
+    server.use(memberAttendanceHistoryHandler({ error: { statusCode: 403, error: "FORBIDDEN" } }));
+    await renderCard();
+
+    const message = await screen.findByText(
+      "Você não tem permissão para ver a presença deste membro.",
+    );
+    expect(message).toHaveClass("text-muted");
+    expect(screen.queryByText(/departamento/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
   it("draws nothing and asks nothing without members.view", async () => {
     const onCall = vi.fn();
     server.use(memberAttendanceHistoryHandler({ onCall }));

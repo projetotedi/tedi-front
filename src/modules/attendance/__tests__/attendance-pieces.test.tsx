@@ -6,7 +6,7 @@ import { Role } from "@shared/lib/role";
 
 import { PendingAttendanceAlert } from "../components/PendingAttendanceAlert";
 import { RegisterAttendanceButton } from "../components/RegisterAttendanceButton";
-import { toAttendanceError } from "../lib/attendance-errors";
+import { isOutOfScope, toAttendanceError } from "../lib/attendance-errors";
 import { formatSignedAt, projectDateOf } from "../lib/attendance-format";
 import { attendanceApi, buildLesson, buildMeUser, MONITOR_ID } from "./handlers";
 import { renderWithProviders, server, setupAttendanceTestServer } from "./test-utils";
@@ -68,5 +68,14 @@ describe("helpers", () => {
     expect(toAttendanceError(new TypeError("x"))).toBe("network");
     expect(toAttendanceError({ statusCode: 503 })).toBe("network");
     expect(toAttendanceError({ statusCode: 500 })).toBe("unknown");
+  });
+
+  it("tells the refusal of the scope apart from the one of the permission", () => {
+    expect(isOutOfScope({ statusCode: 403, error: "FORBIDDEN_SCOPE" })).toBe(true);
+
+    expect(isOutOfScope({ statusCode: 403, error: "FORBIDDEN" })).toBe(false);
+    expect(isOutOfScope({ statusCode: 404, error: "FORBIDDEN_SCOPE" })).toBe(false);
+    expect(isOutOfScope(new TypeError("x"))).toBe(false);
+    expect(isOutOfScope(null)).toBe(false);
   });
 });

@@ -157,7 +157,8 @@
     "title": "Presença",
     "loading": "Carregando as presenças…",
     "loadError": "Não foi possível carregar as presenças.",
-    "forbidden": "Você só vê a presença de membros do seu departamento.",
+    "forbidden": "Você não tem permissão para ver a presença deste membro.",
+    "forbiddenScope": "Você só vê a presença de membros do seu departamento.",
     "empty": "Nenhuma presença registrada.",
     "listLabel": "Aulas com presença registrada",
     "fields": {
