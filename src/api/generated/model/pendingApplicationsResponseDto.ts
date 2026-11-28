@@ -8,7 +8,7 @@
 import type { PendingApplicationGroupResponseDto } from "./pendingApplicationGroupResponseDto.ts";
 
 export interface PendingApplicationsResponseDto {
-  /** One group per lesson with a pending application, the soonest lesson first (by date, start time and id); a past or cancelled lesson is listed too, so its applications can be declined. */
+  /** One group per lesson with a pending application, the soonest lesson first (by date, start time and id). A lesson before today or cancelled is left out: its applications expired (GUS-179). */
   lessons: PendingApplicationGroupResponseDto[];
   /** How many applications are listed, whatever the lessons they are in: the N of the button Candidaturas pendentes (N). */
   total: number;

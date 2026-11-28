@@ -9,6 +9,7 @@ import type { AssignmentLessonResponseDto } from "./assignmentLessonResponseDto.
 import type { AssignmentRole } from "./assignmentRole.ts";
 import type { AssignmentSource } from "./assignmentSource.ts";
 import type { AssignmentStatus } from "./assignmentStatus.ts";
+import type { AssignmentStatusReason } from "./assignmentStatusReason.ts";
 
 export interface MyAssignmentResponseDto {
   /** Id of the assignment (or application) of the member. */
@@ -16,6 +17,8 @@ export interface MyAssignmentResponseDto {
   lesson: AssignmentLessonResponseDto;
   role: AssignmentRole;
   source: AssignmentSource;
-  /** The latest status of the member in the lesson: the active one (pending or confirmed) when there is one, else the latest declined or cancelled. */
+  /** The latest status of the member in the lesson: the active one (pending or confirmed) when there is one, else the latest declined, cancelled or expired. A pending application of a lesson before today is answered as expired (GUS-179). */
   status: AssignmentStatus;
+  /** Why the system ended the assignment, a stable code for the front to translate: lesson_cancelled when the cancellation of the lesson made it cancelled or expired (GUS-179). Null for what a person decided. */
+  statusReason: AssignmentStatusReason | null;
 }

@@ -11,7 +11,7 @@ export interface MyAssignmentsTotalsDto {
   confirmed: number;
   /** How many lessons of the period have an open place for the member (Aulas com vaga para você): the number of items GET /me/open-lessons answers for the same period. */
   openLessons: number;
-  /** Items with status pending (Aguardando confirmação): an application or a direct assignment still waiting. */
+  /** Items with status pending (Aguardando confirmação): an application or a direct assignment still waiting. An expired application is not one (GUS-179). */
   pending: number;
   /** Lessons of the period where the member is pending or confirmed (Próximas aulas): always confirmed plus pending. It counts the whole period, including days before today when `from` is in the past; without `from` the period starts today. */
   upcoming: number;

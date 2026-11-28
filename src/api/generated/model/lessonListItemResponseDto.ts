@@ -25,7 +25,7 @@ export interface LessonListItemResponseDto {
   /** Status of the lesson (F4.5). A cancelled lesson is listed like the others: the calendar draws it with a style of its own. */
   status: LessonStatus;
   /**
-   * The CONFIRMED teacher of the lesson (F5.2, RN-02): her id and her name. Null when the lesson has none, and the front shows a dash: a pending assignment is a candidate, not the teacher. A cancelled lesson keeps the teacher that was confirmed in it, because cancelling a lesson does not cancel its assignments.
+   * The CONFIRMED teacher of the lesson (F5.2, RN-02): her id and her name. Null when the lesson has none, and the front shows a dash: a pending assignment is a candidate, not the teacher. A cancelled lesson has none either: cancelling a lesson cancels its assignments (GUS-179).
    * @nullable
    */
   teacher: LessonPersonRefDto | null;

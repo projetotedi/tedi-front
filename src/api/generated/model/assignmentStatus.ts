@@ -16,4 +16,5 @@ export const AssignmentStatus = {
   confirmed: "confirmed",
   declined: "declined",
   cancelled: "cancelled",
+  expired: "expired",
 } as const;

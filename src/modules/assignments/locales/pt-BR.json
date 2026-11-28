@@ -10,7 +10,8 @@
     "applied": "Inscrita",
     "confirmed": "Confirmada",
     "declined": "Recusada",
-    "cancelled": "Cancelada"
+    "cancelled": "Cancelada",
+    "expired": "Expirada"
   },
   "newAssignment": {
     "button": "Nova alocação",
@@ -165,7 +166,8 @@
       "pending": "Aguardando confirmação",
       "confirmed": "Confirmada",
       "declined": "Recusada",
-      "cancelled": "Cancelada"
+      "cancelled": "Cancelada",
+      "expired": "Expirada"
     }
   },
   "apply": {

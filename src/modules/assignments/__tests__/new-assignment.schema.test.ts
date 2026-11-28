@@ -101,7 +101,7 @@ describe("newAssignmentFormSchema", () => {
     expect(messages.personId).not.toContain("required");
   });
 
-  it.each([AssignmentStatus.declined, AssignmentStatus.cancelled])(
+  it.each([AssignmentStatus.declined, AssignmentStatus.cancelled, AssignmentStatus.expired])(
     "refuses the status %s: it only exists as the decision about an assignment that exists",
     (status) => {
       expect(newAssignmentFormSchema.safeParse({ ...VALID, status }).success).toBe(false);

@@ -10,7 +10,8 @@
     "applied": "Applied",
     "confirmed": "Confirmed",
     "declined": "Declined",
-    "cancelled": "Cancelled"
+    "cancelled": "Cancelled",
+    "expired": "Expired"
   },
   "newAssignment": {
     "button": "New assignment",
@@ -165,7 +166,8 @@
       "pending": "Awaiting confirmation",
       "confirmed": "Confirmed",
       "declined": "Declined",
-      "cancelled": "Cancelled"
+      "cancelled": "Cancelled",
+      "expired": "Expired"
     }
   },
   "apply": {

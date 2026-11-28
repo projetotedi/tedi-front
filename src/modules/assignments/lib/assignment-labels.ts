@@ -35,6 +35,7 @@ const ASSIGNMENT_STATUS_LABEL_KEYS = {
   [AssignmentStatus.confirmed]: "status.confirmed",
   [AssignmentStatus.declined]: "status.declined",
   [AssignmentStatus.cancelled]: "status.cancelled",
+  [AssignmentStatus.expired]: "status.expired",
 } as const satisfies Record<AssignmentStatus, string>;
 
 /**
@@ -56,7 +57,7 @@ export function assignmentStatusLabelKey(
 
 /**
  * The tone of the tag of each status, the same on every screen that shows one: confirmed is green,
- * pending (and applied) is yellow, declined is red and cancelled is quiet.
+ * pending (and applied) is yellow, declined is red, and cancelled and expired are quiet.
  */
 export function assignmentStatusTone(status: AssignmentStatus): BadgeProps["tone"] {
   switch (status) {
@@ -67,6 +68,7 @@ export function assignmentStatusTone(status: AssignmentStatus): BadgeProps["tone
     case AssignmentStatus.declined:
       return "danger";
     case AssignmentStatus.cancelled:
+    case AssignmentStatus.expired:
       return "neutral";
   }
 }
@@ -83,8 +85,9 @@ export function assignmentRoleTone(role: AssignmentRole): BadgeProps["tone"] {
 
 /**
  * The statuses the form offers for a new assignment, the confirmed one first (it is the one the
- * form starts with, F5). `declined` and `cancelled` come out of a decision about an assignment that
- * exists, so the API refuses them on a new one (400 `VALIDATION_FAILED`, A8).
+ * form starts with, F5). `declined`, `cancelled` and `expired` come out of a decision about an
+ * assignment that exists (or of the cancellation of its lesson), so the API refuses them on a new
+ * one (400 `VALIDATION_FAILED`, A8).
  */
 export const ASSIGNABLE_STATUSES = [AssignmentStatus.confirmed, AssignmentStatus.pending] as const;
 
@@ -101,6 +104,7 @@ export const MY_LESSON_STATUS_LABEL_KEYS = {
   [AssignmentStatus.confirmed]: "myLessons.status.confirmed",
   [AssignmentStatus.declined]: "myLessons.status.declined",
   [AssignmentStatus.cancelled]: "myLessons.status.cancelled",
+  [AssignmentStatus.expired]: "myLessons.status.expired",
 } as const satisfies Record<AssignmentStatus, string>;
 
 /**

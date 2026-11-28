@@ -54,6 +54,7 @@ describe("assignmentStatusLabelKey", () => {
     [AssignmentStatus.confirmed, "status.confirmed", "Confirmada"],
     [AssignmentStatus.declined, "status.declined", "Recusada"],
     [AssignmentStatus.cancelled, "status.cancelled", "Cancelada"],
+    [AssignmentStatus.expired, "status.expired", "Expirada"],
   ])("gives %s the same label whatever its source", (status, expectedKey, expectedText) => {
     for (const source of Object.values(AssignmentSource)) {
       const key = assignmentStatusLabelKey(status, source);
@@ -78,6 +79,7 @@ describe("assignmentStatusTone", () => {
     [AssignmentStatus.pending, "warning"],
     [AssignmentStatus.declined, "danger"],
     [AssignmentStatus.cancelled, "neutral"],
+    [AssignmentStatus.expired, "neutral"],
   ])("gives %s the tone %s", (status, tone) => {
     expect(assignmentStatusTone(status)).toBe(tone);
   });
@@ -126,6 +128,7 @@ describe("MY_LESSON_STATUS_LABEL_KEYS", () => {
     expect(text(MY_LESSON_STATUS_LABEL_KEYS.confirmed)).toBe("Confirmada");
     expect(text(MY_LESSON_STATUS_LABEL_KEYS.declined)).toBe("Recusada");
     expect(text(MY_LESSON_STATUS_LABEL_KEYS.cancelled)).toBe("Cancelada");
+    expect(text(MY_LESSON_STATUS_LABEL_KEYS.expired)).toBe("Expirada");
   });
 });
 
