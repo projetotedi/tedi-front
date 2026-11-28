@@ -20,6 +20,7 @@ import {
   toCancelLessonBody,
   type CancelLessonFormValues,
 } from "../schemas/lesson.schema";
+import { CancelLessonImpact } from "./CancelLessonImpact";
 
 export interface CancelLessonDialogProps {
   lessonId: string;
@@ -30,12 +31,14 @@ export interface CancelLessonDialogProps {
 /**
  * "Cancelar aula" (F3.5, RF-044): the reason, which is required, and the warning of what cancelling
  * does (the hours already logged are reversed, RN-07, and the lesson stays on the calendar, marked as
- * cancelled). The warning is the static kind of alert, not the red one of the Figma: a red alert is a
- * live region and would be read together with the title of the dialog. The text has no number of
- * members, because there is no allocation yet. Cancelar aula (`danger`) sends
- * `PATCH /lessons/:id/cancel`, and on success the toast says so, the cache of the lesson becomes
- * the answer (it is cancelled now), the queue of applications, the agenda and the assignments are
- * told (`applyCancelledLesson`) and the dialog closes.
+ * cancelled) and of who it affects: under the text, a sentence counts the assignments that will be
+ * cancelled and the pending applications that will expire (`CancelLessonImpact`, GUS-184). The
+ * warning is the static kind of alert, not the red one of the Figma: a red alert is a live region
+ * and would be read together with the title of the dialog, and the button that cancels points its
+ * description to it. Cancelar aula (`danger`) sends `PATCH /lessons/:id/cancel`, and on success the
+ * toast says so, the cache of the lesson becomes the answer (it is cancelled now), the queue of
+ * applications, the agenda and the assignments are told (`applyCancelledLesson`) and the dialog
+ * closes. A failed count never blocks the cancellation.
  *
  * An empty reason, or one with only spaces, is refused on the field, with the focus there, and
  * nothing is sent. The errors of the API go to the reason (a `VALIDATION_FAILED` that points at it)
@@ -51,6 +54,7 @@ export function CancelLessonDialog({
   const { t } = useTranslation("lessons");
   const queryClient = useQueryClient();
   const formId = useId();
+  const warningId = useId();
   const errorRef = useRef<HTMLDivElement>(null);
   const inFlightRef = useRef(false);
   const [submitError, setSubmitError] = useState<LessonAlertErrorKind | null>(null);
@@ -128,6 +132,7 @@ export function CancelLessonDialog({
             variant="danger"
             type="submit"
             form={formId}
+            aria-describedby={warningId}
             isLoading={isPending}
             isDisabled={isAlreadyCancelled}
           >
@@ -143,7 +148,18 @@ export function CancelLessonDialog({
         onSubmit={onSubmit}
         className="flex flex-col gap-4"
       >
-        <Alert variant="warning" description={t("cancel.warningDescription")}>
+        <Alert
+          variant="warning"
+          id={warningId}
+          description={
+            <>
+              <span className="block">{t("cancel.warningDescription")}</span>
+              <span className="mt-2 block">
+                <CancelLessonImpact lessonId={lessonId} />
+              </span>
+            </>
+          }
+        >
           {t("cancel.warningTitle")}
         </Alert>
 

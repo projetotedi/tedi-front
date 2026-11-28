@@ -52,7 +52,18 @@
     "reasonHint": "Required. It shows on the lesson page and on the class calendar.",
     "back": "Back",
     "submit": "Cancel lesson",
-    "submitting": "Cancelling…"
+    "submitting": "Cancelling…",
+    "impact": {
+      "loading": "Counting the assignments and applications of the lesson…",
+      "error": "Could not count the assignments and applications of the lesson. Cancelling updates them anyway.",
+      "none": "No assignment or pending application is affected.",
+      "assignments_one": "{{count}} assignment will be cancelled",
+      "assignments_other": "{{count}} assignments will be cancelled",
+      "applications_one": "{{count}} pending application will expire",
+      "applications_other": "{{count}} pending applications will expire",
+      "both": "{{assignments}} and {{applications}}.",
+      "single": "{{text}}."
+    }
   },
   "reschedule": {
     "title": "Reschedule lesson",

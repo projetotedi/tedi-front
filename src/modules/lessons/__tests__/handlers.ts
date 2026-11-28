@@ -1,6 +1,9 @@
 import { http, HttpResponse } from "msw";
 
 import {
+  AssignmentRole,
+  AssignmentSource,
+  AssignmentStatus,
   ClassStatus,
   CourseCategory,
   CourseStatus,
@@ -14,6 +17,7 @@ import {
   type CourseLessonPlanItemResponseDto,
   type CourseLessonPlansResponseDto,
   type CreateLessonDto,
+  type LessonAssignmentResponseDto,
   type LessonListItemResponseDto,
   type LessonPlanDetailDto,
   type LessonPlanListItemDto,
@@ -200,6 +204,35 @@ export function buildRescheduledLesson(overrides: Partial<LessonResponseDto> = {
     rescheduleNote: "A sala foi usada para a prova.",
     ...overrides,
   });
+}
+
+/**
+ * An item of `GET /lessons/:id/assignments`, which the dialog Cancelar aula counts: "Beatriz Nunes"
+ * confirmed as the teacher of "Teclado, mouse e janelas", made by a coordinator, with no reason for
+ * the status. The module does not import the `__tests__` of `assignments`, so the builder is written
+ * here, with only what this screen reads. Overrides win over any default.
+ */
+export function buildLessonAssignmentRow(
+  overrides: Partial<LessonAssignmentResponseDto> = {},
+): LessonAssignmentResponseDto {
+  return {
+    id: "01952ef7-0000-7000-8000-0000000000b1",
+    lessonId: LESSON_ID,
+    person: { id: "01952ef7-0000-7000-8000-0000000000b9", name: "Beatriz Nunes" },
+    role: AssignmentRole.teacher,
+    status: AssignmentStatus.confirmed,
+    statusReason: null,
+    source: AssignmentSource.direct,
+    note: null,
+    createdById: "01952ef7-0000-7000-8000-000000000001",
+    createdAt: "2026-03-01T12:00:00.000Z",
+    updatedAt: "2026-03-01T12:00:00.000Z",
+    reviewedById: "01952ef7-0000-7000-8000-000000000001",
+    reviewedAt: "2026-03-01T12:00:00.000Z",
+    cancelledById: null,
+    cancelledAt: null,
+    ...overrides,
+  };
 }
 
 /** An item of the sequence of a course (`GET /courses/:id/lesson-plans`). */
@@ -439,6 +472,27 @@ export function rescheduleLessonHandler({
 }: HandlerOptions<RescheduleLessonCall> = {}) {
   return http.patch("*/lessons/:id/reschedule", async ({ request, params }) => {
     onCall?.({ id: String(params.id), body: await readBody<RescheduleLessonDto>(request) });
+    if (delay) await delay;
+
+    if (networkError) return HttpResponse.error();
+    if (error) return apiErrorResponse(error);
+    return HttpResponse.json(response);
+  });
+}
+
+/**
+ * `GET /lessons/:id/assignments`, what the dialog Cancelar aula reads to count who is affected. With
+ * no assignment by default, so the dialog says nobody is affected unless the test gives a list.
+ */
+export function listLessonAssignmentsHandler({
+  response = [],
+  error,
+  networkError = false,
+  delay,
+  onCall,
+}: HandlerOptions<IdCall, LessonAssignmentResponseDto[]> = {}) {
+  return http.get("*/lessons/:id/assignments", async ({ params }) => {
+    onCall?.({ id: String(params.id) });
     if (delay) await delay;
 
     if (networkError) return HttpResponse.error();

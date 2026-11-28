@@ -13,9 +13,16 @@ import { toast, ToastProvider } from "@shared/ui";
 
 import "../index";
 import { createLessonsRoutes } from "../routes";
-import { buildMeUser, meHandler } from "./handlers";
+import { buildMeUser, listLessonAssignmentsHandler, meHandler } from "./handlers";
 
-export const server = setupServer();
+/**
+ * The dialog Cancelar aula counts who is affected by reading the assignments of the lesson, so every
+ * test that opens it asks `GET /lessons/:id/assignments`. The handler given here is an initial one:
+ * `resetHandlers` brings it back after each test, so a test that opens the dialog without caring
+ * about the count gets an empty list instead of an unhandled request, and one that cares replaces
+ * it with `server.use`.
+ */
+export const server = setupServer(listLessonAssignmentsHandler());
 
 /** The time zone of the people who use the system. The suite runs in it, whatever the machine. */
 const TEST_TIME_ZONE = "America/Sao_Paulo";
