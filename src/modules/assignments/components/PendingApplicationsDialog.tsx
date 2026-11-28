@@ -7,13 +7,12 @@ import {
   useListPendingApplications,
   useRejectApplication,
 } from "@api/generated/assignments/assignments";
-import {
-  LessonStatus,
-  type AssignmentLessonResponseDto,
-  type LessonAssignmentResponseDto,
-  type PendingApplicationGroupResponseDto,
+import type {
+  AssignmentLessonResponseDto,
+  LessonAssignmentResponseDto,
+  PendingApplicationGroupResponseDto,
 } from "@api/generated/model";
-import { Alert, Badge, Button, Dialog, Skeleton, toast } from "@shared/ui";
+import { Alert, Button, Dialog, Skeleton, toast } from "@shared/ui";
 
 import { toReviewError, type ReviewErrorKind } from "../lib/application-errors";
 import { lessonLabel, ASSIGNMENT_ROLE_LABEL_KEYS } from "../lib/assignment-labels";
@@ -40,9 +39,10 @@ type OnAct = (
 
 /**
  * The refusals after which what the dialog shows is out of date, so the queue and the coverage are
- * read again: somebody decided it first (`notPending`, `notFound`), the place was filled by another
- * confirmation (`roleFull`), or the lesson was cancelled meanwhile (`lessonCancelled`, which turns
- * Confirmar off on the lesson).
+ * read again: somebody decided it first, or it expired when its lesson was cancelled or happened
+ * (`notPending`, `notFound`), the place was filled by another confirmation (`roleFull`), or the
+ * lesson is cancelled (`lessonCancelled`, the answer for a lesson cancelled before its applications
+ * were expired along with it, GUS-179).
  */
 const STALE_QUEUE_ERRORS: ReadonlySet<ReviewErrorKind> = new Set([
   "notPending",
@@ -78,8 +78,6 @@ function ApplicationGroup({ group, idPrefix, acting, onAct }: ApplicationGroupPr
   const { t, i18n } = useTranslation("assignments");
   const { lesson, coverage, applications } = group;
   const headingId = `${idPrefix}-${lesson.id}-title`;
-  const hintId = `${idPrefix}-${lesson.id}-hint`;
-  const isCancelled = lesson.status === LessonStatus.cancelled;
   const isBusy = acting !== null;
 
   const meta = [
@@ -94,21 +92,11 @@ function ApplicationGroup({ group, idPrefix, acting, onAct }: ApplicationGroupPr
       aria-labelledby={headingId}
       className="flex flex-col rounded-xl bg-surface-secondary p-3 text-foreground"
     >
-      <div className="flex flex-wrap items-center gap-2">
-        <h3 id={headingId} className="text-base font-semibold">
-          {lessonLabel(lesson, t)}
-        </h3>
-        {isCancelled ? (
-          <Badge tone="danger">{t("pendingApplications.lessonCancelledBadge")}</Badge>
-        ) : null}
-      </div>
+      <h3 id={headingId} className="text-base font-semibold">
+        {lessonLabel(lesson, t)}
+      </h3>
       {/* The body of the dialog is `text-muted`, 4,2:1 on this background: the lines take a darker gray. */}
       <p className="text-sm text-pretty text-tedi-neutral-foreground">{meta}</p>
-      {isCancelled ? (
-        <p id={hintId} className="text-sm font-medium">
-          {t("pendingApplications.lessonCancelled")}
-        </p>
-      ) : null}
 
       <ul className="mt-2 flex flex-col">
         {applications.map((application) => {
@@ -148,9 +136,8 @@ function ApplicationGroup({ group, idPrefix, acting, onAct }: ApplicationGroupPr
                 <Button
                   variant="primary"
                   aria-label={t("pendingApplications.confirmLabel", { name })}
-                  aria-describedby={isCancelled ? hintId : undefined}
                   isLoading={isApproving}
-                  isDisabled={isCancelled || (isBusy && !isApproving)}
+                  isDisabled={isBusy && !isApproving}
                   onPress={() => onAct("approve", application, lesson)}
                 >
                   {t("pendingApplications.confirm")}
@@ -182,9 +169,12 @@ function ApplicationGroup({ group, idPrefix, acting, onAct }: ApplicationGroupPr
  *   and the row goes away when the queue is read again: that is the only read the dialog waits
  *   for, the others (the page behind it) go on in the background. The button that was pressed went
  *   with its row, so the focus goes to the list (or, when the queue is empty, to its message).
- * - **A cancelled lesson** shows the tag Cancelada and a line saying it can only be declined:
- *   Confirmar is turned off and tied to that line, since the API would refuse it (409
- *   `LESSON_CANCELLED`).
+ * - **A cancelled lesson is not in the queue.** Cancelling a lesson expires its pending applications,
+ *   and the API leaves out of the queue the lessons that are cancelled or before today (GUS-179), so
+ *   the dialog draws no tag nor line about it, and the `total` of the button stays the number it
+ *   lists (C9). Whoever had the dialog open when the lesson was cancelled gets the refusal of
+ *   the API (`notPending`, or `lessonCancelled` for a lesson cancelled before GUS-179), the queue is
+ *   read again and the lesson leaves it.
  * - **The refusals of the API** show as an alert on top of the list, with the focus. After a refusal
  *   that says the screen is out of date (`STALE_QUEUE_ERRORS`) the queue and the coverage are read again.
  * - **States.** Loading shows skeletons; a failed read with nothing to show says so with "Tentar de

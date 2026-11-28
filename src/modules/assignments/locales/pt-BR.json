@@ -218,8 +218,6 @@
     "confirmLabel": "Confirmar a candidatura de {{name}}",
     "reject": "Recusar",
     "rejectLabel": "Recusar a candidatura de {{name}}",
-    "lessonCancelledBadge": "Cancelada",
-    "lessonCancelled": "Aula cancelada: só é possível recusar.",
     "info": "Confirmar aloca o membro na aula com o papel pedido. Recusar libera a vaga e o membro vê a situação em Minhas aulas. Um membro não pode ter dois papéis na mesma aula.",
     "empty": "Nenhuma candidatura pendente.",
     "loading": "Carregando as candidaturas pendentes…",
@@ -229,9 +227,9 @@
     "toastDescription": "{{name}} · {{role}} em {{day}}",
     "errors": {
       "roleFull": "A vaga deste papel já foi preenchida. A lista foi atualizada: recuse a candidatura se ela não for mais necessária.",
-      "notPending": "Esta candidatura já foi decidida. A lista foi atualizada.",
+      "notPending": "Esta candidatura já foi decidida ou expirou. A lista foi atualizada.",
       "notFound": "Candidatura não encontrada. Ela pode ter sido removida. A lista foi atualizada.",
-      "lessonCancelled": "A aula foi cancelada: só é possível recusar a candidatura.",
+      "lessonCancelled": "A aula foi cancelada e a candidatura expirou. A lista foi atualizada.",
       "memberInactive": "O cadastro deste membro não está ativo, então a candidatura não pode ser confirmada.",
       "network": "Não foi possível conectar. Verifique sua conexão e tente novamente.",
       "unknown": "Não foi possível concluir a ação. Tente novamente."

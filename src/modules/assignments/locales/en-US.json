@@ -218,8 +218,6 @@
     "confirmLabel": "Confirm the application of {{name}}",
     "reject": "Decline",
     "rejectLabel": "Decline the application of {{name}}",
-    "lessonCancelledBadge": "Cancelled",
-    "lessonCancelled": "Lesson cancelled: it can only be declined.",
     "info": "Confirming puts the member in the lesson with the role asked for. Declining frees the vacancy and the member sees the status in My lessons. A member cannot have two roles in the same lesson.",
     "empty": "No pending application.",
     "loading": "Loading the pending applications…",
@@ -229,9 +227,9 @@
     "toastDescription": "{{name}} · {{role}} on {{day}}",
     "errors": {
       "roleFull": "The vacancy for this role was already filled. The list was updated: decline the application if it is no longer needed.",
-      "notPending": "This application was already decided. The list was updated.",
+      "notPending": "This application was already decided or has expired. The list was updated.",
       "notFound": "Application not found. It may have been removed. The list was updated.",
-      "lessonCancelled": "The lesson was cancelled: the application can only be declined.",
+      "lessonCancelled": "The lesson was cancelled and the application expired. The list was updated.",
       "memberInactive": "This member's registration is not active, so the application cannot be confirmed.",
       "network": "Could not connect. Check your connection and try again.",
       "unknown": "Could not complete the action. Try again."

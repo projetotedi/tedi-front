@@ -7,7 +7,6 @@ import {
   getListPendingApplicationsQueryKey,
 } from "@api/generated/assignments/assignments";
 import { getGetLessonQueryKey } from "@api/generated/lessons/lessons";
-import { LessonStatus } from "@api/generated/model";
 import { Role } from "@shared/lib/role";
 
 import { PendingApplicationsDialog } from "../components/PendingApplicationsDialog";
@@ -18,10 +17,8 @@ import {
   APPLICATION_NOT_PENDING_ERROR,
   approveApplicationHandler,
   buildApplication,
-  buildAssignmentLesson,
-  buildCarlaApplication,
   buildCoverage,
-  buildDiegoApplication,
+  buildDefaultPendingGroups,
   buildMeUser,
   buildPendingApplications,
   buildPendingGroup,
@@ -477,60 +474,59 @@ describe("PendingApplicationsDialog", () => {
     });
   });
 
-  describe("a cancelled lesson", () => {
-    const cancelledQueue = () =>
-      buildPendingApplications([
-        buildPendingGroup(3, [buildApplication(), buildDiegoApplication()], {
-          lesson: buildAssignmentLesson(3, { status: LessonStatus.cancelled }),
-        }),
-        buildPendingGroup(4, [buildCarlaApplication()]),
-      ]);
-
-    it("shows the tag Cancelada and says it can only be declined, on that lesson only", async () => {
-      server.use(listPendingApplicationsHandler({ response: cancelledQueue() }));
+  describe("a lesson that was cancelled", () => {
+    // Cancelling a lesson expires its pending applications, and the API leaves the lesson out of the
+    // queue (GUS-179): the dialog has nothing special to draw for it.
+    it("draws no Cancelada tag nor the decline-only hint, and every Confirmar of the queue is ready", async () => {
       await renderDialog();
 
-      const cancelled = within(lessonBlock("Aula 5 · E-mail do zero"));
-      expect(cancelled.getByText("Cancelada")).toHaveClass("bg-danger-soft");
-      expect(cancelled.getByText("Aula cancelada: só é possível recusar.")).toBeVisible();
-      const other = within(lessonBlock("Aula 6 · Golpes e segurança"));
-      expect(other.queryByText("Cancelada")).not.toBeInTheDocument();
-      expect(other.queryByText("Aula cancelada: só é possível recusar.")).not.toBeInTheDocument();
-    });
-
-    it("turns Confirmar off on every application of the lesson, tied to the line that says why, and keeps Recusar", async () => {
-      server.use(listPendingApplicationsHandler({ response: cancelledQueue() }));
-      await renderDialog();
-
-      for (const name of ["Beatriz Nunes", "Diego Almeida"]) {
+      const dialog = within(screen.getByRole("dialog"));
+      expect(dialog.queryByText("Cancelada")).not.toBeInTheDocument();
+      expect(dialog.queryByText(/só é possível recusar/)).not.toBeInTheDocument();
+      for (const name of ["Beatriz Nunes", "Diego Almeida", "Carla Menezes"]) {
         const confirm = screen.getByRole("button", { name: `Confirmar a candidatura de ${name}` });
-        expect(confirm).toBeDisabled();
-        expect(confirm).toHaveAccessibleDescription("Aula cancelada: só é possível recusar.");
-        expect(
-          screen.getByRole("button", { name: `Recusar a candidatura de ${name}` }),
-        ).toBeEnabled();
+        expect(confirm).toBeEnabled();
+        expect(confirm).not.toHaveAccessibleDescription();
       }
-      const other = screen.getByRole("button", {
-        name: "Confirmar a candidatura de Carla Menezes",
-      });
-      expect(other).toBeEnabled();
-      expect(other).not.toHaveAccessibleDescription();
     });
 
-    it("lets the person decline an application of a cancelled lesson", async () => {
-      const backend = createApplicationsBackend({
-        groups: cancelledQueue().lessons,
-      });
-      server.use(...backend.handlers);
+    it.each([
+      [
+        "a 409 LESSON_CANCELLED on Confirmar says the application expired",
+        LESSON_CANCELLED_ERROR,
+        "A aula foi cancelada e a candidatura expirou. A lista foi atualizada.",
+      ],
+      [
+        "a 409 APPLICATION_NOT_PENDING on Confirmar says the application was decided or expired",
+        APPLICATION_NOT_PENDING_ERROR,
+        "Esta candidatura já foi decidida ou expirou. A lista foi atualizada.",
+      ],
+    ])("%s and reads the queue again, without the lesson", async (_label, error, text) => {
+      const onQueue = vi.fn<(call: PendingApplicationsCall) => void>();
+      server.use(approveApplicationHandler({ error }));
       const user = userEvent.setup();
       await renderDialog();
 
+      // The lesson of Beatriz and Diego was cancelled while the dialog was open: the queue the API
+      // answers now has no lesson 5 and no application of it.
+      server.use(
+        listPendingApplicationsHandler({
+          response: buildPendingApplications(buildDefaultPendingGroups().slice(1)),
+          onCall: onQueue,
+        }),
+      );
       await user.click(
-        screen.getByRole("button", { name: "Recusar a candidatura de Diego Almeida" }),
+        screen.getByRole("button", { name: "Confirmar a candidatura de Beatriz Nunes" }),
       );
 
-      await waitFor(() => expect(backend.calls.rejected).toEqual([APPLICATION_IDS.diego]));
-      expect(await screen.findByText("Candidatura recusada")).toBeInTheDocument();
+      expect(await screen.findByRole("alert")).toHaveTextContent(text);
+      await waitFor(() => expect(onQueue).toHaveBeenCalledTimes(1));
+      await waitFor(() =>
+        expect(screen.getByRole("dialog", { name: "Candidaturas pendentes (1)" })).toBeVisible(),
+      );
+      expect(lessonBlocks()).toHaveLength(1);
+      expect(screen.queryByRole("region", { name: "Aula 5 · E-mail do zero" })).toBeNull();
+      expect(screen.getByText("Carla Menezes · Monitor(a)")).toBeInTheDocument();
     });
   });
 
@@ -559,7 +555,7 @@ describe("PendingApplicationsDialog", () => {
       [
         "409 APPLICATION_NOT_PENDING",
         APPLICATION_NOT_PENDING_ERROR,
-        "Esta candidatura já foi decidida. A lista foi atualizada.",
+        "Esta candidatura já foi decidida ou expirou. A lista foi atualizada.",
       ],
       [
         "404 APPLICATION_NOT_FOUND",
@@ -574,7 +570,7 @@ describe("PendingApplicationsDialog", () => {
       [
         "409 LESSON_CANCELLED",
         LESSON_CANCELLED_ERROR,
-        "A aula foi cancelada: só é possível recusar a candidatura.",
+        "A aula foi cancelada e a candidatura expirou. A lista foi atualizada.",
       ],
     ])(
       "%s shows the alert with the focus and reads the queue again, so the list and the coverage are up to date",
@@ -649,7 +645,7 @@ describe("PendingApplicationsDialog", () => {
       );
 
       expect(await screen.findByRole("alert")).toHaveTextContent(
-        "Esta candidatura já foi decidida. A lista foi atualizada.",
+        "Esta candidatura já foi decidida ou expirou. A lista foi atualizada.",
       );
     });
 
