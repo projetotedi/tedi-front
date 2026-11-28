@@ -92,6 +92,38 @@ describe("ChangePasswordPage", () => {
     await waitFor(() => expect(router.state.location.pathname).toBe("/profile"));
   });
 
+  it("shows Serviço indisponível instead of going to the login when the API is down", async () => {
+    server.use(meHandler({ failure: 503 }));
+    const { router } = await renderRoutes(ROUTES, { route: "/change-password" });
+
+    const title = await screen.findByRole("heading", { level: 1, name: "Serviço indisponível" });
+
+    expect(title).toHaveFocus();
+    expect(screen.getByRole("button", { name: "Tentar de novo" })).toBeInTheDocument();
+    expect(screen.queryByText("Tela de login")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Nova senha")).not.toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/change-password");
+    expect(document.title).toBe("Serviço indisponível");
+  });
+
+  it("Tentar de novo shows the form, and the title of the page, when the API is back", async () => {
+    server.use(meHandler({ failure: 503 }));
+    await renderRoutes(ROUTES, { route: "/change-password" });
+    const button = await screen.findByRole("button", { name: "Tentar de novo" });
+
+    server.use(
+      meHandler({ user: buildMeUser({ name: "Ana Paula Torres", mustChangePassword: true }) }),
+    );
+    await userEvent.setup().click(button);
+
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Troque sua senha" }),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText("Nova senha")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Serviço indisponível" })).not.toBeInTheDocument();
+    expect(document.title).toBe("Troque sua senha");
+  });
+
   it("sends an anonymous visitor to the login, coming back here", async () => {
     server.use(meHandler({ user: null }));
     const { router } = await renderRoutes(ROUTES, { route: "/change-password" });

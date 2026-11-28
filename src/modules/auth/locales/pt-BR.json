@@ -1,7 +1,12 @@
 {
   "session": {
     "loading": "Carregando sua sessão...",
-    "expired": "Sua sessão expirou. Entre novamente."
+    "expired": "Sua sessão expirou. Entre novamente.",
+    "unavailable": {
+      "title": "Serviço indisponível",
+      "description": "Não conseguimos falar com o servidor agora. Verifique a sua conexão, aguarde um pouco e tente de novo.",
+      "retry": "Tentar de novo"
+    }
   },
   "signOut": {
     "label": "Sair"

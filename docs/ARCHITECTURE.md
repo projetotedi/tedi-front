@@ -239,11 +239,13 @@ Após o login, `/` redireciona para `/profile` ("Meu perfil", módulo `people`).
 O módulo `@modules/auth` (GUS-83) é o dono da sessão no front e expõe:
 
 ```ts
-type AuthStatus = "loading" | "authenticated" | "anonymous";
+type AuthStatus = "loading" | "authenticated" | "anonymous" | "unavailable";
 interface AuthContextValue {
   status: AuthStatus;
   user: MeResponseDto | null;
   signOut: () => Promise<void>;
+  retrySession: () => Promise<void>; // repete o GET /auth/me: o "Tentar de novo" de "unavailable"
+  isRetryingSession: boolean;
 }
 
 function AuthProvider(props: { children?: ReactNode }): ReactElement; // sem children, renderiza <Outlet />
@@ -264,7 +266,7 @@ function createAuthProtectedRoutes(slots: AuthRouteSlots): RouteObject[]; // rot
 const authMenuItems: MenuItem[]; // "Membros" (grupo people), com members.list
 ```
 
-`AuthProvider` carrega a sessão com `GET /auth/me` uma única vez (`staleTime: Infinity`) e entra como rota-layout raiz de `app/router.tsx` — não em `app/providers.tsx`, porque precisa de `useNavigate`/`useLocation`, que só existem dentro do `RouterProvider`. `RequireRole` só exige sessão (é a rota-layout do `AppLayout`). `RequirePermission` protege uma rota (ou subárvore) por permissão: sem sessão vai para `/login?returnTo=<rota>`; sem a permissão renderiza uma página de "sem acesso" no lugar, sem deslogar e sem trocar a URL. Ouve `tedi:unauthorized` e, se já havia sessão autenticada, limpa o cache e redireciona para `/login?returnTo=...&reason=expired`; o 401 inicial de `/auth/me` é tratado como anônimo, não como expiração.
+`AuthProvider` carrega a sessão com `GET /auth/me` uma única vez (`staleTime: Infinity`) e entra como rota-layout raiz de `app/router.tsx` — não em `app/providers.tsx`, porque precisa de `useNavigate`/`useLocation`, que só existem dentro do `RouterProvider`. `RequireRole` só exige sessão (é a rota-layout do `AppLayout`). `RequirePermission` protege uma rota (ou subárvore) por permissão: sem sessão vai para `/login?returnTo=<rota>`; sem a permissão renderiza uma página de "sem acesso" no lugar, sem deslogar e sem trocar a URL. Ouve `tedi:unauthorized` e, se já havia sessão autenticada, limpa o cache e redireciona para `/login?returnTo=...&reason=expired`; o 401 inicial de `/auth/me` é tratado como anônimo, não como expiração. Erro de rede ou 5xx no `GET /auth/me`, sem sessão em cache, vira `unavailable` (a regra está em `auth/lib/session-status.ts`): `RequireRole`, `RequirePermission` e a troca de senha mostram "Serviço indisponível" (`SessionUnavailable`, no `PublicScreen`, com o foco no título e `role="alert"`) sem trocar a URL, e "Tentar de novo" repete o `/auth/me` com `retrySession` (sem retry automático; a tela fica de pé durante a tentativa). O 401 e os demais 4xx continuam anônimos, e uma falha de refetch com a sessão em cache mantém a sessão (GUS-197).
 
 **Permissões (GUS-114).** O `GET /auth/me` (e o `POST /auth/login`) devolve `permissions`: o escopo de cada permissão para o perfil logado (`all`, `own`, `department`, `allocated`, `lessonTeacher` ou `none`), a partir da matriz do back (`tedi-back/docs/PERMISSIONS.md`). O front não repete a matriz: `shared/lib/permissions.ts` expõe `Permission = keyof PermissionsDto` (tipo gerado), `scopeOf` e `can(user, permission, target?)`; `modules/auth` expõe `useCan(permission, target?)` e `<RequirePermission permission>`. Sem `target`, `can` responde "o perfil tem alguma chance?" (menu, rota, botão de criar). Com `target`, `own` compara `target.personId` com o usuário; `department`, `allocated` e `lessonTeacher` seguem `PermissionTarget.serverGrant`, a flag que o back calcula para o recurso (ex.: `canTakeAttendance`, `canConfirmMembers`). `attendance.confirmMember` nunca vale sobre a própria pessoa. A autoridade é sempre o back (RNF-22): esconder botão é só conveniência. Botões e ações usam `useCan`; nenhum componente compara `user.role` (`app/__tests__/no-role-authorization.test.ts` varre `src/`). `shared/lib/role.ts` só reexporta o enum `Role` gerado pelo Orval, usado para rótulo e badge.
 

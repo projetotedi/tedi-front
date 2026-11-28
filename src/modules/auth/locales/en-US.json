@@ -1,7 +1,12 @@
 {
   "session": {
     "loading": "Loading your session...",
-    "expired": "Your session has expired. Please sign in again."
+    "expired": "Your session has expired. Please sign in again.",
+    "unavailable": {
+      "title": "Service unavailable",
+      "description": "We can't reach the server right now. Check your connection, wait a moment and try again.",
+      "retry": "Try again"
+    }
   },
   "signOut": {
     "label": "Sign out"

@@ -1,12 +1,13 @@
-import { type ReactNode, useEffect, useRef } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 
 import { getMeQueryKey, useLogout, useMe } from "@api/generated";
 import { UNAUTHORIZED_EVENT } from "@shared/lib/session-events";
 
-import { AuthContext, type AuthContextValue, type AuthStatus } from "./auth-context";
+import { AuthContext, type AuthContextValue } from "./auth-context";
 import { buildLoginPath, LOGIN_PATH } from "./lib/return-to";
+import { resolveAuthStatus } from "./lib/session-status";
 
 interface AuthProviderProps {
   children?: ReactNode;
@@ -34,14 +35,18 @@ export function AuthProvider({ children }: AuthProviderProps) {
     },
   });
   const logout = useLogout();
+  const [isRetryingSession, setIsRetryingSession] = useState(false);
 
-  // Qualquer erro (401 inclusive) é anonimato, nunca tela de erro.
-  const status: AuthStatus = query.isPending
-    ? "loading"
-    : query.isSuccess
-      ? "authenticated"
-      : "anonymous";
-  const user = query.isSuccess ? query.data : null;
+  // API fora (rede ou 5xx) é "unavailable": não se sabe se há sessão, então não se manda a pessoa
+  // para o login. O 401 e os demais 4xx são anonimato. Com a sessão em cache, um refetch que
+  // falha não a derruba: a tela aberta não muda.
+  const status = resolveAuthStatus({
+    isPending: query.isPending,
+    hasData: query.data !== undefined,
+    error: query.error,
+    isRetrying: isRetryingSession,
+  });
+  const user = status === "authenticated" ? (query.data ?? null) : null;
 
   // Refs para o listener de UNAUTHORIZED_EVENT ler o estado mais recente sem precisar
   // recriá-lo (e reassinar o listener) a cada render. Atualizadas em efeito (não durante
@@ -84,7 +89,16 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
   }
 
-  const value: AuthContextValue = { status, user, signOut };
+  function retrySession(): Promise<void> {
+    setIsRetryingSession(true);
+    // O `refetch` não lança: o erro vira o estado da query e é o `status` que o mostra.
+    return query
+      .refetch()
+      .then(() => undefined)
+      .finally(() => setIsRetryingSession(false));
+  }
+
+  const value: AuthContextValue = { status, user, signOut, retrySession, isRetryingSession };
 
   return <AuthContext.Provider value={value}>{children ?? <Outlet />}</AuthContext.Provider>;
 }
