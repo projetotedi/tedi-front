@@ -52,12 +52,28 @@ export function buildMeUser(overrides: Partial<MeResponseDto> = {}): MeResponseD
 interface MeHandlerOptions {
   /** null = 401 (anônimo). */
   user?: MeResponseDto | null;
+  /**
+   * API fora, e vale mais que `user`: "network" faz o fetch rejeitar (TypeError); um número é esse
+   * status devolvido (500 do proxy do Vite, 502/503/504 do Vercel).
+   */
+  failure?: "network" | number;
+  /** Segura a resposta até a promessa resolver. */
+  delay?: Promise<void>;
   onCall?: () => void;
 }
 
-export function meHandler({ user = buildMeUser(), onCall }: MeHandlerOptions = {}) {
-  return http.get("*/auth/me", () => {
+export function meHandler({ user = buildMeUser(), failure, delay, onCall }: MeHandlerOptions = {}) {
+  return http.get("*/auth/me", async () => {
     onCall?.();
+    if (delay) await delay;
+
+    if (failure === "network") return HttpResponse.error();
+    if (failure !== undefined) {
+      return HttpResponse.json(
+        { statusCode: failure, message: "Service unavailable" },
+        { status: failure },
+      );
+    }
     if (!user) {
       return HttpResponse.json({ statusCode: 401, message: "Unauthorized" }, { status: 401 });
     }

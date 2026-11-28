@@ -12,6 +12,7 @@ import { Alert, Button, toast } from "@shared/ui";
 
 import { PasswordFields } from "../components/PasswordFields";
 import { PublicScreen } from "../components/PublicScreen";
+import { SessionUnavailable } from "../components/SessionUnavailable";
 import { useAuth } from "../hooks/useAuth";
 import { buildLoginPath } from "../lib/return-to";
 import { newPasswordFormSchema, type NewPasswordFormValues } from "../schemas/password.schema";
@@ -130,15 +131,22 @@ function ChangePasswordForm({ user }: { user: MeResponseDto }): ReactElement {
  * (`POST /auth/password`, GUS-93); a confirmação não vai para a rede. Depois de salvar, a sessão
  * deixa de pedir a troca e a pessoa cai em Meu perfil com um aviso de sucesso. Enquanto a troca
  * não acontece, `RequireRole` traz a pessoa de volta para esta tela de qualquer rota autenticada.
+ * Com a API fora não se sabe se há sessão: mostra "Serviço indisponível" no lugar, sem mandar para
+ * o login e sem trocar a URL (GUS-197).
  */
 export function ChangePasswordPage(): ReactElement {
   const { t } = useTranslation("auth");
   const { status, user } = useAuth();
   const location = useLocation();
 
-  useDocumentTitle(t("changePassword.title"));
+  // Com a API fora o título é o da tela de indisponível. O `SessionUnavailable` também o define,
+  // mas o efeito desta página, que roda por último, o trocaria e não o devolveria na recuperação.
+  useDocumentTitle(
+    t(status === "unavailable" ? "session.unavailable.title" : "changePassword.title"),
+  );
 
   if (status === "loading") return <p role="status">{t("session.loading")}</p>;
+  if (status === "unavailable") return <SessionUnavailable />;
   if (status === "anonymous" || user === null) {
     return <Navigate to={buildLoginPath(location)} replace />;
   }

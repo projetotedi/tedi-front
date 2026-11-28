@@ -15,6 +15,10 @@ export interface AuthContextValue {
   user: MeResponseDto | null;
   /** POST /auth/logout, limpa a sessão e volta para /login. */
   signOut: () => Promise<void>;
+  /** Repete o GET /auth/me (o "Tentar de novo" de "unavailable"). Resolve quando a resposta chega, com sucesso ou não. */
+  retrySession: () => Promise<void>;
+  /** true enquanto o GET /auth/me é repetido por `retrySession`. */
+  isRetryingSession: boolean;
 }
 
 // Contexto separado do AuthProvider.tsx para não misturar componente e valor exportado
