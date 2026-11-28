@@ -1,4 +1,4 @@
-import { useState, type ReactElement } from "react";
+import { useState, type ReactElement, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router-dom";
 
@@ -10,13 +10,9 @@ import { Alert, Button, Card, Skeleton } from "@shared/ui";
 import { DeactivateMemberDialog } from "../components/DeactivateMemberDialog";
 import { EditMemberDialog } from "../components/EditMemberDialog";
 import { LINK_CLASSES } from "../components/link-classes";
-import { MemberAssignmentsCard } from "../components/MemberAssignmentsCard";
-import { MemberAttendanceCard } from "../components/MemberAttendanceCard";
 import { MemberBreadcrumb } from "../components/MemberBreadcrumb";
 import { MemberDataCard } from "../components/MemberDataCard";
 import { MemberDetailHeader } from "../components/MemberDetailHeader";
-import { MemberEntriesCard } from "../components/MemberEntriesCard";
-import { MemberHoursBankCard } from "../components/MemberHoursBankCard";
 import { MemberRecordCard } from "../components/MemberRecordCard";
 import {
   isActiveApprovedMember,
@@ -80,6 +76,24 @@ function MemberNotFound(): ReactElement {
 type OpenDialog = "edit" | "deactivate";
 
 /**
+ * The blocks of other modules on the sheet, each asked by the id of the member (GUS-188). The page
+ * only calls them once the member is loaded, and each block brings its own request, so a failure
+ * of one shows only in it.
+ */
+export interface MemberDetailPageProps {
+  /** The tags after the department, in the header: each one an `<li>`, or nothing. */
+  renderHeaderTags: (memberId: string) => ReactNode;
+  /** "Alocações em aulas", in the main column, under the data of the member. */
+  renderAssignments: (memberId: string) => ReactNode;
+  /** "Lançamentos de horas", in the main column, under the allocations. */
+  renderEntries: (memberId: string) => ReactNode;
+  /** "Banco de horas", on top of the side column. */
+  renderHoursBank: (memberId: string) => ReactNode;
+  /** "Presença", in the side column, under the hours bank and above the record. */
+  renderAttendance: (memberId: string) => ReactNode;
+}
+
+/**
  * The member that was loaded: the trail, the header and the two columns of cards. The header has
  * the actions of the record, each only with its permission (`useCan`) and in the order of the
  * Figma: Inativar (`members.deactivate`), for an approved member still in the project who is not
@@ -88,7 +102,13 @@ type OpenDialog = "edit" | "deactivate";
  * member still in the project) or manages its access (`access.manage`, any record): the same rule
  * as the pencil of the list.
  */
-function MemberDetailView({ member }: { member: MemberDetailResponseDto }): ReactElement {
+function MemberDetailView({
+  member,
+  slots,
+}: {
+  member: MemberDetailResponseDto;
+  slots: MemberDetailPageProps;
+}): ReactElement {
   const { t } = useTranslation("people");
   const { user } = useAuth();
   const canEditData = useCan("members.edit");
@@ -106,6 +126,7 @@ function MemberDetailView({ member }: { member: MemberDetailResponseDto }): Reac
       <MemberBreadcrumb name={member.name} />
       <MemberDetailHeader
         member={member}
+        tags={slots.renderHeaderTags(member.id)}
         actions={
           showDeactivate || showEdit ? (
             <>
@@ -126,12 +147,12 @@ function MemberDetailView({ member }: { member: MemberDetailResponseDto }): Reac
       <div className={TWO_COLUMNS}>
         <div className="flex min-w-0 flex-col gap-5">
           <MemberDataCard member={member} />
-          <MemberAssignmentsCard />
-          <MemberEntriesCard />
+          {slots.renderAssignments(member.id)}
+          {slots.renderEntries(member.id)}
         </div>
         <div className="flex min-w-0 flex-col gap-5">
-          <MemberHoursBankCard />
-          <MemberAttendanceCard />
+          {slots.renderHoursBank(member.id)}
+          {slots.renderAttendance(member.id)}
           <MemberRecordCard
             registrationStatus={member.registrationStatus}
             reviewedBy={member.reviewedBy}
@@ -150,7 +171,13 @@ function MemberDetailView({ member }: { member: MemberDetailResponseDto }): Reac
   );
 }
 
-function MemberDetail({ memberId }: { memberId: string }): ReactElement {
+function MemberDetail({
+  memberId,
+  slots,
+}: {
+  memberId: string;
+  slots: MemberDetailPageProps;
+}): ReactElement {
   const { t } = useTranslation("people");
   // `gcTime: 0` drops the registration from the cache as soon as the page unmounts, which is what
   // happens when the person signs out or the session expires. It holds the phone, the address and
@@ -185,16 +212,17 @@ function MemberDetail({ memberId }: { memberId: string }): ReactElement {
     );
   }
 
-  return <MemberDetailView member={member} />;
+  return <MemberDetailView member={member} slots={slots} />;
 }
 
 /**
  * The screen of a member (GUS-145, Figma "Membro · detalhe"), opened from the row of the list of
  * members. The page asks the API for one thing, `getMember` (`members.view`), and the header and
- * the cards that show data come from that answer. Alocações em aulas, Lançamentos de horas, Banco de
- * horas and Presença are cards that say "em breve": each one is filled by its own task (GUS-159,
- * GUS-163, GUS-165 and GUS-169) and will ask for its data inside itself, so that a failure of one
- * query shows only in that card and the rest of the screen keeps its data.
+ * the cards of the registration come from that answer. Alocações em aulas, Lançamentos de horas,
+ * Banco de horas, Presença and the tag of the approved hours belong to other modules and come by the
+ * slots (GUS-188), each with the id of the member, once the member is loaded: each block asks for
+ * its data inside itself, so that a failure of one query shows only in that block and the rest of
+ * the screen keeps its data.
  *
  * The title of the page is on the topbar (`handle.title` of the route) and it is static, "Membro":
  * the topbar only reads the `handle`, so the trail "Membros › name" is part of the page, above the
@@ -206,10 +234,10 @@ function MemberDetail({ memberId }: { memberId: string }): ReactElement {
  * "not found" at once, with no request. The id is also the `key` of the detail, so nothing of a
  * member stays on the screen when the route changes to another one.
  */
-export function MemberDetailPage(): ReactElement {
+export function MemberDetailPage(slots: MemberDetailPageProps): ReactElement {
   const { memberId = "" } = useParams();
 
   if (!isMemberId(memberId)) return <MemberNotFound />;
 
-  return <MemberDetail key={memberId} memberId={memberId} />;
+  return <MemberDetail key={memberId} memberId={memberId} slots={slots} />;
 }

@@ -27,7 +27,8 @@ import { prototypeRoutes } from "./prototype-routes";
  * `createAuthProtectedRoutes`) que recebe os slots com o que as telas dele pedem a outros módulos (`catalog-slots.tsx`,
  * hoje o card "Turmas deste curso" do `classes`; `classes-slots.tsx`, hoje o "+ Nova aula" do `lessons`;
  * `lessons-slots.tsx`, hoje a chamada do `attendance`;
- * `people-slots.tsx`, hoje as horas do Meu perfil, do `hours`; `auth-slots.tsx`, hoje Editar membro e
+ * `people-slots.tsx`, hoje as horas do Meu perfil, do `hours`, e os blocos da ficha do membro, do `hours`,
+ * do `assignments` e do `attendance`; `auth-slots.tsx`, hoje Editar membro e
  * Inativar membro, do `people`, na lista de Membros).
  *
  * Rotas públicas (login, formulário de pré-inscrição) ficam sob PublicLayout;

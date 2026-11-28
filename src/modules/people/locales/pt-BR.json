@@ -256,22 +256,6 @@
       "approvedByValue": "{{name}} em {{date}}",
       "approvedOn": "Em {{date}}"
     },
-    "assignments": {
-      "title": "Alocações em aulas",
-      "unavailable": "As alocações do membro em aulas vão aparecer aqui em breve."
-    },
-    "entries": {
-      "title": "Lançamentos de horas",
-      "unavailable": "Os lançamentos de horas do membro vão aparecer aqui em breve."
-    },
-    "hoursBank": {
-      "title": "Banco de horas",
-      "unavailable": "O banco de horas do membro vai aparecer aqui em breve."
-    },
-    "attendance": {
-      "title": "Presença",
-      "unavailable": "A presença do membro nas aulas vai aparecer aqui em breve."
-    },
     "actions": {
       "deactivate": "Inativar",
       "edit": "Editar membro"
