@@ -13,7 +13,7 @@
   },
   "forbidden": {
     "title": "Você não tem acesso a esta tela",
-    "description": "Esta área é da coordenação. Seu perfil vê e lança as próprias horas e as próprias alocações, mas não abre o banco de horas de outras pessoas.",
+    "description": "O acesso a cada tela depende do seu perfil e, em algumas, do seu departamento. As telas que você pode usar estão no menu.",
     "currentProfile": "Seu perfil: {{current}}",
     "back": "Voltar à tela anterior",
     "profile": "Ir para Meu perfil",

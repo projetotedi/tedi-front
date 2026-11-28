@@ -47,6 +47,15 @@ describe("RequirePermission", () => {
     expect(await screen.findByText("Conteúdo protegido")).toBeInTheDocument();
   });
 
+  it("renders the forbidden page for a director on a coordination-only permission (hours.review)", async () => {
+    server.use(meHandler({ user: buildMeUser({ role: Role.director }) }));
+    const { router } = await renderProtected("hours.review", "/hours/review");
+
+    expect(await screen.findByText("Você não tem acesso a esta tela")).toBeInTheDocument();
+    expect(screen.queryByText("Conteúdo protegido")).not.toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/hours/review");
+  });
+
   it("redirects an anonymous user to /login with returnTo", async () => {
     server.use(meHandler({ user: null }));
     const { router } = await renderProtected("hours.viewOthers", "/hours");
