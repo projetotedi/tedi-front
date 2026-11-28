@@ -13,7 +13,7 @@
   },
   "forbidden": {
     "title": "You do not have access to this screen",
-    "description": "This area is open only to some project profiles. The screens your profile can use are in the menu.",
+    "description": "Access to each screen depends on your profile and, for some, on your department. The screens you can use are in the menu.",
     "currentProfile": "Your profile: {{current}}",
     "back": "Back to the previous screen",
     "profile": "Go to My profile",

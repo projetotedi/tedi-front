@@ -13,7 +13,7 @@
   },
   "forbidden": {
     "title": "Você não tem acesso a esta tela",
-    "description": "Esta área é liberada só para alguns perfis do projeto. As telas que o seu perfil pode usar estão no menu.",
+    "description": "O acesso a cada tela depende do seu perfil e, em algumas, do seu departamento. As telas que você pode usar estão no menu.",
     "currentProfile": "Seu perfil: {{current}}",
     "back": "Voltar à tela anterior",
     "profile": "Ir para Meu perfil",

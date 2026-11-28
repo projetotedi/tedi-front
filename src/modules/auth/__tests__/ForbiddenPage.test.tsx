@@ -13,7 +13,7 @@ import { renderWithProviders, server, setupAuthTestServer } from "./test-utils";
 setupAuthTestServer();
 
 const DESCRIPTION =
-  "Esta área é liberada só para alguns perfis do projeto. As telas que o seu perfil pode usar estão no menu.";
+  "O acesso a cada tela depende do seu perfil e, em algumas, do seu departamento. As telas que você pode usar estão no menu.";
 
 function renderForbidden(route: string, role: Role, permission: Permission = "access.manage") {
   server.use(meHandler({ user: buildMeUser({ role }) }));
@@ -35,7 +35,9 @@ describe("ForbiddenPage (403 do Figma)", () => {
       await screen.findByRole("heading", { level: 2, name: "Você não tem acesso a esta tela" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/Esta área é liberada só para alguns perfis do projeto\./),
+      screen.getByText(
+        /O acesso a cada tela depende do seu perfil e, em algumas, do seu departamento\./,
+      ),
     ).toBeInTheDocument();
     expect(
       screen.getByText(/Precisa deste acesso para alguma tarefa do projeto\?/),
