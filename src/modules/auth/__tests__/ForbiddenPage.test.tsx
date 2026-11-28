@@ -12,6 +12,9 @@ import { renderWithProviders, server, setupAuthTestServer } from "./test-utils";
 
 setupAuthTestServer();
 
+const DESCRIPTION =
+  "Esta área é liberada só para alguns perfis do projeto. As telas que o seu perfil pode usar estão no menu.";
+
 function renderForbidden(route: string, role: Role, permission: Permission = "access.manage") {
   server.use(meHandler({ user: buildMeUser({ role }) }));
   return renderWithProviders(
@@ -39,6 +42,21 @@ describe("ForbiddenPage (403 do Figma)", () => {
     ).toBeInTheDocument();
     expect(screen.queryByText("Conteúdo protegido")).not.toBeInTheDocument();
   });
+
+  it.each([
+    [Role.member, "members.list", "/members", "Membro"],
+    [Role.director, "hours.review", "/hours/review", "Diretor"],
+  ] as const)(
+    "shows a description that holds for the %s profile",
+    async (role, permission, route, label) => {
+      await renderForbidden(route, role, permission);
+
+      expect(await screen.findByText(DESCRIPTION)).toBeInTheDocument();
+      expect(screen.getByText(`Seu perfil: ${label}`)).toBeInTheDocument();
+      expect(screen.queryByText(/banco de horas/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/Esta área é da coordenação/)).not.toBeInTheDocument();
+    },
+  );
 
   it("hides the decorative 403 numeral from screen readers", async () => {
     await renderForbidden("/members", Role.member);
