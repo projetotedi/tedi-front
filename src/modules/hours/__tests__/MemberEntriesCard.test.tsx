@@ -139,7 +139,11 @@ describe("MemberEntriesCard", () => {
     const link = await screen.findByRole("link", { name: "Ver extrato" });
 
     expect(link).toHaveAttribute("href", `/hours?member=${BEATRIZ_ID}`);
+    expect(link).toHaveTextContent(/^Ver extrato›$/);
+    // The link is a flex box, where a blank between the words and the arrow collapses: the margin is
+    // the space of the Figma ("Ver extrato ›").
     expect(within(link).getByText("›")).toHaveAttribute("aria-hidden", "true");
+    expect(within(link).getByText("›")).toHaveClass("ms-1");
     // It is next to the title, in the header of the card.
     expect(screen.getByRole("heading", { name: TITLE }).parentElement).toContainElement(link);
   });

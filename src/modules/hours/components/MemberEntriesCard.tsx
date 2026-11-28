@@ -53,7 +53,10 @@ export function MemberEntriesCard({ memberId }: MemberEntriesCardProps): ReactEl
   const statementLink =
     entries !== undefined && entries.total > 0 ? (
       <Link to={memberBankPath(memberId)} className={STATEMENT_LINK_CLASSES}>
-        {t("memberEntries.viewStatement")} <span aria-hidden="true">›</span>
+        {t("memberEntries.viewStatement")}
+        <span aria-hidden="true" className="ms-1">
+          ›
+        </span>
       </Link>
     ) : null;
 
