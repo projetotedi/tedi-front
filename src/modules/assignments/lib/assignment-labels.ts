@@ -38,10 +38,18 @@ const ASSIGNMENT_STATUS_LABEL_KEYS = {
 } as const satisfies Record<AssignmentStatus, string>;
 
 /**
+ * The label of a status the API sends and the contract of the front does not know yet ("Outro
+ * status"): the back already answers `expired` (GUS-184 brings it to the front). The type says the
+ * status is one of the contract, but the value comes from the network, so a tag with no text would
+ * be read as nothing.
+ */
+const UNKNOWN_STATUS_LABEL_KEY = "status.unknown";
+
+/**
  * The key of the label of an assignment under `status`. A pending assignment that came from an
  * application is not "Pendente" but "Inscrita": the member asked for the place and waits for the
  * answer, which is what the Figma shows. A pending one that a coordinator made (`direct`) waits for
- * a confirmation of its own, so it stays "Pendente".
+ * a confirmation of its own, so it stays "Pendente". A status out of the contract is "Outro status".
  */
 export function assignmentStatusLabelKey(
   status: AssignmentStatus,
@@ -51,12 +59,23 @@ export function assignmentStatusLabelKey(
     return "status.applied";
   }
 
-  return ASSIGNMENT_STATUS_LABEL_KEYS[status];
+  return Object.prototype.hasOwnProperty.call(ASSIGNMENT_STATUS_LABEL_KEYS, status)
+    ? ASSIGNMENT_STATUS_LABEL_KEYS[status]
+    : UNKNOWN_STATUS_LABEL_KEY;
+}
+
+/**
+ * The tone of a status out of the contract: quiet, as cancelled. The parameter is `never`, so the
+ * call compiles only while every status of the contract has its own case.
+ */
+function unknownStatusTone(_status: never): BadgeProps["tone"] {
+  return "neutral";
 }
 
 /**
  * The tone of the tag of each status, the same on every screen that shows one: confirmed is green,
- * pending (and applied) is yellow, declined is red and cancelled is quiet.
+ * pending (and applied) is yellow, declined is red and cancelled is quiet, as is a status the
+ * contract of the front does not know yet.
  */
 export function assignmentStatusTone(status: AssignmentStatus): BadgeProps["tone"] {
   switch (status) {
@@ -68,6 +87,8 @@ export function assignmentStatusTone(status: AssignmentStatus): BadgeProps["tone
       return "danger";
     case AssignmentStatus.cancelled:
       return "neutral";
+    default:
+      return unknownStatusTone(status);
   }
 }
 
