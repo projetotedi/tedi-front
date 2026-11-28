@@ -417,6 +417,7 @@
     "planningMonth": "Planejamento no mês",
     "loading": "Carregando o banco de horas do membro…",
     "planningLoading": "Carregando o planejamento do mês…",
+    "planningLoadError": "Não foi possível carregar o planejamento do mês.",
     "loadError": "Não foi possível carregar o banco de horas do membro.",
     "forbidden": "Você só vê o banco de horas de membros do seu departamento.",
     "approvedTag": "{{hours}} aprovadas"

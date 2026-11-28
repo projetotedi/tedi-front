@@ -413,6 +413,7 @@
     "planningMonth": "Planning this month",
     "loading": "Loading the hours bank of the member…",
     "planningLoading": "Loading the planning of the month…",
+    "planningLoadError": "We could not load the planning of the month.",
     "loadError": "We could not load the hours bank of the member.",
     "forbidden": "You only see the hours bank of members of your department.",
     "approvedTag": "{{hours}} approved"

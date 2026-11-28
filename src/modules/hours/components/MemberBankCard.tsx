@@ -25,12 +25,17 @@ export interface MemberBankCardProps {
  * - **Planejamento no mês**: the Horas of the row Planejamento of "Horas por categoria", validated plus
  *   pending of the current month of the machine, from a second read of the month. The cap "de 20h" of
  *   the Figma has no source in the API (GUS-200), so only the value shows. While the month is on its
- *   way it is a small skeleton, and when only that read fails it is a dash read as "Não informado".
+ *   way it is a small skeleton. When only that read fails the value is the dash, and under the pairs
+ *   an alert says the planning of the month could not be loaded, with its own "Tentar de novo", as
+ *   the tiles of "Meu perfil" do.
  *
  * Only with `hours.viewOthers`, the guard of the route: without it nothing is drawn and nothing is
  * asked. While the history loads the card is a skeleton; a failed read with nothing in the cache says
- * so with "Tentar de novo" (a failed re-read keeps the numbers). A director reads the hours of her own
- * department only, so a 403 is told in words, not shown as a failure. Zero is a value: "0h".
+ * so with "Tentar de novo" (a failed re-read keeps the numbers). That button also reads the month
+ * again when the month has no data either: the failure that took the history down almost always took
+ * the month too (same route, same connection), and reading only the history would bring the card back
+ * with a second alert, the one of the month, asking for a second press. A director reads the hours of
+ * her own department only, so a 403 is told in words, not shown as a failure. Zero is a value: "0h".
  */
 export function MemberBankCard({ memberId }: MemberBankCardProps): ReactElement | null {
   const { t } = useTranslation("hours");
@@ -75,9 +80,12 @@ export function MemberBankCard({ memberId }: MemberBankCardProps): ReactElement 
     );
   }
 
+  // Only the month failed (a failed re-read with the month in the cache keeps it): the value is the
+  // dash of the `DetailsCard`, the other two stay, and the alert says what failed.
+  const isMonthFailed = month.data === undefined && !month.isPending;
+
   function planningValue(): ReactNode {
     if (month.isPending) return <PendingPlanning />;
-    // Only the month failed: `null` is the dash of the `DetailsCard`, and the other two stay.
     if (month.data === undefined) return null;
     return formatHours(categoryCountedMinutes(month.data.summary, HourEntryCategory.planning));
   }
@@ -93,6 +101,20 @@ export function MemberBankCard({ memberId }: MemberBankCardProps): ReactElement 
         { label: t("memberBank.pending"), value: formatHours(totals.pending) },
         { label: t("memberBank.planningMonth"), value: planningValue() },
       ]}
+      footer={
+        isMonthFailed ? (
+          <div className="flex flex-col items-start gap-3">
+            <Alert variant="error">{t("memberBank.planningLoadError")}</Alert>
+            <Button
+              variant="secondary"
+              isLoading={month.isFetching}
+              onPress={() => void month.refetch()}
+            >
+              {t("entries.retry")}
+            </Button>
+          </div>
+        ) : undefined
+      }
     />
   );
 }

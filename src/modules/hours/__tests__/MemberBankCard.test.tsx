@@ -25,6 +25,7 @@ import {
 setupHoursEntriesTestServer();
 
 const TITLE = "Banco de horas";
+const MONTH_ERROR = "Não foi possível carregar o planejamento do mês.";
 const SERVER_ERROR = { statusCode: 500, error: "INTERNAL_SERVER_ERROR" };
 const FORBIDDEN_SCOPE = { statusCode: 403, error: "FORBIDDEN_SCOPE" };
 const WHOLE_CALL = { id: BEATRIZ_ID, from: null, to: null, page: null, limit: "5" };
@@ -150,6 +151,45 @@ describe("MemberBankCard", () => {
     );
     expect(valueOf("Horas validadas")).toHaveTextContent(/^42h30$/);
     expect(valueOf("Pendentes")).toHaveTextContent(/^1h30$/);
+    // The dash is not left alone: an alert in the card says what failed.
+    expect(screen.getByRole("alert")).toHaveTextContent(MONTH_ERROR);
+  });
+
+  it("offers Tentar de novo for Planejamento no mês when only the month read fails, and reads it again", async () => {
+    const user = userEvent.setup();
+    server.use(
+      memberHoursHandler({ read: "month", error: SERVER_ERROR }),
+      memberHoursHandler({ read: "all" }),
+    );
+    await renderCard();
+    expect(await screen.findByRole("alert")).toHaveTextContent(MONTH_ERROR);
+
+    const onCall = vi.fn<(call: MemberHoursCall) => void>();
+    server.use(memberHoursHandler({ onCall }));
+    await user.click(screen.getByRole("button", { name: "Tentar de novo" }));
+
+    expect(await screen.findByText("4h30")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Tentar de novo" })).not.toBeInTheDocument();
+    expect(onCall).toHaveBeenCalledExactlyOnceWith(MONTH_CALL);
+  });
+
+  it("keeps the numbers when the history is read again and fails", async () => {
+    server.use(memberHoursHandler());
+    const { queryClient } = await renderCard();
+    await screen.findByText("4h30");
+
+    server.use(memberHoursHandler({ read: "all", error: SERVER_ERROR }), memberHoursHandler());
+    await queryClient.invalidateQueries({ queryKey: getGetMemberHoursQueryKey(BEATRIZ_ID) });
+
+    await waitFor(() =>
+      expect(
+        queryClient.getQueryState(getGetMemberHoursQueryKey(BEATRIZ_ID, { limit: 5 }))?.status,
+      ).toBe("error"),
+    );
+    expect(valueOf("Horas validadas")).toHaveTextContent(/^42h30$/);
+    expect(valueOf("Pendentes")).toHaveTextContent(/^1h30$/);
+    expect(valueOf("Planejamento no mês")).toHaveTextContent(/^4h30$/);
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
