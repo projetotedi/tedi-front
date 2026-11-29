@@ -57,7 +57,7 @@ src/
 │   └── <modulo>/                     # ver template abaixo
 │
 └── shared/                           # genérico, sem domínio
-    ├── ui/                           # Button, TextField, PasswordField, Alert, Skeleton, Stepper, StatusCard, Select, Dialog, Badge, Pagination, Avatar, Card, Chip, Drawer, Dropdown, NavList, Accordion, SkipLink, TextArea, Toast, Tooltip, SortableList, RadioGroup (acessíveis)
+    ├── ui/                           # Button, TextField, PasswordField, Alert, Skeleton, Stepper, StatusCard, Select, Dialog, Badge, Pagination, Avatar, Card, Chip, Drawer, Dropdown, NavList, Accordion, SkipLink, TextArea, Toast, Tooltip, SortableList, RadioGroup, SearchCombobox (acessíveis)
     ├── components/                   # PageTitle, DataTable, ListState, DetailsCard, ConfirmDialog
     ├── hooks/                        # useDocumentTitle, useDebounce, useLiveAnnouncement...
     ├── i18n/                         # init do i18next + registerModuleLocales + locales/common
