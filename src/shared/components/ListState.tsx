@@ -21,6 +21,15 @@ export interface ListStateProps {
 
 const SKELETON_ROWS = 6;
 
+// A ação do sem resultado é sempre a de limpar a busca ou os filtros: ela tem cor própria, em
+// contorno, para não se confundir com os botões `secondary` (cinza com texto azul) da tela. O texto
+// escuro sobre o cartão branco dá 16:1.
+const ACTION_VARIANTS = {
+  empty: "primary",
+  noResults: "outline",
+  error: "primary",
+} as const satisfies Record<Exclude<ListStateVariant, "loading">, string>;
+
 // Contraste do ícone sobre o círculo: 5,5:1 (empty), 6,7:1 (noResults) e 7,1:1 (error; o
 // `text-danger` sobre `bg-danger-soft` daria 4,4:1).
 const BADGE_CLASSES = {
@@ -116,7 +125,7 @@ export function ListState({
       )}
       {action ? (
         <Button
-          variant={variant === "noResults" ? "secondary" : "primary"}
+          variant={ACTION_VARIANTS[variant]}
           isLoading={action.isLoading}
           onPress={action.onPress}
         >
