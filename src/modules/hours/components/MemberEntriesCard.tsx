@@ -1,15 +1,19 @@
-import type { ReactElement } from "react";
+import { useState, type ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
 import { useGetMemberHours } from "@api/generated/hours/hours";
+import type { HourEntryResponseDto } from "@api/generated/model";
 import { useCan } from "@modules/auth";
-import { DataTable } from "@shared/components/DataTable";
+import { DataTable, type Column } from "@shared/components/DataTable";
 import { Alert, Button, Card, Skeleton } from "@shared/ui";
 
+import { hasReviewHistory } from "../lib/entry-rules";
 import { MEMBER_RECENT_HOURS_PARAMS, memberBankPath } from "../lib/member-hours";
 import { isForbidden, isOutOfScope } from "../lib/review-errors";
 import { memberEntryColumns } from "./entry-columns";
+import { EntryHistoryButton } from "./EntryHistoryButton";
+import { EntryHistoryDialog } from "./EntryHistoryDialog";
 
 /**
  * The blue of the links of the hours with no background on hover, which would leave it under 4,5:1
@@ -31,6 +35,10 @@ export interface MemberEntriesCardProps {
  * leads to the view of the member in Banco de horas and is there only when there are entries. Under
  * the table, and under the empty state, goes the note of the Figma.
  *
+ * The column Ações has "Histórico" on the adjusted and the rejected entries (GUS-183), named by the
+ * day and the activity: it opens `EntryHistoryDialog` with the name of the member, and closing it
+ * gives the focus back to that Histórico.
+ *
  * Only with `hours.viewOthers`, the guard of the route: without it nothing is drawn and nothing is
  * asked. While it loads the card shows skeletons; a failed read with nothing in the cache says so with
  * "Tentar de novo" (a failed re-read keeps the list). A 403 is told in words, not shown as a failure:
@@ -40,6 +48,7 @@ export interface MemberEntriesCardProps {
 export function MemberEntriesCard({ memberId }: MemberEntriesCardProps): ReactElement | null {
   const { t, i18n } = useTranslation("hours");
   const canView = useCan("hours.viewOthers");
+  const [historyOf, setHistoryOf] = useState<HourEntryResponseDto | null>(null);
   const query = useGetMemberHours(memberId, MEMBER_RECENT_HOURS_PARAMS, {
     query: { enabled: canView },
   });
@@ -49,6 +58,17 @@ export function MemberEntriesCard({ memberId }: MemberEntriesCardProps): ReactEl
   const title = t("memberEntries.title");
   const entries = query.data?.entries;
   const footnote = <p className="mt-3 text-sm text-muted">{t("memberEntries.footnote")}</p>;
+  const columns: Column<HourEntryResponseDto>[] = [
+    ...memberEntryColumns(t, i18n.language),
+    {
+      header: t("entries.columns.actions"),
+      headerClassName: "w-[13%] uppercase",
+      render: (entry) =>
+        hasReviewHistory(entry) ? (
+          <EntryHistoryButton entry={entry} onPress={() => setHistoryOf(entry)} />
+        ) : null,
+    },
+  ];
 
   const statementLink =
     entries !== undefined && entries.total > 0 ? (
@@ -116,7 +136,7 @@ export function MemberEntriesCard({ memberId }: MemberEntriesCardProps): ReactEl
           caption={title}
           rows={entries.data}
           rowKey={(entry) => entry.id}
-          columns={memberEntryColumns(t, i18n.language)}
+          columns={columns}
         />
         {footnote}
       </>
@@ -126,6 +146,13 @@ export function MemberEntriesCard({ memberId }: MemberEntriesCardProps): ReactEl
   return (
     <Card title={title} aside={statementLink}>
       {renderContent()}
+      {historyOf === null || query.data === undefined ? null : (
+        <EntryHistoryDialog
+          entry={historyOf}
+          memberName={query.data.member.name}
+          onClose={() => setHistoryOf(null)}
+        />
+      )}
     </Card>
   );
 }

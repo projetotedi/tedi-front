@@ -20,6 +20,12 @@ export const ListPendingHourEntriesQueryParams = zod.object({
     .describe("Last day, YYYY-MM-DD, inclusive, from 2000-01-01. Omit for no upper bound."),
   page: zod.number().min(1).optional(),
   limit: zod.number().min(1).max(listPendingHourEntriesQueryLimitMax).optional(),
+  category: zod
+    .enum(["lesson", "planning", "event", "management", "meeting", "support", "other"])
+    .optional()
+    .describe(
+      "Only the entries of this category. One value, lesson included. Omit for every category.",
+    ),
   status: zod
     .enum(["pending", "approved", "adjusted", "rejected"])
     .optional()
@@ -476,6 +482,12 @@ export const GetHoursOverviewQueryParams = zod.object({
     .describe("Last day, YYYY-MM-DD, inclusive, from 2000-01-01. Omit for no upper bound."),
   page: zod.number().min(1).optional(),
   limit: zod.number().min(1).max(getHoursOverviewQueryLimitMax).optional(),
+  category: zod
+    .enum(["lesson", "planning", "event", "management", "meeting", "support", "other"])
+    .optional()
+    .describe(
+      "Only the entries of this category. One value, lesson included. Omit for every category.",
+    ),
   search: zod
     .string()
     .max(getHoursOverviewQuerySearchMax)
@@ -1023,6 +1035,12 @@ export const GetMemberHoursQueryParams = zod.object({
     .describe("Last day, YYYY-MM-DD, inclusive, from 2000-01-01. Omit for no upper bound."),
   page: zod.number().min(1).optional(),
   limit: zod.number().min(1).max(getMemberHoursQueryLimitMax).optional(),
+  category: zod
+    .enum(["lesson", "planning", "event", "management", "meeting", "support", "other"])
+    .optional()
+    .describe(
+      "Only the entries of this category. One value, lesson included. Omit for every category.",
+    ),
 });
 
 export const GetMemberHoursResponse = zod.object({

@@ -5,6 +5,7 @@
  * Documentação da API do projeto TEDI
  * OpenAPI spec version: 0.1.0
  */
+import type { HourEntryCategory } from "./hourEntryCategory.ts";
 import type { HourEntryStatus } from "./hourEntryStatus.ts";
 
 export type ListPendingHourEntriesParams = {
@@ -25,6 +26,10 @@ export type ListPendingHourEntriesParams = {
    * @maximum 100
    */
   limit?: number;
+  /**
+   * Only the entries of this category. One value, lesson included. Omit for every category.
+   */
+  category?: HourEntryCategory;
   /**
    * Only the entries with this status. One value; pending when omitted.
    */

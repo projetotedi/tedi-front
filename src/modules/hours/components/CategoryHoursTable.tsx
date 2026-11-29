@@ -1,7 +1,11 @@
 import { useEffect, useRef, useState, type ReactElement, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
-import type { HoursCategoryTotalDto, HoursSummaryResponseDto } from "@api/generated/model";
+import type {
+  HourEntryCategory,
+  HoursCategoryTotalDto,
+  HoursSummaryResponseDto,
+} from "@api/generated/model";
 import { useCan } from "@modules/auth";
 import { DataTable, type Column } from "@shared/components/DataTable";
 import { ListState } from "@shared/components/ListState";
@@ -25,6 +29,8 @@ export interface CategoryHoursTableProps {
   memberId: string;
   /** Her name, said by the dialog of the observation; `undefined` while it is not known. */
   memberName: string | undefined;
+  /** The category of the filter of the bank, or `null` for Todas. */
+  category: HourEntryCategory | null;
 }
 
 // The rows have 56px, as in the Figma. Without the button, the 16px above and below give it (the
@@ -39,6 +45,10 @@ const CELL_CLASS = { plain: "py-4", withButton: "py-1.5!" } as const;
  * contract. A category with an observation and no entry in the period stays, with 0h: the
  * observation is not tied to the period (GUS-191, D2).
  *
+ * Under the filter of a category (GUS-183) only its row is drawn: the API still sends the
+ * observations of the other categories, with 0h (C3 of GUS-177), and they would look like hours of
+ * the filter.
+ *
  * Who reviews hours (`hours.review` over this member: the coordination, never on her own hours) also
  * gets "Adicionar" or "Editar" in the cell Observação, which opens the dialog of the observation of
  * that category. The director sees the column without the button. When the dialog closes React Aria
@@ -52,6 +62,7 @@ export function CategoryHoursTable({
   titleRef,
   memberId,
   memberName,
+  category,
 }: CategoryHoursTableProps): ReactElement {
   const { t } = useTranslation("hours");
   const canEditNotes = useCan("hours.review", { personId: memberId });
@@ -62,7 +73,10 @@ export function CategoryHoursTable({
   const focusTitleRef = useRef(false);
   const cellClass = canEditNotes ? CELL_CLASS.withButton : CELL_CLASS.plain;
   const rows = (summary?.byCategory ?? [])
-    .filter((row) => row.entries > 0 || row.note !== null)
+    .filter(
+      (row) =>
+        (row.entries > 0 || row.note !== null) && (category === null || row.category === category),
+    )
     .sort((a, b) => CATEGORY_ORDER.indexOf(a.category) - CATEGORY_ORDER.indexOf(b.category));
 
   useEffect(() => {
@@ -141,7 +155,14 @@ export function CategoryHoursTable({
       />
       {isLoading ? <ListState variant="loading" title={t("bank.categories.loading")} /> : null}
       {!isLoading && rows.length === 0 ? (
-        <ListState variant="empty" title={t("bank.categories.empty")} />
+        <ListState
+          variant="empty"
+          title={
+            category === null
+              ? t("bank.categories.empty")
+              : t("bank.categories.emptyCategory", { category: t(CATEGORY_LABEL_KEYS[category]) })
+          }
+        />
       ) : null}
       {editing === null ? null : (
         <EditCategoryNoteDialog

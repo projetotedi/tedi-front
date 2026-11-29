@@ -2,13 +2,18 @@ import type { UseQueryResult } from "@tanstack/react-query";
 import type { ReactElement, Ref } from "react";
 import { useTranslation } from "react-i18next";
 
-import type { HoursMemberTotalDto, HoursOverviewResponseDto } from "@api/generated/model";
+import type {
+  HourEntryCategory,
+  HoursMemberTotalDto,
+  HoursOverviewResponseDto,
+} from "@api/generated/model";
 import { DataTable, type Column } from "@shared/components/DataTable";
 import { ListState } from "@shared/components/ListState";
 import { formatHours } from "@shared/lib/format";
 import { resolveListState } from "@shared/lib/list-state";
 import { Button, Card, Pagination } from "@shared/ui";
 
+import { CATEGORY_LABEL_KEYS } from "../lib/bank-labels";
 import { PendingHours } from "./PendingHours";
 
 export interface MemberHoursTableProps {
@@ -23,6 +28,8 @@ export interface MemberHoursTableProps {
   onOpenMember: (personId: string) => void;
   /** The title of the card, which takes the focus when the view of everyone comes back. */
   titleRef: Ref<HTMLSpanElement>;
+  /** The category of the filter of the bank, or `null` for Todas. */
+  category: HourEntryCategory | null;
 }
 
 /**
@@ -30,6 +37,8 @@ export interface MemberHoursTableProps {
  * ones first), with their department, the hours logged and the pending hours. "Ver membro" and the
  * row open the view of the member; a member who is no longer found has neither. The first load shows
  * four, with "Ver todos"; after it, twenty by page. The header of the columns stays in every state.
+ * Under the filter of a category (GUS-183) the rows and their hours are only of that category, and a
+ * period with nobody in it says so, naming the category.
  */
 export function MemberHoursTable({
   query,
@@ -39,6 +48,7 @@ export function MemberHoursTable({
   onPageChange,
   onOpenMember,
   titleRef,
+  category,
 }: MemberHoursTableProps): ReactElement {
   const { t } = useTranslation("hours");
   const members = query.data?.members;
@@ -55,8 +65,8 @@ export function MemberHoursTable({
     isPending: (query.isPending && !isRetrying) || (query.isPlaceholderData && total === 0),
     isError: query.isError || isRetrying,
     total,
-    // Nothing narrows the list: "Buscar membro" opens one member, it does not filter the table.
-    hasActiveFilters: false,
+    // Only Categoria narrows the list: "Buscar membro" opens one member, it does not filter the table.
+    hasActiveFilters: category !== null,
   });
 
   const columns: Column<HoursMemberTotalDto>[] = [
@@ -120,6 +130,16 @@ export function MemberHoursTable({
             variant="empty"
             title={t("bank.members.empty")}
             description={t("bank.members.emptyDescription")}
+          />
+        );
+      case "noResults":
+        return (
+          <ListState
+            variant="noResults"
+            title={t("bank.members.noResults", {
+              category: category === null ? "" : t(CATEGORY_LABEL_KEYS[category]),
+            })}
+            description={t("bank.members.noResultsDescription")}
           />
         );
       case "error":

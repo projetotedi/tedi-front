@@ -1,5 +1,11 @@
-import { QueryClient } from "@tanstack/react-query";
+import { QueryClient, type QueryKey } from "@tanstack/react-query";
 import { describe, expect, it, vi } from "vitest";
+
+import {
+  getGetHoursOverviewQueryKey,
+  getGetMemberHoursQueryKey,
+  getListPendingHourEntriesQueryKey,
+} from "@api/generated/hours/hours";
 
 import { invalidateAfterReview, invalidateIfStale } from "../lib/review-queries";
 import { BEATRIZ_ID, ENTRY_0503_ID, ENTRY_1403_ID } from "./bank-fixtures";
@@ -32,6 +38,26 @@ describe("review queries", () => {
       [`/hour-entries/${ENTRY_0503_ID}/history`],
       [`/hour-entries/${ENTRY_1403_ID}/history`],
     ]);
+  });
+
+  it("invalidateAfterReview marks out of date the queue, the overview and the hours of the member read with a category", async () => {
+    const march = { from: "2026-03-01", to: "2026-03-31", page: 1, category: "planning" } as const;
+    const keys: QueryKey[] = [
+      getListPendingHourEntriesQueryKey({ ...march, limit: 20 }),
+      getListPendingHourEntriesQueryKey({ ...march, limit: 20, personId: BEATRIZ_ID }),
+      getGetHoursOverviewQueryKey({ ...march, limit: 4 }),
+      getGetMemberHoursQueryKey(BEATRIZ_ID, { ...march, limit: 1 }),
+    ];
+    const queryClient = new QueryClient();
+    for (const queryKey of keys) queryClient.setQueryData(queryKey, { cached: true });
+
+    await invalidateAfterReview(queryClient, ENTRIES);
+
+    for (const queryKey of keys) {
+      expect(queryClient.getQueryState(queryKey)?.isInvalidated, JSON.stringify(queryKey)).toBe(
+        true,
+      );
+    }
   });
 
   it.each([

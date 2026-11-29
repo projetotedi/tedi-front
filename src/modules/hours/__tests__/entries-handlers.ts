@@ -1,13 +1,16 @@
 import { http, HttpResponse } from "msw";
 
-import type {
-  ApiFieldErrorDto,
-  CreateHourEntryDto,
-  HourEntriesPageDto,
-  HourEntryResponseDto,
-  HoursSummaryResponseDto,
-  ListMyHourEntries200,
-  MemberRefDto,
+import {
+  HourEntryEventType,
+  HourEntryStatus,
+  type ApiFieldErrorDto,
+  type CreateHourEntryDto,
+  type HourEntriesPageDto,
+  type HourEntryEventResponseDto,
+  type HourEntryResponseDto,
+  type HoursSummaryResponseDto,
+  type ListMyHourEntries200,
+  type MemberRefDto,
 } from "@api/generated/model";
 import { LogMyHoursBody } from "@api/generated/zod/hours/hours";
 
@@ -23,6 +26,7 @@ import { LogMyHoursBody } from "@api/generated/zod/hours/hours";
 export const ANA_ID = "6a1f0c2e-1111-4a11-8a11-111111111111";
 /** The coordinator who reviewed the entries. */
 export const COORD_ID = "6a1f0c2e-2222-4a22-8a22-222222222222";
+export const COORD_NAME = "Juliana Prado";
 /** The director who logs hours on behalf of a member. */
 export const DIRECTOR_ID = "6a1f0c2e-3333-4a33-8a33-333333333333";
 /** Beatriz Nunes Carvalho, a member. */
@@ -551,15 +555,21 @@ export function myHoursSummaryHandler({
 }
 
 /** The page asked for, as it went in the URL (`null` when it was not sent). */
-export interface ListCall {
+export interface PageCall {
   page: string | null;
   limit: string | null;
 }
 
+/** A read of the statement: the page and the filters, as they went in the URL (`null` when not sent). */
+export type ListCall = PageCall & {
+  status: string | null;
+  category: string | null;
+};
+
 /** A page of `entries`, as the API pages them (20 by default). */
 export function pageOf(
   entries: readonly HourEntryResponseDto[],
-  call: ListCall,
+  call: PageCall,
 ): ListMyHourEntries200 {
   const page = call.page === null ? 1 : Number(call.page);
   const limit = call.limit === null ? 20 : Number(call.limit);
@@ -571,15 +581,30 @@ export function pageOf(
   };
 }
 
+/** A page of the `entries` that have the status and the category asked for, as the API filters them. */
+export function filteredPageOf(
+  entries: readonly HourEntryResponseDto[],
+  call: ListCall,
+): ListMyHourEntries200 {
+  return pageOf(
+    entries.filter(
+      (entry) =>
+        (call.status === null || entry.status === call.status) &&
+        (call.category === null || entry.category === call.category),
+    ),
+    call,
+  );
+}
+
 /**
  * The answer of the Figma: the card of the profile (`limit=5`) shows e1, e2, e3, e4 and e6, out of 8;
- * the statement pages the 8 of `STATEMENT`.
+ * the statement pages the 8 of `STATEMENT` that have the status and the category asked for.
  */
 export function figmaEntriesPage(call: ListCall): ListMyHourEntries200 {
   if (call.limit === "5" && call.page === null) {
     return { data: RECENT_ENTRIES, page: 1, limit: 5, total: STATEMENT.length };
   }
-  return pageOf(STATEMENT, call);
+  return filteredPageOf(STATEMENT, call);
 }
 
 interface EntriesHandlerOptions extends HandlerOptions<ListCall> {
@@ -597,7 +622,12 @@ export function myHourEntriesHandler({
 }: EntriesHandlerOptions = {}) {
   return http.get("*/me/hour-entries", async ({ request }) => {
     const params = new URL(request.url).searchParams;
-    const call = { page: params.get("page"), limit: params.get("limit") };
+    const call: ListCall = {
+      page: params.get("page"),
+      limit: params.get("limit"),
+      status: params.get("status"),
+      category: params.get("category"),
+    };
     onCall?.(call);
     if (delay) await delay;
 
@@ -694,6 +724,86 @@ export const MEMBER_ENTRIES: HourEntryResponseDto[] = [
     status: "approved",
   }),
 ];
+
+/** The events of a review, by the status the entry ended in. */
+const REVIEW_EVENT_TYPES = {
+  [HourEntryStatus.approved]: HourEntryEventType.approved,
+  [HourEntryStatus.adjusted]: HourEntryEventType.adjusted,
+  [HourEntryStatus.rejected]: HourEntryEventType.rejected,
+} as const;
+
+/**
+ * The history of `entry`, the oldest first as the API sends it: the member logged it and, once
+ * reviewed, the coordinator approved, adjusted or rejected it, with the note of the review.
+ */
+export function entryHistoryOf(entry: HourEntryResponseDto): HourEntryEventResponseDto[] {
+  const names: Record<string, string> = {
+    [ANA_ID]: "Ana Paula Torres",
+    [BEATRIZ_ID]: BEATRIZ_NAME,
+  };
+  const created: HourEntryEventResponseDto = {
+    id: `${entry.id.slice(0, -3)}v01`,
+    hourEntryId: entry.id,
+    type: HourEntryEventType.created,
+    actor: { id: entry.personId, name: names[entry.personId] ?? "Membro" },
+    createdAt: entry.createdAt,
+    fromMinutes: null,
+    toMinutes: entry.declaredMinutes,
+    fromStatus: null,
+    toStatus: HourEntryStatus.pending,
+    note: null,
+  };
+  if (entry.status === HourEntryStatus.pending) return [created];
+
+  return [
+    created,
+    {
+      id: `${entry.id.slice(0, -3)}v02`,
+      hourEntryId: entry.id,
+      type: REVIEW_EVENT_TYPES[entry.status],
+      actor: { id: COORD_ID, name: COORD_NAME },
+      createdAt: entry.reviewedAt ?? entry.updatedAt,
+      fromMinutes: entry.declaredMinutes,
+      toMinutes: entry.validatedMinutes,
+      fromStatus: HourEntryStatus.pending,
+      toStatus: entry.status,
+      note: entry.reviewNote,
+    },
+  ];
+}
+
+/** The entry whose history was asked for. */
+export interface HistoryCall {
+  id: string;
+}
+
+interface HistoryHandlerOptions extends HandlerOptions<HistoryCall> {
+  /** The entries with a history: the statement of Ana and the sheet of Beatriz by default. */
+  entries?: readonly HourEntryResponseDto[];
+}
+
+/** `GET /hour-entries/:id/history`: the history of each entry of `entries`; any other id is a 404. */
+export function entryHistoryHandler({
+  entries = [...STATEMENT, ...MEMBER_ENTRIES],
+  error,
+  networkError = false,
+  delay,
+  onCall,
+}: HistoryHandlerOptions = {}) {
+  return http.get("*/hour-entries/:id/history", async ({ params }) => {
+    const id = String(params.id);
+    onCall?.({ id });
+    if (delay) await delay;
+
+    if (networkError) return HttpResponse.error();
+    if (error) return apiErrorResponse(error);
+    const entry = entries.find((item) => item.id === id);
+    if (entry === undefined) {
+      return apiErrorResponse({ statusCode: 404, error: "HOUR_ENTRY_NOT_FOUND" });
+    }
+    return HttpResponse.json(entryHistoryOf(entry));
+  });
+}
 
 /** The page of the sheet: the three entries of the Figma, out of 23 (so "Ver extrato ›" shows). */
 export const MEMBER_RECENT_ENTRIES: HourEntriesPageDto = {

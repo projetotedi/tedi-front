@@ -22,14 +22,16 @@ registerModuleLocales("hours", { "pt-BR": ptBR, "en-US": enUS });
  *   de horas draws it too (GUS-192). It opens `LogHoursDialog` on behalf of that member, which
  *   without the permission draws nothing;
  * - `MyHoursSummary` (the four numbers), `MyEntriesCard` ("Meus lançamentos", whose "Ver extrato
- *   completo ›" opens the statement, where a pending entry is removed) and `MyCategoryHoursCard`
+ *   completo ›" opens the statement, where a pending entry is removed, Status and Categoria filter
+ *   it and an adjusted or rejected entry opens its history, GUS-183) and `MyCategoryHoursCard`
  *   ("Horas por categoria"), the hours of "Meu perfil", each with its own read of `/me/*`.
  *
  * GUS-188 brings the hours of the sheet of a member, each with `memberId` and only with
  * `hours.viewOthers`, over one shared read of `/members/:id/hours` (the numbers of the member's own
  * "Meu perfil"):
  *
- * - `MemberEntriesCard` ("Lançamentos de horas", with "Ver extrato ›" to her view in Banco de horas);
+ * - `MemberEntriesCard` ("Lançamentos de horas", with "Ver extrato ›" to her view in Banco de horas,
+ *   and "Histórico" on an adjusted or rejected entry, GUS-183);
  * - `MemberBankCard` ("Banco de horas": Horas validadas, Pendentes and Planejamento no mês);
  * - `MemberApprovedHoursTag` ("42h30 aprovadas"), an item of the list of tags of the header.
  *

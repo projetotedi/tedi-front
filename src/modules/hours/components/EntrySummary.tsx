@@ -2,13 +2,22 @@ import type { TFunction } from "i18next";
 import type { ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 
-import { HourEntryOrigin, type MemberHourEntryResponseDto } from "@api/generated/model";
+import {
+  HourEntryOrigin,
+  type HourEntryResponseDto,
+  type MemberHourEntryResponseDto,
+} from "@api/generated/model";
 
 import { formatEntryDay, formatInstantDay } from "../lib/bank-format";
-import { CATEGORY_LABEL_KEYS, memberNameOf } from "../lib/bank-labels";
+import { CATEGORY_LABEL_KEYS } from "../lib/bank-labels";
 
 export interface EntrySummaryProps {
-  entry: MemberHourEntryResponseDto;
+  entry: HourEntryResponseDto;
+  /**
+   * The name of the member of the entry: the one of the row of the queue ("Membro removido" when the
+   * API no longer finds her), the person herself in her statement, or the member of the sheet.
+   */
+  memberName: string;
   /** The third line: who logged it and the status, or the current status in the history. */
   detail: string;
 }
@@ -17,7 +26,7 @@ export interface EntrySummaryProps {
  * The box at the top of Ajustar, Rejeitar and Histórico: who, which category and which day, the
  * activity, and a line of detail.
  */
-export function EntrySummary({ entry, detail }: EntrySummaryProps): ReactElement {
+export function EntrySummary({ entry, memberName, detail }: EntrySummaryProps): ReactElement {
   const { t, i18n } = useTranslation("hours");
 
   return (
@@ -25,7 +34,7 @@ export function EntrySummary({ entry, detail }: EntrySummaryProps): ReactElement
     <div className="flex flex-col gap-1.5 rounded-xl bg-tedi-surface-subtle px-4 py-3.5 text-foreground">
       <p className="text-base font-semibold">
         {t("review.entrySummary.line", {
-          name: memberNameOf(entry, t),
+          name: memberName,
           category: t(CATEGORY_LABEL_KEYS[entry.category]),
           date: formatEntryDay(entry.date, i18n.language),
         })}

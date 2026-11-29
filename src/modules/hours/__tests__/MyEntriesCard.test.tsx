@@ -45,7 +45,12 @@ describe("MyEntriesCard", () => {
 
     await screen.findByRole("table", { name: "Meus lançamentos" });
 
-    expect(onCall).toHaveBeenCalledExactlyOnceWith({ page: null, limit: "5" });
+    expect(onCall).toHaveBeenCalledExactlyOnceWith({
+      page: null,
+      limit: "5",
+      status: null,
+      category: null,
+    });
     expect(screen.getByRole("heading", { name: "Meus lançamentos" })).toBeInTheDocument();
     expect(
       within(table())
@@ -191,7 +196,12 @@ describe("MyEntriesCard", () => {
 
     const statement = await screen.findByRole("dialog", { name: "Meus lançamentos" });
     expect(await within(statement).findByText("Atendimento a membro novo")).toBeInTheDocument();
-    expect(onCall).toHaveBeenLastCalledWith({ page: "1", limit: "20" });
+    expect(onCall).toHaveBeenLastCalledWith({
+      page: "1",
+      limit: "20",
+      status: null,
+      category: null,
+    });
   });
 
   it("gives the focus back to Ver extrato completo when the statement closes", async () => {
