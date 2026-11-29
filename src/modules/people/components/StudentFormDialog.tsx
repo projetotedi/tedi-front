@@ -1,4 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import type { TFunction } from "i18next";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   useEffect,
@@ -27,6 +28,7 @@ import {
   TextArea,
   TextField,
   toast,
+  type SelectOption,
 } from "@shared/ui";
 
 import { maskPhone } from "../lib/format";
@@ -46,7 +48,11 @@ import {
 /** The phone of the Figma: below 768px the form takes the whole screen, in one column. */
 const MOBILE_QUERY = "(max-width: 47.99rem)";
 
-/** The suggestions of Escolaridade; the field takes any text, as the API does. */
+/**
+ * The levels of Escolaridade, a closed list in a select (QA of 28/11). The API keeps the education as
+ * text, so what is stored is the label of the level; a text out of this list (typed before the
+ * select existed) is kept as one more option, see `educationOptions`.
+ */
 const EDUCATION_LEVELS = [
   "elementaryIncomplete",
   "elementaryComplete",
@@ -129,6 +135,52 @@ function YesNoField({
   );
 }
 
+/**
+ * The options of Escolaridade: "Não informado", the levels and, when the student has a text out of
+ * the list, that text as it was written, so it shows in the field and is kept unless someone picks
+ * another level.
+ */
+function educationOptions(t: TFunction<"people">, current: string): SelectOption[] {
+  const levels = EDUCATION_LEVELS.map((level) => t(`student.form.educationLevels.${level}`));
+  const options: SelectOption[] = [{ id: "", label: t("student.form.notInformed") }];
+  const known = current === "" || levels.includes(current);
+  if (!known) options.push({ id: current, label: current });
+  return [...options, ...levels.map((label) => ({ id: label, label }))];
+}
+
+function EducationField({
+  control,
+  initial,
+  errorText,
+}: {
+  control: Control<StudentFormValues>;
+  /** The education the student had when the form opened: a text out of the list stays offered. */
+  initial: string;
+  /** The text of an error of the field (too long, or refused by the API), as the other fields. */
+  errorText: (message: string | undefined) => string | undefined;
+}): ReactElement {
+  const { t } = useTranslation("people");
+
+  return (
+    <Controller
+      name="education"
+      control={control}
+      render={({ field, fieldState }) => (
+        <Select
+          label={t("student.personal.education")}
+          value={field.value}
+          onChange={field.onChange}
+          onBlur={field.onBlur}
+          name={field.name}
+          triggerRef={field.ref}
+          options={educationOptions(t, initial)}
+          errorMessage={errorText(fieldState.error?.message)}
+        />
+      )}
+    />
+  );
+}
+
 /** "67 anos" beside the birth date, while the date is valid. */
 function useAgeHint(control: Control<StudentFormValues>): string | undefined {
   const { t } = useTranslation("people");
@@ -157,7 +209,6 @@ function StudentForm({
   const queryClient = useQueryClient();
   const errorRef = useRef<HTMLDivElement>(null);
   const inFlightRef = useRef(false);
-  const educationListId = useId();
   const [submitError, setSubmitError] = useState<StudentActionErrorKind | null>(null);
   const initialValues = useMemo(
     () => (student ? toStudentFormValues(student) : emptyStudentFormValues()),
@@ -340,21 +391,10 @@ function StudentForm({
             )}
           />
           {isMobile ? null : (
-            <Controller
-              name="education"
+            <EducationField
               control={control}
-              render={({ field, fieldState }) => (
-                <TextField
-                  label={t("student.personal.education")}
-                  value={field.value}
-                  onChange={field.onChange}
-                  onBlur={field.onBlur}
-                  name={field.name}
-                  inputRef={field.ref}
-                  list={educationListId}
-                  errorMessage={errorText(fieldState.error?.message)}
-                />
-              )}
+              initial={initialValues.education}
+              errorText={errorText}
             />
           )}
         </div>
@@ -362,28 +402,12 @@ function StudentForm({
 
       <Section title={t("student.form.sections.technology")} isMobile={isMobile}>
         {isMobile ? (
-          <Controller
-            name="education"
+          <EducationField
             control={control}
-            render={({ field, fieldState }) => (
-              <TextField
-                label={t("student.personal.education")}
-                value={field.value}
-                onChange={field.onChange}
-                onBlur={field.onBlur}
-                name={field.name}
-                inputRef={field.ref}
-                list={educationListId}
-                errorMessage={errorText(fieldState.error?.message)}
-              />
-            )}
+            initial={initialValues.education}
+            errorText={errorText}
           />
         ) : null}
-        <datalist id={educationListId}>
-          {EDUCATION_LEVELS.map((level) => (
-            <option key={level} value={t(`student.form.educationLevels.${level}`)} />
-          ))}
-        </datalist>
         <div className={pair}>
           <YesNoField
             control={control}

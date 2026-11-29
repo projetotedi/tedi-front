@@ -34,6 +34,16 @@ const emailField = () => screen.getByRole("textbox", { name: /E-mail/ });
 const birthDateGroup = () => screen.getByRole("group", { name: /Data de nascimento/ });
 const accessibilityTrigger = () =>
   screen.getByRole("button", { name: /Necessidades de acessibilidade/ });
+const educationTrigger = () => screen.getByRole("button", { name: /Escolaridade/ });
+
+const EDUCATION_LEVELS = [
+  "Fundamental incompleto",
+  "Fundamental completo",
+  "Médio incompleto",
+  "Médio completo",
+  "Superior incompleto",
+  "Superior completo",
+];
 
 /** Opens the list of a select, picks each option and closes it. */
 async function choose(user: User, trigger: HTMLElement, ...options: string[]) {
@@ -131,6 +141,52 @@ describe("StudentFormDialog", () => {
         },
       });
       expect(await screen.findByText("Aluno cadastrado")).toBeInTheDocument();
+    });
+
+    it("offers Escolaridade as a select with the closed list of levels, and sends the level chosen", async () => {
+      const user = userEvent.setup();
+      const onCall = vi.fn();
+      server.use(createStudentHandler({ onCall }));
+      const { onClose } = await renderCreate();
+
+      expect(screen.queryByRole("textbox", { name: /Escolaridade/ })).not.toBeInTheDocument();
+      await user.click(educationTrigger());
+      expect((await screen.findAllByRole("option")).map((option) => option.textContent)).toEqual([
+        "Não informado",
+        ...EDUCATION_LEVELS,
+      ]);
+      await user.click(screen.getByRole("option", { name: "Médio completo" }));
+
+      await user.type(nameField(), "Maria");
+      await typeBirthDate(user, "14031959");
+      await user.click(screen.getByRole("button", { name: "Salvar aluno" }));
+
+      await waitFor(() => expect(onClose).toHaveBeenCalled());
+      expect(onCall.mock.lastCall?.[0].body.education).toBe("Médio completo");
+    });
+
+    it("shows a 400 of Escolaridade on its field", async () => {
+      const user = userEvent.setup();
+      server.use(
+        createStudentHandler({
+          error: {
+            statusCode: 400,
+            error: "VALIDATION_FAILED",
+            details: [{ field: "education", message: "education must be shorter" }],
+          },
+        }),
+      );
+      const { onClose } = await renderCreate();
+
+      await choose(user, educationTrigger(), "Médio completo");
+      await user.type(nameField(), "Maria");
+      await typeBirthDate(user, "14031959");
+      await user.click(screen.getByRole("button", { name: "Salvar aluno" }));
+
+      await waitFor(() =>
+        expect(educationTrigger()).toHaveAccessibleDescription("Confira este campo."),
+      );
+      expect(onClose).not.toHaveBeenCalled();
     });
 
     it("takes more than one accessibility need and sends them in the order of the contract", async () => {
@@ -231,6 +287,51 @@ describe("StudentFormDialog", () => {
       await waitFor(() => expect(onClose).toHaveBeenCalled());
       expect(onCall).toHaveBeenCalledWith({ id: STUDENT_ID, body: { email: null } });
       expect(await screen.findByText("Dados do aluno atualizados")).toBeInTheDocument();
+    });
+
+    it("keeps an education written before the select as one more option, and sends a level chosen instead", async () => {
+      const user = userEvent.setup();
+      const { onClose, onCall } = await renderEdit();
+
+      // The fixture has "Ensino médio completo", a text that is not one of the levels.
+      expect(educationTrigger()).toHaveTextContent("Ensino médio completo");
+      await user.click(educationTrigger());
+      expect((await screen.findAllByRole("option")).map((option) => option.textContent)).toEqual([
+        "Não informado",
+        "Ensino médio completo",
+        ...EDUCATION_LEVELS,
+      ]);
+      await user.click(screen.getByRole("option", { name: "Superior completo" }));
+      await user.click(screen.getByRole("button", { name: "Salvar alterações" }));
+
+      await waitFor(() => expect(onClose).toHaveBeenCalled());
+      expect(onCall).toHaveBeenCalledWith({
+        id: STUDENT_ID,
+        body: { education: "Superior completo" },
+      });
+    });
+
+    it("says on Escolaridade that an education written before is too long, and sends nothing", async () => {
+      const user = userEvent.setup();
+      const onCall = vi.fn();
+      const tooLong = "Ensino médio completo, ".repeat(5);
+      server.use(
+        getStudentHandler({ student: buildStudentDetail({ education: tooLong }) }),
+        updateStudentHandler({ onCall }),
+      );
+      const onClose = vi.fn();
+      await renderWithProviders(
+        <StudentFormDialog mode="edit" studentId={STUDENT_ID} onClose={onClose} />,
+      );
+      await waitFor(() => expect(educationTrigger()).toHaveTextContent(tooLong.trim()));
+
+      await user.click(screen.getByRole("button", { name: "Salvar alterações" }));
+
+      await waitFor(() =>
+        expect(educationTrigger()).toHaveAccessibleDescription("Use no máximo 100 caracteres."),
+      );
+      expect(onCall).not.toHaveBeenCalled();
+      expect(onClose).not.toHaveBeenCalled();
     });
 
     it("sends the whole list of accessibility needs when one is added, and [] when every one is taken out", async () => {
