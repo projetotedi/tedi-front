@@ -260,6 +260,7 @@
       "skipped_one": "{{names}} was already enrolled.",
       "skipped_other": "{{names}} were already enrolled.",
       "prerequisiteWarning": "{{name}} has not completed the prerequisite {{course}} yet.",
+      "scheduleConflict": "{{name}} already has a lesson at the same time in {{class}} ({{edition}}) from {{date}} on.",
       "closed": {
         "archived": "This class is archived and takes no enrollment.",
         "closed": "This class is closed and takes no enrollment."

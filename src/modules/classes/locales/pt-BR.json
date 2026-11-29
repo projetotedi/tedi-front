@@ -260,6 +260,7 @@
       "skipped_one": "{{names}} já estava matriculado.",
       "skipped_other": "{{names}} já estavam matriculados.",
       "prerequisiteWarning": "{{name}} ainda não concluiu o pré-requisito {{course}}.",
+      "scheduleConflict": "{{name}} já tem aula no mesmo horário em {{class}} ({{edition}}) a partir de {{date}}.",
       "closed": {
         "archived": "Esta turma está arquivada e não recebe matrículas.",
         "closed": "Esta turma está encerrada e não recebe matrículas."
