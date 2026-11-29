@@ -1,5 +1,5 @@
 import { keepPreviousData } from "@tanstack/react-query";
-import { useEffect, useRef, type ReactElement } from "react";
+import { useEffect, useRef, useState, type ReactElement } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
@@ -48,6 +48,11 @@ import {
  * so, with "Limpar filtros" when a filter is on; while there is nothing to show yet it loads, and if
  * the request fails with nothing to show it says so with "Tentar de novo".
  *
+ * Nothing above the grid changes its height as the period changes, loads or comes empty: the legend
+ * and the message of the empty period share a row that keeps its height with or without the
+ * message, and the message of an empty period stays while the next one comes, until its answer
+ * says otherwise.
+ *
  * Every lesson, in every view, is a link to its screen. The month sends the days with more events
  * than it fits (+N mais) to the week of that day.
  *
@@ -94,9 +99,28 @@ export function LessonsCalendarPage(): ReactElement {
   const isRetrying = query.isPending && query.isFetching && query.errorUpdateCount > 0;
   const isLoading = query.isPending && !isRetrying;
   const hasError = (query.isError && query.data === undefined) || isRetrying;
-  // The grid of the period before, kept while the next one comes, is not "empty": it only has
-  // the lessons the two periods share.
-  const isEmptyPeriod = query.isSuccess && !query.isPlaceholderData && shownLessons.length === 0;
+  // The period on the screen has its own answer: the grid of the period before, kept while the next
+  // one comes, only has the lessons the two periods share, so it is not "empty".
+  const isSettled = query.isSuccess && !query.isPlaceholderData;
+  const periodTitle = formatPeriodTitle(view, anchor, locale);
+  const settledEmptyPeriod = isSettled
+    ? shownLessons.length === 0
+      ? periodTitle
+      : null
+    : undefined;
+  // The last period that came empty, kept from the renders before: while the next one comes, its
+  // message stays, so the row does not blink between two empty periods.
+  const [lastEmptyPeriod, setLastEmptyPeriod] = useState<string | null>(null);
+  if (settledEmptyPeriod !== undefined && settledEmptyPeriod !== lastEmptyPeriod) {
+    setLastEmptyPeriod(settledEmptyPeriod);
+  }
+  const emptyPeriod =
+    settledEmptyPeriod !== undefined
+      ? settledEmptyPeriod
+      : query.isPlaceholderData && shownLessons.length === 0
+        ? lastEmptyPeriod
+        : null;
+  const isEmptyPeriod = emptyPeriod !== null;
 
   function goTo(nextView: CalendarView, nextAnchor: string) {
     setParams((current) => {
@@ -152,7 +176,7 @@ export function LessonsCalendarPage(): ReactElement {
 
   return (
     <Card title={<span id="lessons-calendar-title">{t("calendar.title")}</span>}>
-      <section aria-labelledby="lessons-calendar-title" className="flex flex-col gap-3">
+      <section aria-labelledby="lessons-calendar-title" className="@container flex flex-col gap-3">
         <div ref={filtersRef}>
           <LessonFilters
             fields={["classId", "courseId", "status", "lessonPlanId"]}
@@ -166,23 +190,38 @@ export function LessonsCalendarPage(): ReactElement {
         <hr className="border-tedi-divider" />
         <CalendarToolbar
           view={view}
-          title={formatPeriodTitle(view, anchor, locale)}
+          title={periodTitle}
           onViewChange={(nextView) => goTo(nextView, anchor)}
           onPrevious={() => goTo(view, shiftAnchor(view, anchor, -1))}
           onNext={() => goTo(view, shiftAnchor(view, anchor, 1))}
           onToday={() => goTo(view, today)}
         />
-        {/* The message of the empty period is a status region that is on the page before the message
-            comes (and out of the way while it is empty): a region that is born full is not announced. */}
-        <div className={isEmptyPeriod ? "flex flex-wrap items-center gap-3" : "contents"}>
-          <p role="status" className="text-base text-muted empty:sr-only">
-            {isEmptyPeriod ? t("calendar.emptyPeriod") : null}
-          </p>
-          {isEmptyPeriod && hasActiveFilters ? (
-            <Button variant="secondary" onPress={clearFilters}>
-              {t("list.clearFilters")}
-            </Button>
-          ) : null}
+        {/* The legend (the events are not marked yet: the API only says it for lessons that have an
+            allocation, GUS-158) and the status of the period share a row of a fixed height (48px:
+            Limpar filtros, or two lines of the message on a phone), full or empty, so nothing that
+            comes or goes there moves the grid. One row from 576px, two below it. */}
+        <div className="flex flex-col gap-2 @xl:flex-row @xl:items-center @xl:justify-between @xl:gap-4">
+          <p className="text-sm text-muted">{t("calendar.legend.belowExpectedMonitors")}</p>
+          <div className="flex min-h-12 items-center gap-3">
+            {/* A status region that is on the page before the message comes: a region that is born
+                full is not announced. The text on the screen stays the same from one empty period to
+                the next; what is read names the period, so each new empty period is announced. */}
+            <p role="status" className="min-w-0 text-base text-muted">
+              {isEmptyPeriod ? (
+                <>
+                  <span aria-hidden="true">{t("calendar.emptyPeriod")}</span>
+                  <span className="sr-only">
+                    {t("calendar.emptyPeriodAnnouncement", { period: emptyPeriod })}
+                  </span>
+                </>
+              ) : null}
+            </p>
+            {isEmptyPeriod && hasActiveFilters ? (
+              <Button variant="secondary" onPress={clearFilters}>
+                {t("list.clearFilters")}
+              </Button>
+            ) : null}
+          </div>
         </div>
         {renderBody()}
       </section>

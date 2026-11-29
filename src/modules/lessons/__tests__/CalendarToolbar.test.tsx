@@ -80,10 +80,10 @@ describe("CalendarToolbar", () => {
     expect(title).toHaveAttribute("aria-live", "polite");
   });
 
-  it("shows the legend Monitores abaixo do esperado as text", async () => {
+  it("leaves the legend to the page, in the row of the status of the period", async () => {
     await renderToolbar();
 
-    expect(screen.getByText("Monitores abaixo do esperado")).toBeInTheDocument();
+    expect(screen.queryByText("Monitores abaixo do esperado")).not.toBeInTheDocument();
   });
 
   it("has icon buttons 44px wide and high", async () => {

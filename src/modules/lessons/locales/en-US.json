@@ -316,6 +316,7 @@
     "moreLabel_one": "+{{count}} more: see the lesson of {{date}} in the week",
     "moreLabel_other": "+{{count}} more: see the lessons of {{date}} in the week",
     "emptyPeriod": "No lessons in this period",
+    "emptyPeriodAnnouncement": "No lessons in {{period}}",
     "loading": "Loading the calendar…",
     "error": "The calendar could not be loaded",
     "errorDescription": "Try again. If the problem continues, contact support."

@@ -316,6 +316,7 @@
     "moreLabel_one": "+{{count}} mais: ver a aula de {{date}} na semana",
     "moreLabel_other": "+{{count}} mais: ver as aulas de {{date}} na semana",
     "emptyPeriod": "Nenhuma aula neste período",
+    "emptyPeriodAnnouncement": "Nenhuma aula em {{period}}",
     "loading": "Carregando o calendário…",
     "error": "Não foi possível carregar o calendário",
     "errorDescription": "Tente novamente. Se o problema continuar, procure o suporte."
