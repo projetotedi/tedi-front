@@ -407,7 +407,7 @@ export const UpdateClassBody = zod
       .date()
       .optional()
       .describe(
-        "Omit to keep. Never null. Last day of the class, YYYY-MM-DD. The period that results, with the dates sent and the ones kept, must end on or after it starts (RN-21), else 400 INVALID_PERIOD.",
+        "Omit to keep. Never null. Last day of the class, YYYY-MM-DD. The period that results, with the dates sent and the ones kept, must end on or after it starts (RN-21), else 400 INVALID_PERIOD. Shortening it (a later start or an earlier end) while lessons that are not cancelled fall outside the new period answers 409 CLASS_HAS_LESSONS_OUTSIDE_PERIOD, with the count in details (lessonsOutsidePeriod).",
       ),
     location: zod
       .string()

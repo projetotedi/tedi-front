@@ -105,7 +105,13 @@ export function buildSigned(
 }
 
 export function buildMembers(): MemberAttendanceResponseDto[] {
-  const pending = { status: null, confirmedBy: null, confirmedAt: null, hourEntryId: null };
+  const pending = {
+    status: null,
+    confirmedBy: null,
+    confirmedAt: null,
+    hourEntryId: null,
+    corrections: [],
+  };
   return [
     {
       assignmentId: "assignment-0",
@@ -208,6 +214,7 @@ export function buildMemberAttendanceHistory(
       },
       status,
       confirmedAt: `${date}T14:00:00.000Z`,
+      corrections: [],
     })),
     ...overrides,
   };
