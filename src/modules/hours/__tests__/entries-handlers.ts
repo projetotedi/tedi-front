@@ -551,15 +551,21 @@ export function myHoursSummaryHandler({
 }
 
 /** The page asked for, as it went in the URL (`null` when it was not sent). */
-export interface ListCall {
+export interface PageCall {
   page: string | null;
   limit: string | null;
 }
 
+/** A read of the statement: the page and the filters, as they went in the URL (`null` when not sent). */
+export type ListCall = PageCall & {
+  status: string | null;
+  category: string | null;
+};
+
 /** A page of `entries`, as the API pages them (20 by default). */
 export function pageOf(
   entries: readonly HourEntryResponseDto[],
-  call: ListCall,
+  call: PageCall,
 ): ListMyHourEntries200 {
   const page = call.page === null ? 1 : Number(call.page);
   const limit = call.limit === null ? 20 : Number(call.limit);
@@ -571,15 +577,30 @@ export function pageOf(
   };
 }
 
+/** A page of the `entries` that have the status and the category asked for, as the API filters them. */
+export function filteredPageOf(
+  entries: readonly HourEntryResponseDto[],
+  call: ListCall,
+): ListMyHourEntries200 {
+  return pageOf(
+    entries.filter(
+      (entry) =>
+        (call.status === null || entry.status === call.status) &&
+        (call.category === null || entry.category === call.category),
+    ),
+    call,
+  );
+}
+
 /**
  * The answer of the Figma: the card of the profile (`limit=5`) shows e1, e2, e3, e4 and e6, out of 8;
- * the statement pages the 8 of `STATEMENT`.
+ * the statement pages the 8 of `STATEMENT` that have the status and the category asked for.
  */
 export function figmaEntriesPage(call: ListCall): ListMyHourEntries200 {
   if (call.limit === "5" && call.page === null) {
     return { data: RECENT_ENTRIES, page: 1, limit: 5, total: STATEMENT.length };
   }
-  return pageOf(STATEMENT, call);
+  return filteredPageOf(STATEMENT, call);
 }
 
 interface EntriesHandlerOptions extends HandlerOptions<ListCall> {
@@ -597,7 +618,12 @@ export function myHourEntriesHandler({
 }: EntriesHandlerOptions = {}) {
   return http.get("*/me/hour-entries", async ({ request }) => {
     const params = new URL(request.url).searchParams;
-    const call = { page: params.get("page"), limit: params.get("limit") };
+    const call: ListCall = {
+      page: params.get("page"),
+      limit: params.get("limit"),
+      status: params.get("status"),
+      category: params.get("category"),
+    };
     onCall?.(call);
     if (delay) await delay;
 

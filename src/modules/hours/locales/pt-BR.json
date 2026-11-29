@@ -132,6 +132,21 @@
   },
   "myEntries": {
     "title": "Meus lançamentos",
+    "filters": {
+      "label": "Filtros do extrato",
+      "status": {
+        "label": "Status",
+        "all": "Todos",
+        "allValue": "Status: todos",
+        "value": "Status: {{value}}"
+      },
+      "category": {
+        "label": "Categoria",
+        "all": "Todas",
+        "allValue": "Categoria: todas",
+        "value": "Categoria: {{value}}"
+      }
+    },
     "columns": {
       "actions": "Ações"
     },
@@ -144,6 +159,9 @@
     "loading": "Carregando os seus lançamentos…",
     "emptyTitle": "Nenhum lançamento ainda",
     "emptyDescription": "Use + Lançar horas no seu perfil para registrar horas de planejamento, eventos e gestão.",
+    "noResultsTitle": "Nenhum lançamento com esses filtros",
+    "noResultsDescription": "Troque o status ou a categoria, ou limpe os filtros para ver o extrato inteiro.",
+    "clearFilters": "Limpar filtros",
     "errorTitle": "Não foi possível carregar os seus lançamentos",
     "errorDescription": "Verifique a conexão e tente de novo.",
     "pagination": {

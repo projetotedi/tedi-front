@@ -3,7 +3,11 @@ import { useEffect, useRef, useState, type ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useListMyHourEntries } from "@api/generated/hours/hours";
-import type { HourEntryResponseDto } from "@api/generated/model";
+import type {
+  HourEntryCategory,
+  HourEntryResponseDto,
+  HourEntryStatus,
+} from "@api/generated/model";
 import { useCan } from "@modules/auth";
 import { DataTable, type Column } from "@shared/components/DataTable";
 import { ListState } from "@shared/components/ListState";
@@ -16,6 +20,7 @@ import { formatDayMonth } from "../lib/entry-format";
 import { MY_STATEMENT_PAGE_SIZE } from "../lib/entry-queries";
 import { canRemoveEntry } from "../lib/entry-rules";
 import { entryColumns, type EntryColumnWidths } from "./entry-columns";
+import { MyEntriesFilters } from "./MyEntriesFilters";
 import { RemoveEntryDialog } from "./RemoveEntryDialog";
 
 /**
@@ -44,6 +49,11 @@ export interface MyEntriesDialogProps {
  * seven columns. The pages are below the table only past 20 entries, and the page on the screen stays
  * there, busy, while the next one loads.
  *
+ * Above the table, Status and Categoria filter the statement (`status` and `category` of the request,
+ * GUS-183). They live in the dialog, not in the URL, start at "todos" and "todas" every time it opens,
+ * and each change goes back to page 1. When nothing matches, "Limpar filtros" clears both and gives
+ * the focus to Status, since the button is gone with the list.
+ *
  * "Remover" is on the entries that can still be removed (pending, and not from the attendance), named
  * by the day and the activity; it opens `RemoveEntryDialog` over the statement, which cannot be closed
  * while that one is open. Once an entry is removed, or the API says it changed meanwhile and the
@@ -59,7 +69,10 @@ export function MyEntriesDialog({ onClose }: MyEntriesDialogProps): ReactElement
   const { t, i18n } = useTranslation("hours");
   const canManage = useCan("account.manageOwn");
   const contentRef = useRef<HTMLDivElement>(null);
+  const statusTriggerRef = useRef<HTMLButtonElement>(null);
   const [page, setPage] = useState(1);
+  const [status, setStatus] = useState<HourEntryStatus | null>(null);
+  const [category, setCategory] = useState<HourEntryCategory | null>(null);
   const [removing, setRemoving] = useState<HourEntryResponseDto | null>(null);
   // The entry being removed changed in the API meanwhile: its button will not come back.
   const entryChangedRef = useRef(false);
@@ -68,7 +81,12 @@ export function MyEntriesDialog({ onClose }: MyEntriesDialogProps): ReactElement
   const [listFocusRequests, setListFocusRequests] = useState(0);
 
   const query = useListMyHourEntries(
-    { page, limit: MY_STATEMENT_PAGE_SIZE },
+    {
+      page,
+      limit: MY_STATEMENT_PAGE_SIZE,
+      ...(status === null ? {} : { status }),
+      ...(category === null ? {} : { category }),
+    },
     { query: { placeholderData: keepPreviousData, gcTime: 0, refetchOnMount: "always" } },
   );
   const data = query.data;
@@ -85,7 +103,7 @@ export function MyEntriesDialog({ onClose }: MyEntriesDialogProps): ReactElement
     isPending: query.isPending || isEmptyPlaceholder,
     isError: query.isError,
     total: data?.total,
-    hasActiveFilters: false,
+    hasActiveFilters: status !== null || category !== null,
   });
 
   useEffect(() => {
@@ -97,6 +115,23 @@ export function MyEntriesDialog({ onClose }: MyEntriesDialogProps): ReactElement
   function focusListWhenRead() {
     listFocusPendingRef.current = true;
     setListFocusRequests((count) => count + 1);
+  }
+
+  function changeStatus(next: HourEntryStatus | null) {
+    setStatus(next);
+    setPage(1);
+  }
+
+  function changeCategory(next: HourEntryCategory | null) {
+    setCategory(next);
+    setPage(1);
+  }
+
+  function clearFilters() {
+    setStatus(null);
+    setCategory(null);
+    setPage(1);
+    statusTriggerRef.current?.focus();
   }
 
   function closeRemoving() {
@@ -133,15 +168,22 @@ export function MyEntriesDialog({ onClose }: MyEntriesDialogProps): ReactElement
     switch (variant) {
       case "loading":
         return <ListState variant="loading" title={t("myEntries.loading")} />;
-      // The statement has no filter, so "no results" is the empty statement.
       case "empty":
-      case "noResults":
         return (
           <ListState
             variant="empty"
             title={t("myEntries.emptyTitle")}
             description={t("myEntries.emptyDescription")}
             icon={clockIcon}
+          />
+        );
+      case "noResults":
+        return (
+          <ListState
+            variant="noResults"
+            title={t("myEntries.noResultsTitle")}
+            description={t("myEntries.noResultsDescription")}
+            action={{ label: t("myEntries.clearFilters"), onPress: clearFilters }}
           />
         );
       case "error":
@@ -183,6 +225,13 @@ export function MyEntriesDialog({ onClose }: MyEntriesDialogProps): ReactElement
     >
       {/* The body of the dialog is muted: the titles of the states take the color of the text, as on a page. */}
       <Card className="text-foreground">
+        <MyEntriesFilters
+          status={status}
+          category={category}
+          onStatusChange={changeStatus}
+          onCategoryChange={changeCategory}
+          statusTriggerRef={statusTriggerRef}
+        />
         <div
           ref={contentRef}
           role="region"

@@ -128,6 +128,21 @@
   },
   "myEntries": {
     "title": "My entries",
+    "filters": {
+      "label": "Statement filters",
+      "status": {
+        "label": "Status",
+        "all": "All",
+        "allValue": "Status: all",
+        "value": "Status: {{value}}"
+      },
+      "category": {
+        "label": "Category",
+        "all": "All",
+        "allValue": "Category: all",
+        "value": "Category: {{value}}"
+      }
+    },
     "columns": {
       "actions": "Actions"
     },
@@ -140,6 +155,9 @@
     "loading": "Loading your entries…",
     "emptyTitle": "No entries yet",
     "emptyDescription": "Use + Log hours in your profile to record planning, event and management hours.",
+    "noResultsTitle": "No entries with these filters",
+    "noResultsDescription": "Change the status or the category, or clear the filters to see the whole statement.",
+    "clearFilters": "Clear filters",
     "errorTitle": "We could not load your entries",
     "errorDescription": "Check your connection and try again.",
     "pagination": {

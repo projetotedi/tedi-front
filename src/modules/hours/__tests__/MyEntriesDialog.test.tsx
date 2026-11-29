@@ -1,5 +1,5 @@
 import { screen, waitFor, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import { MyEntriesDialog } from "../components/MyEntriesDialog";
@@ -8,6 +8,7 @@ import {
   buildEntry,
   createHoursStore,
   entryId,
+  filteredPageOf,
   myHourEntriesHandler,
   pageOf,
   removeMyHourEntryHandler,
@@ -29,6 +30,31 @@ const REMOVE_E4 = "Remover o lançamento de 08/03: Feira de tecnologia (evento e
 const statement = () => screen.getByRole("dialog", { name: "Meus lançamentos" });
 const table = () => within(statement()).getByRole("table", { name: "Meus lançamentos" });
 const list = () => within(statement()).getByRole("region", { name: "Meus lançamentos" });
+const filters = () => within(statement()).getByRole("group", { name: "Filtros do extrato" });
+const statusFilter = () => within(filters()).getByRole("button", { name: /Status/ });
+const categoryFilter = () => within(filters()).getByRole("button", { name: /Categoria/ });
+
+/** The day of each row of the statement, top to bottom. */
+function datesOfRows(): (string | null)[] {
+  return within(table())
+    .getAllByRole("row")
+    .slice(1)
+    .map((row) => within(row).getAllByRole("cell")[0].textContent);
+}
+
+async function choose(user: UserEvent, filter: HTMLElement, option: string) {
+  await user.click(filter);
+  await user.click(await screen.findByRole("option", { name: option }));
+}
+
+/** The options a filter offers, in its order; it closes the list on the option already chosen. */
+async function optionsOf(user: UserEvent, filter: HTMLElement): Promise<(string | null)[]> {
+  await user.click(filter);
+  const options = await screen.findAllByRole("option");
+  const labels = options.map((option) => option.textContent);
+  await user.click(options[0]);
+  return labels;
+}
 
 /** The cells of the row whose accessible name (the text of the row) matches `name`. */
 function cellsOfRow(name: RegExp): HTMLElement[] {
@@ -77,7 +103,12 @@ describe("MyEntriesDialog", () => {
     await renderStatement();
     await within(statement()).findByText("Reunião de coordenação");
 
-    expect(onCall).toHaveBeenCalledExactlyOnceWith({ page: "1", limit: "20" });
+    expect(onCall).toHaveBeenCalledExactlyOnceWith({
+      page: "1",
+      limit: "20",
+      status: null,
+      category: null,
+    });
     expect(
       within(table())
         .getAllByRole("columnheader")
@@ -90,6 +121,165 @@ describe("MyEntriesDialog", () => {
         .map((row) => within(row).getAllByRole("cell")[0].textContent),
     ).toEqual(["14/03", "12/03", "10/03", "08/03", "05/03", "28/02", "20/02", "15/02"]);
     expect(cellsOfRow(/Atendimento a membro novo/)[2]).toHaveTextContent(/^Atendimento$/);
+  });
+
+  it("shows Status: todos and Categoria: todas above the table and asks the statement with no status nor category", async () => {
+    const onCall = vi.fn<(call: ListCall) => void>();
+    server.use(myHourEntriesHandler({ onCall }));
+    await renderStatement();
+    await within(statement()).findByText("Reunião de coordenação");
+
+    expect(statusFilter()).toHaveTextContent("Status: todos");
+    expect(categoryFilter()).toHaveTextContent("Categoria: todas");
+    expect(
+      filters().compareDocumentPosition(table()) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    // The region of the list keeps only the list: the filters stay when it is read again.
+    expect(list()).not.toContainElement(filters());
+    expect(onCall).toHaveBeenCalledExactlyOnceWith({
+      page: "1",
+      limit: "20",
+      status: null,
+      category: null,
+    });
+  });
+
+  it("asks status=adjusted from page 1 and lists only the adjusted entries when Status is Ajustado", async () => {
+    const onCall = vi.fn<(call: ListCall) => void>();
+    server.use(myHourEntriesHandler({ onCall }));
+    const user = userEvent.setup();
+    const { router } = await renderStatement();
+    await within(statement()).findByText("Reunião de coordenação");
+
+    await choose(user, statusFilter(), "Ajustado");
+
+    await waitFor(() => expect(datesOfRows()).toEqual(["12/03"]));
+    expect(list()).not.toHaveAttribute("aria-busy");
+    expect(statusFilter()).toHaveTextContent("Status: Ajustado");
+    expect(onCall).toHaveBeenLastCalledWith({
+      page: "1",
+      limit: "20",
+      status: "adjusted",
+      category: null,
+    });
+    // The filters live in the dialog: the URL of the profile does not change.
+    expect(router.state.location.search).toBe("");
+  });
+
+  it("combines Categoria with Status: asks both and lists the entries that match both", async () => {
+    const onCall = vi.fn<(call: ListCall) => void>();
+    server.use(myHourEntriesHandler({ onCall }));
+    const user = userEvent.setup();
+    await renderStatement();
+    await within(statement()).findByText("Reunião de coordenação");
+
+    await choose(user, categoryFilter(), "Planejamento");
+
+    await waitFor(() => expect(datesOfRows()).toEqual(["12/03", "20/02"]));
+    expect(categoryFilter()).toHaveTextContent("Categoria: Planejamento");
+    expect(onCall).toHaveBeenLastCalledWith({
+      page: "1",
+      limit: "20",
+      status: null,
+      category: "planning",
+    });
+
+    await choose(user, statusFilter(), "Aprovado");
+
+    await waitFor(() => expect(datesOfRows()).toEqual(["20/02"]));
+    expect(onCall).toHaveBeenLastCalledWith({
+      page: "1",
+      limit: "20",
+      status: "approved",
+      category: "planning",
+    });
+  });
+
+  it("goes back to page 1 when a filter changes", async () => {
+    const onCall = vi.fn<(call: ListCall) => void>();
+    const entries = manyEntries(21);
+    server.use(myHourEntriesHandler({ onCall, response: (call) => filteredPageOf(entries, call) }));
+    const user = userEvent.setup();
+    await renderStatement();
+    await within(statement()).findByText("Lançamento 1");
+    await user.click(within(statement()).getByRole("button", { name: "Página 2" }));
+    await within(statement()).findByText("Lançamento 21");
+
+    await choose(user, statusFilter(), "Pendente");
+
+    expect(await within(statement()).findByText("Lançamento 1")).toBeInTheDocument();
+    expect(onCall).toHaveBeenLastCalledWith({
+      page: "1",
+      limit: "20",
+      status: "pending",
+      category: null,
+    });
+    expect(within(statement()).queryByText("Lançamento 21")).not.toBeInTheDocument();
+  });
+
+  it("offers every status and every category of the contract, Aula included, in the order of the contract", async () => {
+    server.use(myHourEntriesHandler());
+    const user = userEvent.setup();
+    await renderStatement();
+    await within(statement()).findByText("Reunião de coordenação");
+
+    expect(await optionsOf(user, statusFilter())).toEqual([
+      "Todos",
+      "Pendente",
+      "Aprovado",
+      "Ajustado",
+      "Rejeitado",
+    ]);
+    expect(await optionsOf(user, categoryFilter())).toEqual([
+      "Todas",
+      "Aula",
+      "Planejamento",
+      "Evento",
+      "Gestão",
+      "Reunião",
+      "Atendimento",
+      "Outros",
+    ]);
+  });
+
+  it("says Nenhum lançamento com esses filtros, and Limpar filtros clears both and gives the focus to Status", async () => {
+    const onCall = vi.fn<(call: ListCall) => void>();
+    server.use(myHourEntriesHandler({ onCall }));
+    const user = userEvent.setup();
+    await renderStatement();
+    await within(statement()).findByText("Reunião de coordenação");
+    await choose(user, statusFilter(), "Aprovado");
+    await waitFor(() => expect(datesOfRows()).toEqual(["14/03", "10/03", "05/03", "20/02"]));
+
+    await choose(user, categoryFilter(), "Reunião");
+
+    expect(
+      await within(statement()).findByRole("heading", {
+        name: "Nenhum lançamento com esses filtros",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      within(statement()).getByText(
+        "Troque o status ou a categoria, ou limpe os filtros para ver o extrato inteiro.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(statement()).queryByRole("heading", { name: "Nenhum lançamento ainda" }),
+    ).not.toBeInTheDocument();
+    expect(within(table()).getAllByRole("columnheader")).toHaveLength(7);
+
+    await user.click(within(statement()).getByRole("button", { name: "Limpar filtros" }));
+
+    await waitFor(() => expect(datesOfRows()).toHaveLength(8));
+    expect(statusFilter()).toHaveFocus();
+    expect(statusFilter()).toHaveTextContent("Status: todos");
+    expect(categoryFilter()).toHaveTextContent("Categoria: todas");
+    expect(onCall).toHaveBeenLastCalledWith({
+      page: "1",
+      limit: "20",
+      status: null,
+      category: null,
+    });
   });
 
   it("shows the review note under the activity of an adjusted and a rejected entry, in quotes", async () => {
@@ -196,7 +386,12 @@ describe("MyEntriesDialog", () => {
 
     expect(await within(statement()).findByText("Lançamento 21")).toBeInTheDocument();
     expect(within(statement()).queryByText("Lançamento 1")).not.toBeInTheDocument();
-    expect(onCall).toHaveBeenLastCalledWith({ page: "2", limit: "20" });
+    expect(onCall).toHaveBeenLastCalledWith({
+      page: "2",
+      limit: "20",
+      status: null,
+      category: null,
+    });
   });
 
   it("has no pagination with 20 entries or fewer", async () => {
@@ -363,7 +558,12 @@ describe("MyEntriesDialog", () => {
 
     expect(await within(statement()).findByText("Lançamento 1")).toBeInTheDocument();
     expect(within(statement()).queryByText("Lançamento 21")).not.toBeInTheDocument();
-    expect(onCall).toHaveBeenLastCalledWith({ page: "1", limit: "20" });
+    expect(onCall).toHaveBeenLastCalledWith({
+      page: "1",
+      limit: "20",
+      status: null,
+      category: null,
+    });
     expect(within(statement()).queryByRole("navigation")).not.toBeInTheDocument();
   });
 
