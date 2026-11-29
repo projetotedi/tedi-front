@@ -37,6 +37,8 @@ import {
   listMemberAssignmentsHandler,
   MEMBER_ID,
   OTHER_ASSIGNMENT_ID,
+  OTHER_CLASS_ID,
+  OTHER_CLASS_NAME,
   OTHER_LESSON_ID,
   SERVER_ERROR,
   THIRD_LESSON_ID,
@@ -56,21 +58,30 @@ const TITLE = "Alocações em aulas";
 const THIRD_ASSIGNMENT_ID = "01952ef7-0000-7000-8000-0000000000a3";
 const CANCEL_SENHAS = "Cancelar a alocação em Senhas e privacidade de 24/03";
 
-const lessonRef = (id: string, title: string, date: string) => ({
+const lessonRef = (
+  id: string,
+  title: string,
+  date: string,
+  lessonClass = buildMemberAssignment().lesson.class,
+) => ({
   id,
   title,
   date,
   startTime: "09:00",
   endTime: "11:00",
   status: LessonStatus.planned,
-  class: buildMemberAssignment().lesson.class,
+  class: lessonClass,
 });
 
 // The member of the Figma: the three assignments of her sheet, the latest lesson first as the API
 // gives them. The last one came from an application that waits for an answer: "Inscrita".
 const SENHAS = buildMemberAssignment({
   id: ASSIGNMENT_ID,
-  lesson: lessonRef(LESSON_ID, "Senhas e privacidade", "2026-03-24"),
+  lesson: lessonRef(LESSON_ID, "Senhas e privacidade", "2026-03-24", {
+    id: OTHER_CLASS_ID,
+    code: "REDES-C",
+    name: OTHER_CLASS_NAME,
+  }),
   role: AssignmentRole.monitor,
   status: AssignmentStatus.pending,
   source: AssignmentSource.application,
@@ -116,7 +127,7 @@ async function renderCard(user = buildMeUser(Role.coordinator)) {
 
 describe("MemberAssignmentsCard", () => {
   describe("the list", () => {
-    it("lists lesson, date, role and status of each assignment, with the actions for who can assign", async () => {
+    it("lists class, lesson, date, role and status of each assignment, with the actions for who can assign", async () => {
       server.use(listMemberAssignmentsHandler({ response: FIGMA_ROWS }));
       await renderCard();
 
@@ -126,12 +137,47 @@ describe("MemberAssignmentsCard", () => {
         within(table)
           .getAllByRole("columnheader")
           .map((header) => header.textContent),
-      ).toEqual(["Aula", "Data", "Papel", "Status", "Ações"]);
+      ).toEqual(["Turma", "Aula", "Data", "Papel", "Status", "Ações"]);
       expect(cellsOf(table)).toEqual([
-        ["Senhas e privacidade", "24/03", "Monitor(a)", "Inscrita", ""],
-        ["Teclado, mouse e janelas", "10/03", "Professor(a)", "Confirmada", ""],
-        ["Conhecendo o computador", "03/03", "Professor(a)", "Confirmada", ""],
+        ["Redes Sociais — C", "Senhas e privacidade", "24/03", "Monitor(a)", "Inscrita", ""],
+        [
+          "Informática Básica — A",
+          "Teclado, mouse e janelas",
+          "10/03",
+          "Professor(a)",
+          "Confirmada",
+          "",
+        ],
+        [
+          "Informática Básica — A",
+          "Conhecendo o computador",
+          "03/03",
+          "Professor(a)",
+          "Confirmada",
+          "",
+        ],
       ]);
+    });
+
+    it("shows the code of a class with no name, as the API answers it in name", async () => {
+      server.use(
+        listMemberAssignmentsHandler({
+          response: [
+            buildMemberAssignment({
+              lesson: lessonRef(LESSON_ID, "Senhas e privacidade", "2026-03-24", {
+                id: "01952ef7-0000-7000-8000-0000000000d3",
+                code: "SMART-B",
+                name: "SMART-B",
+              }),
+            }),
+          ],
+        }),
+      );
+      await renderCard();
+
+      const table = await findTable();
+
+      expect(cellsOf(table)[0]?.[0]).toBe("SMART-B");
     });
 
     it("shows a status tag with text for an assignment the front contract does not know", async () => {
@@ -147,20 +193,27 @@ describe("MemberAssignmentsCard", () => {
       const table = await findTable();
 
       expect(cellsOf(table)).toEqual([
-        ["Senhas e privacidade", "24/03", "Monitor(a)", "Outro status", ""],
-        ["Teclado, mouse e janelas", "10/03", "Professor(a)", "Confirmada", ""],
+        ["Redes Sociais — C", "Senhas e privacidade", "24/03", "Monitor(a)", "Outro status", ""],
+        [
+          "Informática Básica — A",
+          "Teclado, mouse e janelas",
+          "10/03",
+          "Professor(a)",
+          "Confirmada",
+          "",
+        ],
       ]);
       // Not active: no button to cancel it.
       expect(screen.queryByRole("button", { name: CANCEL_SENHAS })).not.toBeInTheDocument();
     });
 
-    it("is a card with its title as a heading of level 2, and has no column of the class (F7)", async () => {
+    it("is a card with its title as a heading of level 2, and the class is its first column, as in the Figma", async () => {
       server.use(listMemberAssignmentsHandler({ response: FIGMA_ROWS }));
       await renderCard();
-      await findTable();
+      const table = await findTable();
 
       expect(screen.getByRole("heading", { level: 2, name: TITLE })).toBeInTheDocument();
-      expect(screen.queryByRole("columnheader", { name: "Turma" })).not.toBeInTheDocument();
+      expect(within(table).getAllByRole("columnheader")[0]).toHaveTextContent(/^Turma$/);
     });
 
     it("names the region of the table by the title of the card, and not by a copy of its text", async () => {
@@ -238,7 +291,7 @@ describe("MemberAssignmentsCard", () => {
       const CANCELLED_ID = "01952ef7-0000-7000-8000-0000000000a6";
       const EXPIRED_ID = "01952ef7-0000-7000-8000-0000000000a7";
       const statusCell = (table: HTMLElement, title: string) =>
-        within(rowOf(table, title)).getAllByRole("cell")[3];
+        within(rowOf(table, title)).getAllByRole("cell")[4];
 
       it("shows Cancelada with the reason aula cancelada, in the same cell as the tag", async () => {
         server.use(
@@ -486,7 +539,7 @@ describe("MemberAssignmentsCard", () => {
       const table = await findTable();
 
       expect(MEMBER_ASSIGNMENTS_PREVIEW_LIMIT).toBe(5);
-      expect(cellsOf(table).map((cells) => cells[0])).toEqual([
+      expect(cellsOf(table).map((cells) => cells[1])).toEqual([
         "Aula 1",
         "Aula 2",
         "Aula 3",
@@ -592,7 +645,7 @@ describe("MemberAssignmentsCard", () => {
         within(table)
           .getAllByRole("columnheader")
           .map((header) => header.textContent),
-      ).toEqual(["Aula", "Data", "Papel", "Status"]);
+      ).toEqual(["Turma", "Aula", "Data", "Papel", "Status"]);
       expect(within(card()).queryByRole("button")).not.toBeInTheDocument();
     });
 
@@ -691,6 +744,7 @@ describe("MemberAssignmentsCard", () => {
       const { router } = await renderCard();
       const table = await findTable();
       expect(cellsOf(table)[0]).toEqual([
+        "Redes Sociais — C",
         "Senhas e privacidade",
         "24/03",
         "Monitor(a)",
@@ -708,6 +762,7 @@ describe("MemberAssignmentsCard", () => {
       // The same table, with the row now cancelled and with no button: nothing was mounted again.
       await waitFor(() =>
         expect(cellsOf(table)[0]).toEqual([
+          "Redes Sociais — C",
           "Senhas e privacidade",
           "24/03",
           "Monitor(a)",
@@ -819,7 +874,7 @@ describe("MemberAssignmentsCard", () => {
       // Voltar is still there: the dialog is closed by the person, who has read what happened.
       await user.click(backButton());
       await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-      await waitFor(() => expect(cellsOf(table)[0]?.[3]).toBe("Recusada"));
+      await waitFor(() => expect(cellsOf(table)[0]?.[4]).toBe("Recusada"));
       expect(screen.queryByRole("button", { name: CANCEL_SENHAS })).not.toBeInTheDocument();
       expect(screen.queryByText("Alocação cancelada")).not.toBeInTheDocument();
     });

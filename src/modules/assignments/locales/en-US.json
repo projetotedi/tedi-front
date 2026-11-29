@@ -85,6 +85,7 @@
     "title": "Lesson assignments",
     "caption": "Lesson assignments of the member",
     "columns": {
+      "class": "Class",
       "lesson": "Lesson",
       "date": "Date",
       "role": "Role",

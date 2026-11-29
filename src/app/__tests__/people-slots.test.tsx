@@ -12,9 +12,13 @@ import {
 } from "@api/generated/model";
 import {
   buildMemberAssignment,
+  CLASS_ID,
+  CLASS_NAME,
   listLessonsHandler,
   listMemberAssignmentsHandler,
   listMembersHandler,
+  OTHER_CLASS_ID,
+  OTHER_CLASS_NAME,
 } from "@modules/assignments/__tests__/handlers";
 import { memberAttendanceHistoryHandler } from "@modules/attendance/__tests__/handlers";
 import { buildMeUser, meHandler } from "@modules/auth/__tests__/handlers";
@@ -113,7 +117,7 @@ const FIGMA_ASSIGNMENTS = [
       startTime: "14:00",
       endTime: "15:30",
       status: LessonStatus.done,
-      class: buildMemberAssignment().lesson.class,
+      class: { id: CLASS_ID, code: "INFO-A", name: CLASS_NAME },
     },
   }),
   buildMemberAssignment({
@@ -125,7 +129,7 @@ const FIGMA_ASSIGNMENTS = [
       startTime: "14:00",
       endTime: "15:30",
       status: LessonStatus.done,
-      class: buildMemberAssignment().lesson.class,
+      class: { id: CLASS_ID, code: "INFO-A", name: CLASS_NAME },
     },
   }),
   buildMemberAssignment({
@@ -137,7 +141,7 @@ const FIGMA_ASSIGNMENTS = [
       startTime: "09:00",
       endTime: "10:30",
       status: LessonStatus.planned,
-      class: buildMemberAssignment().lesson.class,
+      class: { id: OTHER_CLASS_ID, code: "REDES-C", name: OTHER_CLASS_NAME },
     },
     role: AssignmentRole.monitor,
     status: AssignmentStatus.pending,
@@ -255,6 +259,11 @@ describe("the slots of the sheet of a member, filled by the app", () => {
       const assignments = screen.getByRole("table", { name: "Alocações do membro em aulas" });
       expect(within(assignments).getByText("Senhas e privacidade")).toBeInTheDocument();
       expect(within(assignments).getByText("Inscrita")).toBeInTheDocument();
+      expect(rowsOf("Alocações do membro em aulas").map((row) => [row.Turma, row.Aula])).toEqual([
+        ["Informática Básica — A", "Conhecendo o computador"],
+        ["Informática Básica — A", "Teclado, mouse e janelas"],
+        ["Redes Sociais — C", "Senhas e privacidade"],
+      ]);
 
       expect(rowsOf("Lançamentos de horas").map((row) => [row.Data, row.Origem])).toEqual([
         ["10/03", "Automático"],
