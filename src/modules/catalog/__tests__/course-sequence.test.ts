@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   availableLessonPlans,
+  pickerEmptyReason,
   sequenceWorkloadMinutes,
   toLessonPlanIds,
   toSequenceItems,
@@ -189,5 +190,39 @@ describe("availableLessonPlans", () => {
     ];
 
     expect(ids(availableLessonPlans(mock, sequence, sequence))).toEqual(["lesson-plan-07"]);
+  });
+});
+
+describe("pickerEmptyReason", () => {
+  const archived = "2026-10-10T13:00:00.000Z";
+  const catalog = [item("a", { title: "Alfa" }), item("b", { title: "Beta" })];
+
+  it("is null while there is a plan to offer", () => {
+    expect(pickerEmptyReason(catalog, [], [])).toBeNull();
+    expect(pickerEmptyReason(catalog, [], [catalog[0]])).toBeNull();
+  });
+
+  it("is noActivePlans when the catalog and the saved sequence have no plan", () => {
+    expect(pickerEmptyReason([], [], [])).toBe("noActivePlans");
+  });
+
+  it("is noActivePlans when every plan there is is archived, even with them in the draft", () => {
+    const archivedInCatalog = item("old", { archivedAt: archived });
+    const archivedInSaved = item("gone", { archivedAt: archived });
+
+    expect(pickerEmptyReason([archivedInCatalog], [archivedInSaved], [archivedInSaved])).toBe(
+      "noActivePlans",
+    );
+  });
+
+  it("is allAdded when every active plan of the catalog is in the draft", () => {
+    expect(pickerEmptyReason(catalog, [], catalog)).toBe("allAdded");
+  });
+
+  it("is allAdded when the catalog left out the saved sequence and it is all in the draft", () => {
+    // The API leaves out of the catalog the plans already in the saved sequence of the course.
+    const saved = [item("s", { title: "Salvo" })];
+
+    expect(pickerEmptyReason([], saved, saved)).toBe("allAdded");
   });
 });
