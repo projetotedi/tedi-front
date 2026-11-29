@@ -1,8 +1,10 @@
 import {
   MemberRegistrationStatus,
   MemberStatus,
+  type DepartmentResponseDto,
   type ListMembersParams,
 } from "@api/generated/model";
+import { ListMembersQueryParams } from "@api/generated/zod/people/people";
 
 import { INVITABLE_ROLES } from "./role-label";
 
@@ -15,8 +17,8 @@ export const MEMBER_SEARCH_DEBOUNCE_MS = 400;
 /** The contract limits `search` to 100 characters (`ListMembersParams`); a longer text answers 400. */
 export const MEMBER_SEARCH_MAX_LENGTH = 100;
 
-/** The keys of the URL that the list of members reads (GUS-150). */
-export const MEMBER_FILTER_KEYS = ["search", "role", "status", "page"] as const;
+/** The keys of the URL that the list of members reads (GUS-150; departmentId, GUS-193). */
+export const MEMBER_FILTER_KEYS = ["search", "role", "departmentId", "status", "page"] as const;
 
 export type MemberFilterKey = (typeof MEMBER_FILTER_KEYS)[number];
 
@@ -35,6 +37,8 @@ const MEMBER_STATUS_FILTERS = ["active", "inactive", "pending"] as const;
 export interface MemberFilterValues {
   search: string;
   role: MemberRoleFilter;
+  /** The id of a department, in lower case; the empty string is "Todos". */
+  departmentId: string;
   status: MemberStatusFilter;
   page: number;
 }
@@ -60,8 +64,19 @@ function oneOf<T extends string>(value: string | null, allowed: readonly T[]): T
 }
 
 /**
+ * A department that is not a UUID is no filter: the contract says it is one
+ * (`ListMembersQueryParams`, generated), so it matches nothing, and sending it would only get a 400.
+ * The id goes in lower case, as `GET /departments` gives it.
+ */
+function readDepartmentId(value: string | null): string {
+  return value !== null && ListMembersQueryParams.shape.departmentId.safeParse(value).success
+    ? value.toLowerCase()
+    : "";
+}
+
+/**
  * The filters of the URL, with anything unknown read as "no filter" (a hand-typed or old link must
- * not break the screen) and the page from 1.
+ * not break the screen), a department that is not a UUID included, and the page from 1.
  */
 export function readMemberFilters(params: URLSearchParams): MemberFilterValues {
   const page = Number(params.get("page"));
@@ -69,6 +84,7 @@ export function readMemberFilters(params: URLSearchParams): MemberFilterValues {
   return {
     search: params.get("search") ?? "",
     role: oneOf(params.get("role"), INVITABLE_ROLES),
+    departmentId: readDepartmentId(params.get("departmentId")),
     status: oneOf(params.get("status"), MEMBER_STATUS_FILTERS),
     page: Number.isInteger(page) && page > 0 ? page : 1,
   };
@@ -79,7 +95,12 @@ export function readMemberFilters(params: URLSearchParams): MemberFilterValues {
  * The page is not a filter, and a search made only of spaces is not one either.
  */
 export function hasActiveMemberFilters(filters: MemberFilterValues): boolean {
-  return filters.search.trim() !== "" || filters.role !== "" || filters.status !== "";
+  return (
+    filters.search.trim() !== "" ||
+    filters.role !== "" ||
+    filters.departmentId !== "" ||
+    filters.status !== ""
+  );
 }
 
 /**
@@ -95,8 +116,24 @@ export function toListMembersParams(filters: MemberFilterValues, limit: number):
     limit,
     ...(search ? { search } : {}),
     ...(filters.role ? { role: filters.role } : {}),
+    ...(filters.departmentId ? { departmentId: filters.departmentId } : {}),
     ...STATUS_PARAMS[filters.status],
   };
+}
+
+/**
+ * The filters with the department only while it is one of `departments` (`GET /departments`):
+ * an id that is not there, or any id with no list (it failed, or the person does not filter by
+ * department), reads as "Todos", like any unknown value of the URL.
+ */
+export function withKnownDepartment(
+  filters: MemberFilterValues,
+  departments: readonly DepartmentResponseDto[],
+): MemberFilterValues {
+  if (filters.departmentId === "" || departments.some(({ id }) => id === filters.departmentId)) {
+    return filters;
+  }
+  return { ...filters, departmentId: "" };
 }
 
 /**

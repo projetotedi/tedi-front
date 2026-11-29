@@ -8,30 +8,49 @@ import {
   MEMBERS_PAGE_SIZE,
   readMemberFilters,
   toListMembersParams,
+  withKnownDepartment,
   withMemberFilter,
   withoutMemberFilters,
   type MemberFilterValues,
 } from "../lib/member-filters";
+import { REVIEW_DEPARTMENTS } from "./member-registration-handlers";
+
+const [PEDAGOGY, TECHNOLOGY] = REVIEW_DEPARTMENTS;
 
 const read = (query: string) => readMemberFilters(new URLSearchParams(query));
 
 function filters(overrides: Partial<MemberFilterValues> = {}): MemberFilterValues {
-  return { search: "", role: "", status: "", page: 1, ...overrides };
+  return { search: "", role: "", departmentId: "", status: "", page: 1, ...overrides };
 }
 
 describe("readMemberFilters", () => {
   it("reads every filter of the URL", () => {
-    expect(read("search=Ana&role=director&status=pending&page=3")).toEqual({
+    expect(
+      read(`search=Ana&role=director&departmentId=${PEDAGOGY.id}&status=pending&page=3`),
+    ).toEqual({
       search: "Ana",
       role: "director",
+      departmentId: PEDAGOGY.id,
       status: "pending",
       page: 3,
     });
   });
 
   it("reads an empty URL as no filter, on page 1", () => {
-    expect(read("")).toEqual({ search: "", role: "", status: "", page: 1 });
+    expect(read("")).toEqual({ search: "", role: "", departmentId: "", status: "", page: 1 });
   });
+
+  it("reads the department as a UUID in lower case, as GET /departments gives it", () => {
+    expect(read(`departmentId=${TECHNOLOGY.id}`).departmentId).toBe(TECHNOLOGY.id);
+    expect(read(`departmentId=${TECHNOLOGY.id.toUpperCase()}`).departmentId).toBe(TECHNOLOGY.id);
+  });
+
+  it.each(["banana", "123", "", "d1"])(
+    "reads department %j, which is not a UUID, as Todos: the API would answer 400",
+    (departmentId) => {
+      expect(read(`departmentId=${departmentId}`).departmentId).toBe("");
+    },
+  );
 
   it.each(["member", "director", "coordinator"])("reads role %s", (role) => {
     expect(read(`role=${role}`).role).toBe(role);
@@ -69,9 +88,10 @@ describe("hasActiveMemberFilters", () => {
     expect(hasActiveMemberFilters(filters({ search: "   " }))).toBe(false);
   });
 
-  it("is true with a search text, a role or a status", () => {
+  it("is true with a search text, a role, a department or a status", () => {
     expect(hasActiveMemberFilters(filters({ search: "Ana" }))).toBe(true);
     expect(hasActiveMemberFilters(filters({ role: "director" }))).toBe(true);
+    expect(hasActiveMemberFilters(filters({ departmentId: PEDAGOGY.id }))).toBe(true);
     expect(hasActiveMemberFilters(filters({ status: "inactive" }))).toBe(true);
   });
 });
@@ -122,6 +142,20 @@ describe("toListMembersParams", () => {
     expect(toListMembersParams(filters({ role }), 12).role).toBe(role);
   });
 
+  it("sends departmentId", () => {
+    expect(toListMembersParams(filters({ departmentId: TECHNOLOGY.id }), 12)).toEqual({
+      page: 1,
+      limit: 12,
+      departmentId: TECHNOLOGY.id,
+    });
+  });
+
+  it("does not send departmentId for Todos", () => {
+    expect(toListMembersParams(filters({ departmentId: "" }), 12)).not.toHaveProperty(
+      "departmentId",
+    );
+  });
+
   it("asks for status=active with access enabled for Ativo", () => {
     expect(toListMembersParams(filters({ status: "active" }), 12)).toEqual({
       page: 1,
@@ -150,7 +184,13 @@ describe("toListMembersParams", () => {
   it("combines every filter", () => {
     expect(
       toListMembersParams(
-        filters({ search: "Ana", role: "director", status: "active", page: 2 }),
+        filters({
+          search: "Ana",
+          role: "director",
+          departmentId: PEDAGOGY.id,
+          status: "active",
+          page: 2,
+        }),
         12,
       ),
     ).toEqual({
@@ -158,6 +198,7 @@ describe("toListMembersParams", () => {
       limit: 12,
       search: "Ana",
       role: "director",
+      departmentId: PEDAGOGY.id,
       status: "active",
       enabled: true,
     });
@@ -183,6 +224,14 @@ describe("withMemberFilter", () => {
     expect(withMemberFilter(params, "status", "inactive").has("page")).toBe(false);
     expect(withMemberFilter(params, "search", "Ana").has("page")).toBe(false);
     expect(withMemberFilter(params, "role", "").has("page")).toBe(false);
+    expect(withMemberFilter(params, "departmentId", PEDAGOGY.id).has("page")).toBe(false);
+  });
+
+  it("sets the department in the URL, and takes it out for Todos", () => {
+    const params = withMemberFilter(new URLSearchParams("page=3"), "departmentId", TECHNOLOGY.id);
+
+    expect(params.get("departmentId")).toBe(TECHNOLOGY.id);
+    expect(withMemberFilter(params, "departmentId", "").has("departmentId")).toBe(false);
   });
 
   it("keeps the other filters when the page changes", () => {
@@ -210,7 +259,9 @@ describe("withMemberFilter", () => {
 
 describe("withoutMemberFilters", () => {
   it("takes every filter of the list out of the URL and keeps the rest", () => {
-    const params = new URLSearchParams("search=Ana&role=director&status=pending&page=2&tab=x");
+    const params = new URLSearchParams(
+      `search=Ana&role=director&departmentId=${PEDAGOGY.id}&status=pending&page=2&tab=x`,
+    );
 
     expect(withoutMemberFilters(params).toString()).toBe("tab=x");
   });
@@ -221,6 +272,36 @@ describe("withoutMemberFilters", () => {
     withoutMemberFilters(params);
 
     expect(params.toString()).toBe("search=Ana");
+  });
+});
+
+describe("withKnownDepartment", () => {
+  it("keeps a department that GET /departments lists", () => {
+    const withTechnology = filters({ departmentId: TECHNOLOGY.id, role: "member" });
+
+    expect(withKnownDepartment(withTechnology, REVIEW_DEPARTMENTS)).toBe(withTechnology);
+  });
+
+  it("reads a department that GET /departments does not list as Todos, and keeps the other filters", () => {
+    const unknown = filters({
+      departmentId: "01952ef7-0000-7000-8000-0000000000ff",
+      role: "member",
+      page: 2,
+    });
+
+    expect(withKnownDepartment(unknown, REVIEW_DEPARTMENTS)).toEqual(
+      filters({ departmentId: "", role: "member", page: 2 }),
+    );
+  });
+
+  it("reads any department as Todos with no departments (they failed, or are not asked)", () => {
+    expect(withKnownDepartment(filters({ departmentId: PEDAGOGY.id }), []).departmentId).toBe("");
+  });
+
+  it("gives back the same filters when there is no department", () => {
+    const none = filters({ search: "Ana" });
+
+    expect(withKnownDepartment(none, [])).toBe(none);
   });
 });
 
@@ -237,7 +318,7 @@ describe("constants", () => {
     expect(MEMBER_SEARCH_MAX_LENGTH).toBe(100);
   });
 
-  it("reads the search, the role, the status and the page from the URL", () => {
-    expect(MEMBER_FILTER_KEYS).toEqual(["search", "role", "status", "page"]);
+  it("reads the search, the role, the department, the status and the page from the URL", () => {
+    expect(MEMBER_FILTER_KEYS).toEqual(["search", "role", "departmentId", "status", "page"]);
   });
 });
