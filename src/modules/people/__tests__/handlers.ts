@@ -2,18 +2,25 @@ import { http, HttpResponse } from "msw";
 
 import {
   AccessibilityNeed,
+  CourseCategory,
+  CourseStatus,
+  EnrollmentStatus,
   MemberRegistrationStatus,
   MemberStatus,
+  type CompletedCourseResponseDto,
   type MemberDetailResponseDto,
   type MyProfileResponseDto,
   type StudentDetailDto,
+  type StudentEnrollmentItemResponseDto,
+  type StudentEnrollmentsResponseDto,
+  type StudentEnrollmentsSummaryResponseDto,
 } from "@api/generated/model";
 import { Role } from "@shared/lib/role";
 
 /**
  * Handlers MSW written by hand over the real contract (GET and PATCH /members/me, GET /members/:id,
- * GET /students/:id). The path has a wildcard prefix because http-client.ts prefixes the URL with
- * VITE_API_URL at runtime: the test does not need to know it.
+ * GET /students/:id, GET /students/:id/enrollments). The path has a wildcard prefix because
+ * http-client.ts prefixes the URL with VITE_API_URL at runtime: the test does not need to know it.
  */
 
 /** A member whose registration was approved: every field of the contract example is filled. */
@@ -152,7 +159,7 @@ export function buildStudentDetail(overrides: Partial<StudentDetailDto> = {}): S
   };
 }
 
-interface ApiErrorOptions {
+export interface ApiErrorOptions {
   statusCode: number;
   error: string;
   message?: string;
@@ -185,6 +192,159 @@ export function getStudentHandler({
       );
     }
     return HttpResponse.json(student);
+  });
+}
+
+/**
+ * The enrollments of the Figma, the newest first, as the API orders them: Informática Básica — A and
+ * Smartphones no dia a dia — B active in 2026.1, and Redes Sociais — C completed in 2025.2. The
+ * instants are at 13:00 UTC, like the rest of this file.
+ */
+export const ENROLLMENT_INFO_A: StudentEnrollmentItemResponseDto = {
+  id: "01952ef7-0000-7000-8000-0000000001a1",
+  status: EnrollmentStatus.active,
+  enrolledAt: "2026-03-02T13:00:00.000Z",
+  statusChangedAt: "2026-03-02",
+  class: {
+    id: "01952ef7-0000-7000-8000-0000000001b1",
+    code: "INFO-A",
+    name: "Informática Básica — A",
+    edition: { id: "01952ef7-0000-7000-8000-0000000001d1", name: "2026.1" },
+  },
+  course: {
+    id: "01952ef7-0000-7000-8000-0000000001c1",
+    name: "Informática Básica",
+    category: CourseCategory.basic,
+    status: CourseStatus.active,
+  },
+  attendanceRate: 0.92,
+};
+
+export const ENROLLMENT_SMART_B: StudentEnrollmentItemResponseDto = {
+  id: "01952ef7-0000-7000-8000-0000000001a2",
+  status: EnrollmentStatus.active,
+  enrolledAt: "2026-03-01T13:00:00.000Z",
+  statusChangedAt: "2026-03-01",
+  class: {
+    id: "01952ef7-0000-7000-8000-0000000001b2",
+    code: "SMART-B",
+    name: "Smartphones no dia a dia — B",
+    edition: { id: "01952ef7-0000-7000-8000-0000000001d1", name: "2026.1" },
+  },
+  course: {
+    id: "01952ef7-0000-7000-8000-0000000001c2",
+    name: "Smartphones no dia a dia",
+    category: CourseCategory.basic,
+    status: CourseStatus.active,
+  },
+  attendanceRate: 0.88,
+};
+
+export const ENROLLMENT_REDES_C: StudentEnrollmentItemResponseDto = {
+  id: "01952ef7-0000-7000-8000-0000000001a3",
+  status: EnrollmentStatus.completed,
+  enrolledAt: "2025-08-05T13:00:00.000Z",
+  statusChangedAt: "2025-12-12",
+  class: {
+    id: "01952ef7-0000-7000-8000-0000000001b3",
+    code: "REDES-C",
+    name: "Redes Sociais — C",
+    edition: { id: "01952ef7-0000-7000-8000-0000000001d2", name: "2025.2" },
+  },
+  course: {
+    id: "01952ef7-0000-7000-8000-0000000001c3",
+    name: "Redes Sociais com Segurança",
+    category: CourseCategory.basic,
+    status: CourseStatus.active,
+  },
+  attendanceRate: 0.95,
+};
+
+/** One enrollment, Informática Básica — A unless `overrides` says otherwise. */
+export function buildStudentEnrollment(
+  overrides: Partial<StudentEnrollmentItemResponseDto> = {},
+): StudentEnrollmentItemResponseDto {
+  return { ...ENROLLMENT_INFO_A, ...overrides };
+}
+
+/**
+ * One item per course with a completed enrollment, as the API builds it: the latest
+ * `statusChangedAt` of the course, ordered by that date and then by name.
+ */
+function completedCoursesOf(
+  enrollments: StudentEnrollmentItemResponseDto[],
+): CompletedCourseResponseDto[] {
+  const byCourse = new Map<string, CompletedCourseResponseDto>();
+  for (const { status, course, statusChangedAt } of enrollments) {
+    if (status !== EnrollmentStatus.completed) continue;
+    const current = byCourse.get(course.id);
+    if (current === undefined || statusChangedAt > current.completedAt) {
+      byCourse.set(course.id, {
+        courseId: course.id,
+        name: course.name,
+        completedAt: statusChangedAt,
+      });
+    }
+  }
+  return [...byCourse.values()].sort(
+    (first, second) =>
+      first.completedAt.localeCompare(second.completedAt) || first.name.localeCompare(second.name),
+  );
+}
+
+/**
+ * The answer of `GET /students/:id/enrollments`: the enrollments as given (the Figma by default) and
+ * the summary worked out from them the way the API does, unless `summary` says otherwise.
+ * `buildStudentEnrollments([])` is a student with no enrollment.
+ */
+export function buildStudentEnrollments(
+  enrollments: StudentEnrollmentItemResponseDto[] = [
+    ENROLLMENT_INFO_A,
+    ENROLLMENT_SMART_B,
+    ENROLLMENT_REDES_C,
+  ],
+  summary: Partial<StudentEnrollmentsSummaryResponseDto> = {},
+): StudentEnrollmentsResponseDto {
+  const enrolledAt = enrollments.map((enrollment) => enrollment.enrolledAt).sort();
+  return {
+    enrollments,
+    summary: {
+      activeClasses: enrollments.filter(({ status }) => status === EnrollmentStatus.active).length,
+      completedCourses: completedCoursesOf(enrollments),
+      firstEnrollmentAt: enrolledAt[0] ?? null,
+      ...summary,
+    },
+  };
+}
+
+interface ListStudentEnrollmentsHandlerOptions {
+  enrollments?: StudentEnrollmentsResponseDto;
+  /** Answers with the `ApiErrorDto` shape and this status instead of the enrollments. */
+  error?: ApiErrorOptions;
+  /** Holds the response until the promise settles. */
+  delay?: Promise<void>;
+  /** Called with the id of the path every time the API is asked. */
+  onCall?: (call: { id: string }) => void;
+}
+
+/** `GET /students/:id/enrollments`. Its path and the one of `getStudentHandler` never match each other. */
+export function listStudentEnrollmentsHandler({
+  enrollments = buildStudentEnrollments(),
+  error,
+  delay,
+  onCall,
+}: ListStudentEnrollmentsHandlerOptions = {}) {
+  return http.get("*/students/:id/enrollments", async ({ params }) => {
+    onCall?.({ id: String(params.id) });
+    if (delay) await delay;
+
+    if (error) {
+      return HttpResponse.json(
+        { statusCode: error.statusCode, error: error.error, message: error.message ?? error.error },
+        { status: error.statusCode },
+      );
+    }
+    return HttpResponse.json(enrollments);
   });
 }
 

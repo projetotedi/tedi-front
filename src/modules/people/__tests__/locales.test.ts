@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { AccessibilityNeed, MemberStatus } from "@api/generated/model";
+import { AccessibilityNeed, EnrollmentStatus, MemberStatus } from "@api/generated/model";
 
+import { COURSE_HISTORY_STATUSES } from "../lib/course-history";
 import enUS from "../locales/en-US.json";
 import ptBR from "../locales/pt-BR.json";
 
@@ -38,6 +39,24 @@ describe("people locales (student)", () => {
   ])("%s has a label for every category of accessibility the API knows", (_locale, student) => {
     expect(Object.keys(student.accessibilityNeed).sort()).toEqual(
       Object.values(AccessibilityNeed).sort(),
+    );
+  });
+
+  it.each([
+    ["pt-BR", ptBR.student],
+    ["en-US", enUS.student],
+  ])("%s has a label for every status of an enrollment the API knows", (_locale, student) => {
+    expect(Object.keys(student.enrollments.status).sort()).toEqual(
+      Object.values(EnrollmentStatus).sort(),
+    );
+  });
+
+  it.each([
+    ["pt-BR", ptBR.student],
+    ["en-US", enUS.student],
+  ])("%s has a label for every status of the course history", (_locale, student) => {
+    expect(Object.keys(student.courseHistory.status).sort()).toEqual(
+      [...COURSE_HISTORY_STATUSES].sort(),
     );
   });
 });
