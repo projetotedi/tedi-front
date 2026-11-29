@@ -439,6 +439,34 @@ describe("+ Nova alocação, filled by the app", () => {
     expect(screen.queryByRole("button", { name: /Nova alocação/ })).not.toBeInTheDocument();
   });
 
+  it.each(["completed", "cancelled"] as const)(
+    "a %s class has no + Nova alocação, even for the coordinator (GUS-204)",
+    async (status) => {
+      server.use(getClassHandler({ response: buildClassDetail({ status }) }));
+      await renderRoutes(routes, {
+        route: CLASS_ROUTE,
+        user: buildAllocatorUser(Role.coordinator),
+      });
+      await screen.findByRole("heading", { name: CLASS_NAME });
+
+      expect(screen.queryByRole("button", { name: /Nova alocação/ })).not.toBeInTheDocument();
+    },
+  );
+
+  it.each(["planned", "in_progress"] as const)(
+    "a %s class offers + Nova alocação",
+    async (status) => {
+      server.use(getClassHandler({ response: buildClassDetail({ status }) }));
+      await renderRoutes(routes, {
+        route: CLASS_ROUTE,
+        user: buildAllocatorUser(Role.coordinator),
+      });
+      await screen.findByRole("heading", { name: CLASS_NAME });
+
+      expect(newAssignmentButton()).toBeInTheDocument();
+    },
+  );
+
   it("Aulas da turma shows the confirmed teacher after allocating, with no reload", async () => {
     let isAllocated = false;
     const onCreate = vi.fn<(call: CreateAssignmentCall) => void>();
