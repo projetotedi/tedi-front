@@ -22,7 +22,14 @@ import {
   type ListLessonPlansCall,
 } from "./handlers";
 import { MOCK_LESSON_PLANS } from "./lesson-plan-catalog";
-import { createDeferred, renderWithProviders, server, setupCatalogTestServer } from "./test-utils";
+import {
+  catalogRoutes,
+  createDeferred,
+  renderRoutes,
+  renderWithProviders,
+  server,
+  setupCatalogTestServer,
+} from "./test-utils";
 
 setupCatalogTestServer();
 
@@ -313,6 +320,28 @@ describe("LessonPlansPage", () => {
         screen.queryByRole("button", { name: /Arquivar plano de aula:/ }),
       ).not.toBeInTheDocument();
       expect(screen.queryByRole("columnheader", { name: "AÇÕES" })).not.toBeInTheDocument();
+    });
+
+    // Through the routes of the module: the page opens under `RequirePermission`, with the session
+    // already read, as in the app.
+    it("?new=1 opens Novo plano de aula once and takes itself off the URL", async () => {
+      const { router } = await renderRoutes(catalogRoutes, {
+        route: "/lesson-plans?new=1&usage=used",
+      });
+
+      expect(await screen.findByRole("dialog", { name: "Novo plano de aula" })).toBeInTheDocument();
+      await waitFor(() => expect(router.state.location.search).toBe("?usage=used"));
+    });
+
+    it("?new=1 opens nothing for who does not manage lesson plans, and still leaves the URL", async () => {
+      const { router } = await renderRoutes(catalogRoutes, {
+        route: "/lesson-plans?new=1",
+        user: buildMeUser(Role.member),
+      });
+      await table();
+
+      await waitFor(() => expect(router.state.location.search).toBe(""));
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
 
     it("creates a plan through the API, shows the success toast and opens its detail", async () => {

@@ -9,7 +9,11 @@ import { ListState } from "@shared/components/ListState";
 import { resolveListState } from "@shared/lib/list-state";
 import { Avatar, Button, Card, Pagination, toast } from "@shared/ui";
 
-import { toEnrollmentError } from "../lib/enrollment-errors";
+import {
+  isFinalRemovalRefusal,
+  toEnrollmentError,
+  type EnrollmentErrorKind,
+} from "../lib/enrollment-errors";
 import { invalidateAfterEnrollmentChanged } from "../lib/enrollment-queries";
 import { formatInstantDate } from "../lib/format";
 
@@ -25,8 +29,11 @@ export interface ClassEnrollmentsCardProps {
  * "Matriculados nesta turma (N)" (GUS-138, Figma): the active enrollments of the class, with the
  * day each student entered and Remover. Removing asks first, and the API only removes an active
  * enrollment with no attendance signed (409 `ENROLLMENT_NOT_REMOVABLE`): then the dialog says to
- * change the status instead. The other statuses are changed in "Alterar situação", on the card
- * "Alunos matriculados" of the class.
+ * change the status instead. After a refusal that trying again would not change (not removable,
+ * gone, archived class), Remover matrícula stays off and only Voltar is left; after a failure of the
+ * network or of the server it stays on, as the message asks to try again. Opening the dialog again
+ * starts over. The other statuses are changed in "Alterar situação", on the card "Alunos
+ * matriculados" of the class.
  */
 export function ClassEnrollmentsCard({
   classId,
@@ -36,7 +43,7 @@ export function ClassEnrollmentsCard({
   const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
   const [toRemove, setToRemove] = useState<ClassEnrollmentItemResponseDto | null>(null);
-  const [removeError, setRemoveError] = useState<string | undefined>(undefined);
+  const [removeError, setRemoveError] = useState<EnrollmentErrorKind | null>(null);
 
   const query = useListClassEnrollments(
     classId,
@@ -58,7 +65,7 @@ export function ClassEnrollmentsCard({
 
   function closeRemove() {
     setToRemove(null);
-    setRemoveError(undefined);
+    setRemoveError(null);
   }
 
   function confirmRemove() {
@@ -74,7 +81,7 @@ export function ClassEnrollmentsCard({
           await invalidateAfterEnrollmentChanged(queryClient);
         },
         onError: (error) => {
-          setRemoveError(t(`enrollment.errors.${toEnrollmentError(error)}`, { count: 0 }));
+          setRemoveError(toEnrollmentError(error));
         },
       },
     );
@@ -149,7 +156,10 @@ export function ClassEnrollmentsCard({
         closeLabel={t("close")}
         tone="danger"
         isConfirming={remove.isPending}
-        errorMessage={removeError}
+        errorMessage={
+          removeError === null ? undefined : t(`enrollment.errors.${removeError}`, { count: 0 })
+        }
+        isConfirmDisabled={removeError !== null && isFinalRemovalRefusal(removeError)}
         onConfirm={confirmRemove}
         onCancel={closeRemove}
       >

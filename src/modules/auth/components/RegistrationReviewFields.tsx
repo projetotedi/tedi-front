@@ -26,24 +26,21 @@ export interface RegistrationReviewFieldsProps {
   isDisabled: boolean;
 }
 
-interface RequiredLabelProps {
+interface RequiredSelectLabelProps {
   children: ReactNode;
   /**
-   * Texto só para leitor de tela. O asterisco é `aria-hidden`, e o `Select` de `shared/ui` não
-   * expõe `aria-required` no gatilho (o `TextField` expõe): sem isto o select obrigatório não
-   * diria que é obrigatório.
+   * Texto só para leitor de tela. O asterisco vem do HeroUI (`isRequired` desenha no rótulo), mas o
+   * `Select` de `shared/ui` não expõe `aria-required` no gatilho (o `TextField` expõe): sem isto o
+   * select obrigatório não diria que é obrigatório.
    */
-  announcement?: string;
+  announcement: string;
 }
 
-function RequiredLabel({ children, announcement }: RequiredLabelProps): ReactElement {
+function RequiredSelectLabel({ children, announcement }: RequiredSelectLabelProps): ReactElement {
   return (
     <>
-      {children}{" "}
-      <span className="text-danger" aria-hidden="true">
-        *
-      </span>
-      {announcement ? <span className="sr-only"> ({announcement})</span> : null}
+      {children}
+      <span className="sr-only"> ({announcement})</span>
     </>
   );
 }
@@ -102,9 +99,9 @@ export function RegistrationReviewFields({
           render={({ field, fieldState }) => (
             <Select
               label={
-                <RequiredLabel announcement={t("registrationReview.required")}>
+                <RequiredSelectLabel announcement={t("registrationReview.required")}>
                   {t("registrationReview.review.role")}
-                </RequiredLabel>
+                </RequiredSelectLabel>
               }
               options={roleOptions}
               value={field.value}
@@ -135,9 +132,9 @@ export function RegistrationReviewFields({
               <Select
                 label={
                   isDepartmentRequired ? (
-                    <RequiredLabel announcement={t("registrationReview.required")}>
+                    <RequiredSelectLabel announcement={t("registrationReview.required")}>
                       {t("registrationReview.review.department")}
-                    </RequiredLabel>
+                    </RequiredSelectLabel>
                   ) : (
                     t("registrationReview.review.department")
                   )
@@ -187,7 +184,7 @@ export function RegistrationReviewFields({
           control={control}
           render={({ field, fieldState }) => (
             <TextField
-              label={<RequiredLabel>{t("registrationReview.review.mainFunction")}</RequiredLabel>}
+              label={t("registrationReview.review.mainFunction")}
               value={field.value}
               onChange={field.onChange}
               onBlur={field.onBlur}
@@ -205,7 +202,7 @@ export function RegistrationReviewFields({
           control={control}
           render={({ field, fieldState }) => (
             <TextField
-              label={<RequiredLabel>{t("registrationReview.review.joinedAt")}</RequiredLabel>}
+              label={t("registrationReview.review.joinedAt")}
               type="date"
               value={field.value}
               onChange={field.onChange}

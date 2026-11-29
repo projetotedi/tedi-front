@@ -1,61 +1,36 @@
-import { useCallback, useState } from "react";
+import { useState } from "react";
 
-import { isMenuGroupId, type MenuGroupId, type MenuItem } from "@shared/lib/menu";
+import type { MenuGroupId, MenuItem } from "@shared/lib/menu";
 
-/** Chave do `sessionStorage` com os grupos do menu que a pessoa deixou abertos nesta sessão. */
-export const EXPANDED_GROUPS_STORAGE_KEY = "tedi.sidebar.expandedGroups";
-
-/** Grupos guardados na sessão; valor ausente, ilegível ou de outro formato vira lista vazia. */
-function readStoredGroups(): MenuGroupId[] {
-  try {
-    const stored: unknown = JSON.parse(sessionStorage.getItem(EXPANDED_GROUPS_STORAGE_KEY) ?? "[]");
-    return Array.isArray(stored) ? [...new Set(stored.filter(isMenuGroupId))] : [];
-  } catch {
-    return [];
-  }
-}
-
-function storeGroups(groups: MenuGroupId[]): void {
-  try {
-    sessionStorage.setItem(EXPANDED_GROUPS_STORAGE_KEY, JSON.stringify(groups));
-  } catch {
-    // Sem sessionStorage (bloqueado ou cheio): o estado vale só enquanto a sidebar existir.
-  }
-}
-
-/** `groups` com `group` incluído; a mesma lista quando já está (ou não há grupo a incluir). */
-function withGroup(groups: MenuGroupId[], group: MenuGroupId | null): MenuGroupId[] {
-  return group === null || groups.includes(group) ? groups : [...groups, group];
+/** Só o grupo do item da página atual; nenhum fora do menu (ex.: /profile). */
+function routeGroups(activeItem: MenuItem | null): MenuGroupId[] {
+  return activeItem === null ? [] : [activeItem.group];
 }
 
 /**
- * Grupos abertos do menu lateral. O grupo do item da rota atual vem aberto, e abre de novo
- * sempre que a rota muda para outro item. O que a pessoa abre ou fecha à mão fica no
- * `sessionStorage` (só nesta aba, até fechá-la) e volta quando a sidebar é montada de novo,
- * como ao abrir o Drawer; a abertura que vem da rota não é guardada sozinha.
+ * Grupos abertos do menu lateral. Só o grupo da página atual fica aberto: ele vem aberto ao montar
+ * (inclusive quando a pessoa chega pela URL) e, a cada navegação (o `pathname` mudou), a lista volta
+ * a ser só ele, e os outros fecham. O que a pessoa abre ou fecha à mão vale até a próxima navegação
+ * e não é guardado: a sidebar montada de novo, como a do Drawer ao abrir, começa também só com o
+ * grupo da página. Mudar só a busca da URL (filtros, página da lista) não é navegação.
  */
-export function useExpandedMenuGroups(activeItem: MenuItem | null): {
+export function useExpandedMenuGroups(
+  activeItem: MenuItem | null,
+  pathname: string,
+): {
   expandedGroups: MenuGroupId[];
   setExpandedGroups: (groups: MenuGroupId[]) => void;
 } {
-  const activePath = activeItem?.path ?? null;
-  const activeGroup = activeItem?.group ?? null;
-
-  const [expandedGroups, setExpandedGroupsState] = useState<MenuGroupId[]>(() =>
-    withGroup(readStoredGroups(), activeGroup),
+  const [expandedGroups, setExpandedGroups] = useState<MenuGroupId[]>(() =>
+    routeGroups(activeItem),
   );
-  const [lastActivePath, setLastActivePath] = useState(activePath);
+  const [lastPathname, setLastPathname] = useState(pathname);
 
-  // Ajuste de estado durante a renderização (sem useEffect): evita um quadro com o grupo fechado.
-  if (activePath !== lastActivePath) {
-    setLastActivePath(activePath);
-    setExpandedGroupsState(withGroup(expandedGroups, activeGroup));
+  // Ajuste de estado durante a renderização (sem useEffect): evita um quadro com os grupos antigos.
+  if (pathname !== lastPathname) {
+    setLastPathname(pathname);
+    setExpandedGroups(routeGroups(activeItem));
   }
-
-  const setExpandedGroups = useCallback((groups: MenuGroupId[]) => {
-    setExpandedGroupsState(groups);
-    storeGroups(groups);
-  }, []);
 
   return { expandedGroups, setExpandedGroups };
 }

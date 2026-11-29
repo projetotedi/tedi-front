@@ -8,8 +8,11 @@
 import type { AccessibilityNeed } from "./accessibilityNeed.ts";
 
 export interface EnrollmentStudentResponseDto {
-  /** null when the caller cannot see students (students.view). */
-  accessibilityNeed: AccessibilityNeed | null;
+  /**
+   * Categories, in the order of the enum; empty means no need. null when the caller cannot see students (students.view).
+   * @nullable
+   */
+  accessibilityNeeds: AccessibilityNeed[] | null;
   /** Whole years today in America/Sao_Paulo. */
   age: number;
   /** Person id of the student. */

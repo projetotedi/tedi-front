@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { seatsLeftOf, toEnrollmentError } from "../lib/enrollment-errors";
+import {
+  isFinalRemovalRefusal,
+  seatsLeftOf,
+  toEnrollmentError,
+  type EnrollmentErrorKind,
+} from "../lib/enrollment-errors";
 
 describe("toEnrollmentError", () => {
   it.each([
@@ -20,6 +25,22 @@ describe("toEnrollmentError", () => {
   it("treats a failed fetch as a network error", () => {
     expect(toEnrollmentError(new TypeError("Failed to fetch"))).toBe("network");
   });
+});
+
+describe("isFinalRemovalRefusal", () => {
+  it.each<EnrollmentErrorKind>(["notRemovable", "enrollmentNotFound", "classArchived"])(
+    "%s is final: trying again would not change it",
+    (kind) => {
+      expect(isFinalRemovalRefusal(kind)).toBe(true);
+    },
+  );
+
+  it.each<EnrollmentErrorKind>(["network", "unknown"])(
+    "%s is not final: the message asks to try again",
+    (kind) => {
+      expect(isFinalRemovalRefusal(kind)).toBe(false);
+    },
+  );
 });
 
 describe("seatsLeftOf", () => {

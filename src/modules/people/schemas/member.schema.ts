@@ -82,6 +82,14 @@ const requiredText = (max: number, requiredMessage: string, maxMessage: string) 
 
 const optionalText = (max: number, maxMessage: string) => z.string().trim().max(max, maxMessage);
 
+/** An e-mail that may be left empty; when typed, it is checked as the required one. */
+const optionalEmail = (max: number, invalidMessage: string) =>
+  z
+    .string()
+    .trim()
+    .max(max, { message: invalidMessage, abort: true })
+    .refine((value) => value === "" || z.email().safeParse(value).success, invalidMessage);
+
 const requiredEmail = (max: number, requiredMessage: string, invalidMessage: string) =>
   z
     .string()
@@ -91,10 +99,23 @@ const requiredEmail = (max: number, requiredMessage: string, invalidMessage: str
     .pipe(z.email({ message: invalidMessage }));
 
 /**
+ * The volunteer term of Editar membro: optional here, required by `memberFormSchemaFor` for a member
+ * who already has one (the API replaces the term, never erases it, QA of 28/11).
+ */
+const volunteerTermUrl = z
+  .string()
+  .trim()
+  .max(MEMBER_LIMITS.volunteerTermUrlMax, { message: "volunteerTermUrlMax", abort: true })
+  .refine((value) => value === "" || isHttpsUrl(value), "volunteerTermUrlInvalid");
+
+/**
  * The form of Editar membro (GUS-148, GUS-194). The fields the API never clears are required; the
- * address, the city, the state and the volunteer term can be emptied. The CPF starts empty because
- * `GET /members/:id` only brings it masked (RNF-14): it is checked, and sent, only when typed. The
- * messages are keys of `member.edit.errors`, which take `MEMBER_LIMITS`.
+ * phone, the personal e-mail, the address, the city and the state can be emptied. The volunteer term is required at sign-up since
+ * the QA of 28/11 and the API never erases it: a member who has one keeps the field required
+ * (`memberFormSchemaFor`); a member without one (approved before the rule) can save the other
+ * fields and leave it empty. The CPF starts empty because `GET /members/:id` only brings it masked
+ * (RNF-14): it is checked, and sent, only when typed. The messages are keys of
+ * `member.edit.errors`, which take `MEMBER_LIMITS`.
  */
 export const memberFormSchema = z.object({
   name: requiredText(MEMBER_LIMITS.nameMax, "nameRequired", "nameMax"),
@@ -102,12 +123,12 @@ export const memberFormSchema = z.object({
     .string()
     .min(1, { message: "birthDateRequired", abort: true })
     .refine((value) => isValidBirthDate(value), "birthDateInvalid"),
+  // The phone and the personal e-mail are optional since the QA of 28/11: empty clears them.
   phone: z
     .string()
     .trim()
-    .min(1, { message: "phoneRequired", abort: true })
-    .refine((value) => PHONE_DIGITS.test(onlyDigits(value)), "phoneInvalid"),
-  email: requiredEmail(MEMBER_LIMITS.emailMax, "emailRequired", "emailInvalid"),
+    .refine((value) => value === "" || PHONE_DIGITS.test(onlyDigits(value)), "phoneInvalid"),
+  email: optionalEmail(MEMBER_LIMITS.emailMax, "emailInvalid"),
   cpf: z
     .string()
     .trim()
@@ -145,12 +166,26 @@ export const memberFormSchema = z.object({
     .string()
     .min(1, { message: "joinedAtRequired", abort: true })
     .refine(isProjectDate, "joinedAtInvalid"),
-  volunteerTermUrl: z
-    .string()
-    .trim()
-    .max(MEMBER_LIMITS.volunteerTermUrlMax, { message: "volunteerTermUrlMax", abort: true })
-    .refine((value) => value === "" || isHttpsUrl(value), "volunteerTermUrlInvalid"),
+  volunteerTermUrl,
 });
+
+/** Whether Editar membro asks for the volunteer term: only when the member already has one. */
+export function isVolunteerTermRequired(member: Pick<MemberDetailResponseDto, "volunteerTermUrl">) {
+  return member.volunteerTermUrl !== null && member.volunteerTermUrl.trim() !== "";
+}
+
+/** The schema of Editar membro for this member: the term is required when she already has one. */
+export function memberFormSchemaFor(member: Pick<MemberDetailResponseDto, "volunteerTermUrl">) {
+  return isVolunteerTermRequired(member)
+    ? memberFormSchema.extend({
+        volunteerTermUrl: z
+          .string()
+          .trim()
+          .min(1, { message: "volunteerTermUrlRequired", abort: true })
+          .pipe(volunteerTermUrl),
+      })
+    : memberFormSchema;
+}
 
 export type MemberFormValues = z.infer<typeof memberFormSchema>;
 export type MemberFormFieldName = keyof MemberFormValues;
@@ -206,8 +241,9 @@ export function toMemberFormValues(member: MemberDetailResponseDto): MemberFormV
 
 /**
  * The body the API takes: trimmed, the phone and the CPF in digits, the semester as a number and a
- * cleared optional field as `null`. The CPF and the department are left out while empty: the API
- * never clears them.
+ * cleared optional field as `null`. The CPF, the department and the volunteer term are left out
+ * while empty: the API never clears them (the term empty only gets here for a member who never had
+ * one, see `memberFormSchemaFor`).
  */
 function toBody(values: MemberFormValues): UpdateMemberDto {
   const cpf = onlyDigits(values.cpf);
@@ -215,8 +251,8 @@ function toBody(values: MemberFormValues): UpdateMemberDto {
   return {
     name: values.name.trim(),
     birthDate: values.birthDate,
-    phone: onlyDigits(values.phone),
-    email: values.email.trim(),
+    phone: text(onlyDigits(values.phone)),
+    email: text(values.email),
     ...(cpf !== "" ? { cpf } : {}),
     address: text(values.address),
     city: text(values.city),
@@ -229,7 +265,9 @@ function toBody(values: MemberFormValues): UpdateMemberDto {
     ...(values.departmentId !== "" ? { departmentId: values.departmentId } : {}),
     mainFunction: values.mainFunction.trim(),
     joinedAt: values.joinedAt,
-    volunteerTermUrl: text(values.volunteerTermUrl),
+    ...(text(values.volunteerTermUrl) !== null
+      ? { volunteerTermUrl: values.volunteerTermUrl.trim() }
+      : {}),
   };
 }
 
@@ -298,8 +336,8 @@ export function toMyProfileFormValues(profile: MyProfileResponseDto): MyProfileF
 /** The whole body of `PATCH /members/me`, in the same shapes as the one of Editar membro. */
 function toMyProfileBody(values: MyProfileFormValues): UpdateMyProfileDto {
   return {
-    phone: onlyDigits(values.phone),
-    personalEmail: values.personalEmail.trim(),
+    phone: text(onlyDigits(values.phone)),
+    personalEmail: text(values.personalEmail),
     address: text(values.address),
     city: text(values.city),
     state: values.state === "" ? null : values.state,
@@ -311,8 +349,9 @@ function toMyProfileBody(values: MyProfileFormValues): UpdateMyProfileDto {
 }
 
 /**
- * Only what changed, as in Editar membro: the API keeps an omitted field and clears the address, the
- * city and the state sent as `null`. An empty object means nothing changed: no request.
+ * Only what changed, as in Editar membro: the API keeps an omitted field and clears the phone, the
+ * personal e-mail, the address, the city and the state sent as `null`. An empty object means
+ * nothing changed: no request.
  */
 export function toUpdateMyProfileBody(
   values: MyProfileFormValues,

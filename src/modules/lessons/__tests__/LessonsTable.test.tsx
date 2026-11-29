@@ -95,12 +95,12 @@ describe("LessonsTable", () => {
     );
   });
 
-  it("puts the bar of the row on the first cell, 3px, in the color of the action", async () => {
+  it("highlights the row with the pale blue only, with no bar on the side", async () => {
     await renderTable();
 
     const cell = within(rowOf("Teclado, mouse e janelas")).getByRole("cell", { name: CLASS_NAME });
 
-    expect(cell).toHaveClass("relative", "before:w-[3px]", "before:bg-accent");
+    expect(cell.className).not.toContain("before:");
     expect(rowOf("Teclado, mouse e janelas")).toHaveClass(
       "cursor-pointer",
       "hover:bg-tedi-info-subtle",

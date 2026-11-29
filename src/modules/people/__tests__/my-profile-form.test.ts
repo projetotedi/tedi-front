@@ -10,7 +10,6 @@ import {
   updateMyProfileBodySemesterMax,
 } from "@api/generated/zod/people/people";
 
-import { hasMemberProfile } from "../lib/member";
 import { toUpdateMyProfileError } from "../lib/member-errors";
 import {
   MEMBER_LIMITS,
@@ -77,7 +76,7 @@ describe("myProfileFormSchema", () => {
     expect(errorsOf({})).toEqual({});
   });
 
-  it("requires the six fields the API never clears", () => {
+  it("requires the four fields the API never clears, and takes the phone and the personal e-mail empty", () => {
     expect(
       errorsOf({
         phone: " ",
@@ -88,8 +87,6 @@ describe("myProfileFormSchema", () => {
         className: "",
       }),
     ).toEqual({
-      phone: "phoneRequired",
-      personalEmail: "emailRequired",
       institutionalEmail: "institutionalEmailRequired",
       course: "courseRequired",
       semester: "semesterRequired",
@@ -181,6 +178,13 @@ describe("toUpdateMyProfileBody", () => {
     });
   });
 
+  it("clears the phone and the personal e-mail with null, optional since the QA of 28/11", () => {
+    expect(toUpdateMyProfileBody({ ...VALUES, phone: "", personalEmail: "  " }, VALUES)).toEqual({
+      phone: null,
+      personalEmail: null,
+    });
+  });
+
   it("clears the address, the city and the state with null", () => {
     expect(
       toUpdateMyProfileBody({ ...VALUES, address: "  ", city: "", state: "" }, VALUES),
@@ -245,15 +249,5 @@ describe("toUpdateMyProfileError", () => {
   it("is network when the request never reached the API, and unknown for anything else", () => {
     expect(toUpdateMyProfileError(new TypeError("Failed to fetch"))).toEqual({ kind: "network" });
     expect(toUpdateMyProfileError("boom")).toEqual({ kind: "unknown" });
-  });
-});
-
-describe("hasMemberProfile", () => {
-  it("is true for a member, whose profile has the personal e-mail", () => {
-    expect(hasMemberProfile(buildMyProfile())).toBe(true);
-  });
-
-  it("is false without a member profile, where the personal e-mail is null", () => {
-    expect(hasMemberProfile(buildSeedProfile())).toBe(false);
   });
 });

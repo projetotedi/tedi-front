@@ -110,6 +110,40 @@ describe("ConfirmDialog", () => {
     expect(screen.getByRole("button", { name: "Revogar" })).toBeInTheDocument();
   });
 
+  it("without a confirmingLabel, puts the spinner over the label, so the button keeps its width", () => {
+    renderDialog({ isConfirming: true, confirmingLabel: undefined });
+
+    const confirm = screen.getByRole("button", { name: "Revogar" });
+    expect(confirm).toHaveTextContent(/^Revogar$/);
+    expect(screen.getByText("Revogar")).toHaveClass("opacity-0");
+    expect(confirm.querySelector("[data-slot='spinner']")?.parentElement).toHaveClass("absolute");
+  });
+
+  it("with a confirmingLabel, shows it beside the spinner", () => {
+    renderDialog({ isConfirming: true });
+
+    const confirm = screen.getByRole("button", { name: "Revogando…" });
+    expect(screen.getByText("Revogando…")).toBe(confirm);
+    expect(confirm.querySelector("[data-slot='spinner']")?.parentElement).toBe(confirm);
+  });
+
+  it("isConfirmDisabled turns the confirmation off and leaves Voltar, X and Escape on", async () => {
+    const user = userEvent.setup();
+    const { onConfirm, onCancel } = renderDialog({
+      errorMessage: "Esta matrícula não pode ser removida.",
+      isConfirmDisabled: true,
+    });
+
+    await user.click(screen.getByRole("button", { name: "Revogar" }));
+    expect(screen.getByRole("button", { name: "Revogar" })).toBeDisabled();
+    expect(onConfirm).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "Voltar" }));
+    await user.click(screen.getByRole("button", { name: "Fechar" }));
+    await user.keyboard("{Escape}");
+    expect(onCancel).toHaveBeenCalledTimes(3);
+  });
+
   it("renders errorMessage as an alert and moves the focus to it", async () => {
     renderDialog({ errorMessage: "Não foi possível conectar. Tente de novo." });
 

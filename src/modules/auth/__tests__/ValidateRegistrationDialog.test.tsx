@@ -177,6 +177,8 @@ describe("ValidateRegistrationDialog", () => {
       expect(joinedAtField()).toBeRequired();
       expect(roleSelect()).toHaveAccessibleName(/\(obrigatório\)/);
       expect(departmentSelect()).toHaveAccessibleName(/\(obrigatório\)/);
+      // The asterisk of a required field is drawn by the field itself: none of its own in the text.
+      expect(screen.getByRole("dialog").textContent).not.toContain("*");
       expect(noteField()).not.toBeRequired();
       expect(noteField()).toHaveAccessibleDescription(
         "Obrigatória ao recusar. Fica registrada no cadastro; não escreva dados pessoais.",

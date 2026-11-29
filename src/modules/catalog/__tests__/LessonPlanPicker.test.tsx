@@ -3,11 +3,15 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
+import { Role } from "@shared/lib/role";
+
 import { LessonPlanPicker } from "../components/LessonPlanPicker";
 import { toSequenceItems, type SequenceItem } from "../lib/course-sequence";
 import { MOCK_LESSON_PLANS } from "./lesson-plan-catalog";
 import {
   buildCourseSequence,
+  buildLessonPlansPage,
+  buildMeUser,
   buildMockSequenceItem,
   COURSE_ID,
   listLessonPlansHandler,
@@ -84,6 +88,9 @@ function LockableHarness({ onAdd }: { onAdd: (item: SequenceItem) => void }) {
     </>
   );
 }
+
+const ALL_ADDED = "Todos os planos de aula do catálogo já estão na sequência.";
+const NO_ACTIVE_PLANS = "Ainda não há planos de aula ativos no catálogo.";
 
 const trigger = () => screen.getByRole("button", { name: /Adicionar plano de aula/ });
 const addButton = () => screen.getByRole("button", { name: "Adicionar" });
@@ -237,16 +244,66 @@ describe("LessonPlanPicker", () => {
     await renderWithProviders(<Harness saved={[]} initialDraft={ALL_OPTIONS} onAdd={onAdd} />);
 
     expect(trigger()).toBeDisabled();
-    expect(
-      screen.getByText("Todos os planos de aula do catálogo já estão na sequência."),
-    ).toBeInTheDocument();
+    expect(screen.getByText(ALL_ADDED)).toBeInTheDocument();
+    expect(screen.queryByText(NO_ACTIVE_PLANS)).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Criar plano de aula" })).not.toBeInTheDocument();
 
     await user.click(addButton());
 
     expect(onAdd).not.toHaveBeenCalled();
-    expect(
-      screen.getAllByText("Todos os planos de aula do catálogo já estão na sequência."),
-    ).toHaveLength(1);
+    expect(screen.getAllByText(ALL_ADDED)).toHaveLength(1);
+    expect(addButton()).toBeEnabled();
+  });
+
+  it("says that every plan is in the sequence as a description, not as an error, even after Adicionar", async () => {
+    const user = userEvent.setup();
+    await renderWithProviders(<Harness saved={[]} initialDraft={ALL_OPTIONS} />);
+
+    await user.click(addButton());
+
+    expect(screen.getByText(ALL_ADDED)).toHaveAttribute("data-slot", "description");
+    expect(trigger().closest("[data-invalid]")).toBeNull();
+    expect(screen.queryByText("Escolha um plano de aula para adicionar.")).not.toBeInTheDocument();
+  });
+
+  describe("when the catalog has no active plan", () => {
+    it("says so, not that every plan is in the sequence, and links to a new plan", async () => {
+      server.use(listLessonPlansHandler({ response: buildLessonPlansPage([], { limit: 100 }) }));
+      await renderWithProviders(<Harness saved={[]} initialDraft={[]} />);
+
+      expect(await screen.findByText(NO_ACTIVE_PLANS)).toHaveAttribute("data-slot", "description");
+      expect(trigger()).toBeDisabled();
+      expect(trigger().closest("[data-invalid]")).toBeNull();
+      expect(addButton()).toBeDisabled();
+      expect(screen.queryByText(ALL_ADDED)).not.toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "Criar plano de aula" })).toHaveAttribute(
+        "href",
+        "/lesson-plans?new=1",
+      );
+    });
+
+    it("does not count archived plans, even the ones still in the sequence", async () => {
+      server.use(listLessonPlansHandler({ response: buildLessonPlansPage([], { limit: 100 }) }));
+      const archived = toSequenceItems(
+        buildCourseSequence([
+          buildMockSequenceItem("lesson-plan-08", { archivedAt: "2026-10-10T13:00:00.000Z" }),
+        ]),
+      );
+      await renderWithProviders(<Harness saved={archived} initialDraft={archived} />);
+
+      expect(await screen.findByText(NO_ACTIVE_PLANS)).toBeInTheDocument();
+      expect(screen.queryByText(ALL_ADDED)).not.toBeInTheDocument();
+    });
+
+    it("offers no link to who does not manage lesson plans", async () => {
+      server.use(listLessonPlansHandler({ response: buildLessonPlansPage([], { limit: 100 }) }));
+      await renderWithProviders(<Harness saved={[]} initialDraft={[]} />, {
+        user: buildMeUser(Role.coordinator, { "lessonPlans.manage": "none" }),
+      });
+
+      expect(await screen.findByText(NO_ACTIVE_PLANS)).toBeInTheDocument();
+      expect(screen.queryByRole("link", { name: "Criar plano de aula" })).not.toBeInTheDocument();
+    });
   });
 
   it("disables Adicionar at the limit of the sequence and shows the limit", async () => {

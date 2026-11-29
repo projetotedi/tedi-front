@@ -361,6 +361,11 @@ export const GetMyProfileResponse = zod.object({
     .nullable()
     .describe("Null without a member profile or without a department."),
   email: zod.string().nullable(),
+  hasMemberProfile: zod
+    .boolean()
+    .describe(
+      "Whether the person has a member profile: true for a member (whose own data PATCH /members/me edits), false for the seeded admin and the coordinators without one. When false, every member field is null.",
+    ),
   institutionalEmail: zod
     .string()
     .nullable()
@@ -384,7 +389,7 @@ export const GetMyProfileResponse = zod.object({
     .string()
     .nullable()
     .describe(
-      "Personal e-mail of the member registration (the same value as email). Null for a person without a member profile (e.g. the seeded admin).",
+      "Personal e-mail of the member registration (the same value as email). Null for a person without a member profile (e.g. the seeded admin). Null too for a member who did not inform one (optional since the QA of 28/11): whether the person is a member is hasMemberProfile, never this field.",
     ),
   phone: zod.string().nullable().describe("Digits only."),
   ra: zod.string().nullable(),
@@ -435,14 +440,16 @@ export const UpdateMyProfileBody = zod
     personalEmail: zod
       .string()
       .max(updateMyProfileBodyPersonalEmailMax)
-      .optional()
+      .nullish()
       .describe(
-        "Trimmed and lower-cased. Stored as the e-mail of the person. Unique among people.",
+        'Optional. Trimmed and lower-cased; "" means not informed. Stored as the e-mail of the person. Unique among people.',
       ),
     phone: zod
       .string()
-      .optional()
-      .describe("Formatting is stripped; stored as 10 to 13 digits (DDD, optional country code)."),
+      .nullish()
+      .describe(
+        'Optional. Formatting is stripped; stored as 10 to 13 digits (DDD, optional country code). "" means not informed.',
+      ),
     semester: zod.int().min(1).max(updateMyProfileBodySemesterMax).optional(),
     state: zod
       .union([
@@ -483,7 +490,7 @@ export const UpdateMyProfileBody = zod
       .describe("Federative unit (UF). Upper-cased."),
   })
   .describe(
-    "Every field is optional: omit to keep. Null clears address, city and state; every other field is never null. Name, RA, CPF, birth date, department, main function, join date, volunteer term, access profile and participation are not edited here: the whitelist drops them.",
+    "Every field is optional: omit to keep. Null clears personalEmail, phone, address, city and state; every other field is never null. Name, RA, CPF, birth date, department, main function, join date, volunteer term, access profile and participation are not edited here: the whitelist drops them.",
   );
 
 export const UpdateMyProfileResponse = zod.object({
@@ -521,6 +528,11 @@ export const UpdateMyProfileResponse = zod.object({
     .nullable()
     .describe("Null without a member profile or without a department."),
   email: zod.string().nullable(),
+  hasMemberProfile: zod
+    .boolean()
+    .describe(
+      "Whether the person has a member profile: true for a member (whose own data PATCH /members/me edits), false for the seeded admin and the coordinators without one. When false, every member field is null.",
+    ),
   institutionalEmail: zod
     .string()
     .nullable()
@@ -544,7 +556,7 @@ export const UpdateMyProfileResponse = zod.object({
     .string()
     .nullable()
     .describe(
-      "Personal e-mail of the member registration (the same value as email). Null for a person without a member profile (e.g. the seeded admin).",
+      "Personal e-mail of the member registration (the same value as email). Null for a person without a member profile (e.g. the seeded admin). Null too for a member who did not inform one (optional since the QA of 28/11): whether the person is a member is hasMemberProfile, never this field.",
     ),
   phone: zod.string().nullable().describe("Digits only."),
   ra: zod.string().nullable(),
@@ -723,9 +735,9 @@ export const UpdateMemberBody = zod
     email: zod
       .string()
       .max(updateMemberBodyEmailMax)
-      .optional()
+      .nullish()
       .describe(
-        "Personal e-mail. Omit to keep. Never null. Trimmed and lower-cased; unique among people (409 EMAIL_ALREADY_IN_USE).",
+        "Personal e-mail. Omit to keep; null (or blank) clears it. Trimmed and lower-cased; unique among people (409 EMAIL_ALREADY_IN_USE).",
       ),
     institutionalEmail: zod
       .string()
@@ -740,8 +752,10 @@ export const UpdateMemberBody = zod
     name: zod.string().max(updateMemberBodyNameMax).optional(),
     phone: zod
       .string()
-      .optional()
-      .describe("Formatting is stripped; stored as 10 to 13 digits (DDD, optional country code)."),
+      .nullish()
+      .describe(
+        'Optional. Formatting is stripped; stored as 10 to 13 digits (DDD, optional country code). "" means not informed.',
+      ),
     ra: zod
       .string()
       .max(updateMemberBodyRaMax)
@@ -788,11 +802,13 @@ export const UpdateMemberBody = zod
     volunteerTermUrl: zod
       .string()
       .max(updateMemberBodyVolunteerTermUrlMax)
-      .nullish()
-      .describe("Link to the volunteer term in Drive (RF-011). HTTPS only."),
+      .optional()
+      .describe(
+        "Link to the signed volunteer term in Drive (RF-011). HTTPS only. Required: no one signs up without it.",
+      ),
   })
   .describe(
-    "Every field is optional: omit to keep. Null clears address, city, state and volunteerTermUrl; every other field is never null. The access profile (role) and the access are not edited here: see PATCH /access/:id/role and /enabled.",
+    "Every field is optional: omit to keep. Null clears email, phone, address, city and state; every other field is never null (the volunteer term is replaced, never erased). The access profile (role) and the access are not edited here: see PATCH /access/:id/role and /enabled.",
   );
 
 export const UpdateMemberResponse = zod.object({
@@ -1156,7 +1172,7 @@ export const ListStudentsQueryParams = zod.object({
     .string()
     .optional()
     .describe(
-      "One or more categories, comma separated (none, visual, hearing, motor, cognitive, other), or any: every category but none. The students of any of them. Omitted or empty lists every category.",
+      "One or more values, comma separated: a category (visual, hearing, motor, cognitive, other) lists the students that have it among their accessibilityNeeds; none, the students without any; any, the students with at least one. The students of any of the values. Omitted or empty lists every student.",
     ),
   ids: zod
     .string()
@@ -1179,10 +1195,17 @@ export const ListStudentsQueryParams = zod.object({
 export const ListStudentsResponse = zod.object({
   data: zod.array(
     zod.object({
-      accessibilityNeed: zod
-        .enum(["none", "visual", "hearing", "motor", "cognitive", "other"])
-        .describe("Category. What the person needs in class, never a diagnosis (RNF-13).")
-        .describe("Category of what the student needs in class, never a diagnosis (RNF-13)."),
+      accessibilityNeeds: zod
+        .array(
+          zod
+            .enum(["visual", "hearing", "motor", "cognitive", "other"])
+            .describe(
+              "One category of accessibility need: what the person needs in class, never a diagnosis (RNF-13).",
+            ),
+        )
+        .describe(
+          "Categories of what the student needs in class, never a diagnosis (RNF-13), in the order of the enum; empty means no need.",
+        ),
       age: zod.int().describe("Whole years today in America/Sao_Paulo."),
       birthDate: zod.iso.date(),
       createdAt: zod.iso
@@ -1204,7 +1227,7 @@ export const ListStudentsResponse = zod.object({
   total: zod.int(),
 });
 
-export const createStudentBodyAccessibilityNeedDefault = `none`;
+export const createStudentBodyAccessibilityNeedsDefault = [];
 export const createStudentBodyClassNeedsMax = 500;
 
 export const createStudentBodyEducationMax = 100;
@@ -1220,11 +1243,18 @@ export const createStudentBodyNameMax = 200;
 export const createStudentBodySupportResourceMax = 500;
 
 export const CreateStudentBody = zod.object({
-  accessibilityNeed: zod
-    .enum(["none", "visual", "hearing", "motor", "cognitive", "other"])
-    .describe("Category. What the person needs in class, never a diagnosis (RNF-13).")
-    .default(createStudentBodyAccessibilityNeedDefault)
-    .describe("Category. What the person needs in class, never a diagnosis (RNF-13)."),
+  accessibilityNeeds: zod
+    .array(
+      zod
+        .enum(["visual", "hearing", "motor", "cognitive", "other"])
+        .describe(
+          "One category of accessibility need: what the person needs in class, never a diagnosis (RNF-13).",
+        ),
+    )
+    .default(createStudentBodyAccessibilityNeedsDefault)
+    .describe(
+      "Categories, each once (a repeated one is 400 VALIDATION_FAILED); empty or omitted means no need, never null. Stored and answered in the order of the enum. What the person needs in class, never a diagnosis (RNF-13).",
+    ),
   birthDate: zod.iso
     .date()
     .describe("YYYY-MM-DD, between 1900-01-01 and today (America/Sao_Paulo)."),
@@ -1259,10 +1289,17 @@ export const CreateStudentBody = zod.object({
 });
 
 export const CreateStudentResponse = zod.object({
-  accessibilityNeed: zod
-    .enum(["none", "visual", "hearing", "motor", "cognitive", "other"])
-    .describe("Category. What the person needs in class, never a diagnosis (RNF-13).")
-    .describe("Category. What the person needs in class, never a diagnosis (RNF-13)."),
+  accessibilityNeeds: zod
+    .array(
+      zod
+        .enum(["visual", "hearing", "motor", "cognitive", "other"])
+        .describe(
+          "One category of accessibility need: what the person needs in class, never a diagnosis (RNF-13).",
+        ),
+    )
+    .describe(
+      "Categories, each once, in the order of the enum; empty means no need. What the person needs in class, never a diagnosis (RNF-13).",
+    ),
   age: zod.int().describe("Whole years today in America/Sao_Paulo."),
   archiveReason: zod.string().nullable(),
   archivedAt: zod.iso
@@ -1303,10 +1340,17 @@ export const GetStudentParams = zod.object({
 });
 
 export const GetStudentResponse = zod.object({
-  accessibilityNeed: zod
-    .enum(["none", "visual", "hearing", "motor", "cognitive", "other"])
-    .describe("Category. What the person needs in class, never a diagnosis (RNF-13).")
-    .describe("Category. What the person needs in class, never a diagnosis (RNF-13)."),
+  accessibilityNeeds: zod
+    .array(
+      zod
+        .enum(["visual", "hearing", "motor", "cognitive", "other"])
+        .describe(
+          "One category of accessibility need: what the person needs in class, never a diagnosis (RNF-13).",
+        ),
+    )
+    .describe(
+      "Categories, each once, in the order of the enum; empty means no need. What the person needs in class, never a diagnosis (RNF-13).",
+    ),
   age: zod.int().describe("Whole years today in America/Sao_Paulo."),
   archiveReason: zod.string().nullable(),
   archivedAt: zod.iso
@@ -1368,12 +1412,17 @@ export const updateStudentBodyNameMax = 200;
 export const updateStudentBodySupportResourceMax = 500;
 
 export const UpdateStudentBody = zod.object({
-  accessibilityNeed: zod
-    .enum(["none", "visual", "hearing", "motor", "cognitive", "other"])
-    .describe("Category. What the person needs in class, never a diagnosis (RNF-13).")
+  accessibilityNeeds: zod
+    .array(
+      zod
+        .enum(["visual", "hearing", "motor", "cognitive", "other"])
+        .describe(
+          "One category of accessibility need: what the person needs in class, never a diagnosis (RNF-13).",
+        ),
+    )
     .optional()
     .describe(
-      "Category of what the person needs in class, never a diagnosis (RNF-13). Never null.",
+      "The whole list of categories of what the person needs in class, never a diagnosis (RNF-13): it replaces the stored one. Each once (a repeated one is 400 VALIDATION_FAILED); the empty list clears it. Omit to keep. Never null.",
     ),
   birthDate: zod.iso
     .date()
@@ -1410,10 +1459,17 @@ export const UpdateStudentBody = zod.object({
 });
 
 export const UpdateStudentResponse = zod.object({
-  accessibilityNeed: zod
-    .enum(["none", "visual", "hearing", "motor", "cognitive", "other"])
-    .describe("Category. What the person needs in class, never a diagnosis (RNF-13).")
-    .describe("Category. What the person needs in class, never a diagnosis (RNF-13)."),
+  accessibilityNeeds: zod
+    .array(
+      zod
+        .enum(["visual", "hearing", "motor", "cognitive", "other"])
+        .describe(
+          "One category of accessibility need: what the person needs in class, never a diagnosis (RNF-13).",
+        ),
+    )
+    .describe(
+      "Categories, each once, in the order of the enum; empty means no need. What the person needs in class, never a diagnosis (RNF-13).",
+    ),
   age: zod.int().describe("Whole years today in America/Sao_Paulo."),
   archiveReason: zod.string().nullable(),
   archivedAt: zod.iso
@@ -1464,10 +1520,17 @@ export const ArchiveStudentBody = zod.object({
 });
 
 export const ArchiveStudentResponse = zod.object({
-  accessibilityNeed: zod
-    .enum(["none", "visual", "hearing", "motor", "cognitive", "other"])
-    .describe("Category. What the person needs in class, never a diagnosis (RNF-13).")
-    .describe("Category. What the person needs in class, never a diagnosis (RNF-13)."),
+  accessibilityNeeds: zod
+    .array(
+      zod
+        .enum(["visual", "hearing", "motor", "cognitive", "other"])
+        .describe(
+          "One category of accessibility need: what the person needs in class, never a diagnosis (RNF-13).",
+        ),
+    )
+    .describe(
+      "Categories, each once, in the order of the enum; empty means no need. What the person needs in class, never a diagnosis (RNF-13).",
+    ),
   age: zod.int().describe("Whole years today in America/Sao_Paulo."),
   archiveReason: zod.string().nullable(),
   archivedAt: zod.iso
@@ -1508,10 +1571,17 @@ export const UnarchiveStudentParams = zod.object({
 });
 
 export const UnarchiveStudentResponse = zod.object({
-  accessibilityNeed: zod
-    .enum(["none", "visual", "hearing", "motor", "cognitive", "other"])
-    .describe("Category. What the person needs in class, never a diagnosis (RNF-13).")
-    .describe("Category. What the person needs in class, never a diagnosis (RNF-13)."),
+  accessibilityNeeds: zod
+    .array(
+      zod
+        .enum(["visual", "hearing", "motor", "cognitive", "other"])
+        .describe(
+          "One category of accessibility need: what the person needs in class, never a diagnosis (RNF-13).",
+        ),
+    )
+    .describe(
+      "Categories, each once, in the order of the enum; empty means no need. What the person needs in class, never a diagnosis (RNF-13).",
+    ),
   age: zod.int().describe("Whole years today in America/Sao_Paulo."),
   archiveReason: zod.string().nullable(),
   archivedAt: zod.iso

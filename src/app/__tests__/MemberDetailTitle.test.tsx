@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, Navigate, RouterProvider } from "react-router-dom";
-import { beforeEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import type { MemberDetailResponseDto } from "@api/generated/model";
 import { AuthProvider, RequireRole } from "@modules/auth";
@@ -102,11 +102,6 @@ function titles(): string[] {
 }
 
 describe("The member detail inside the app layout", () => {
-  // The groups that are open are kept in the session of the tab, and they would leak between tests.
-  beforeEach(() => {
-    window.sessionStorage.clear();
-  });
-
   it("uses the static title Membro on the topbar and on the tab, before and after the member arrives", async () => {
     const deferred = createDeferred();
     await renderApp(MEMBER_ROUTE, { delay: deferred.promise });

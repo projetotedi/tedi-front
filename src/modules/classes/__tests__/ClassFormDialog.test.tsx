@@ -114,6 +114,14 @@ describe("ClassFormDialog", () => {
       expect(within(dialog).queryByRole("textbox", { name: /Nome/ })).not.toBeInTheDocument();
     });
 
+    it("marks the required fields with no asterisk of its own: a required field draws its own", async () => {
+      const { dialog } = await renderDialog();
+
+      expect(codeField()).toBeRequired();
+      expect(capacityField()).toBeRequired();
+      expect(dialog.textContent).not.toContain("*");
+    });
+
     it("offers only the active courses", async () => {
       const user = userEvent.setup();
       await renderDialog();

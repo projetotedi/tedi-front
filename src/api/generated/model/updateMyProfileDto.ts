@@ -8,7 +8,7 @@
 import type { BrazilianState } from "./brazilianState.ts";
 
 /**
- * Every field is optional: omit to keep. Null clears address, city and state; every other field is never null. Name, RA, CPF, birth date, department, main function, join date, volunteer term, access profile and participation are not edited here: the whitelist drops them.
+ * Every field is optional: omit to keep. Null clears personalEmail, phone, address, city and state; every other field is never null. Name, RA, CPF, birth date, department, main function, join date, volunteer term, access profile and participation are not edited here: the whitelist drops them.
  */
 export interface UpdateMyProfileDto {
   /**
@@ -34,12 +34,16 @@ export interface UpdateMyProfileDto {
    */
   institutionalEmail?: string;
   /**
-   * Trimmed and lower-cased. Stored as the e-mail of the person. Unique among people.
+   * Optional. Trimmed and lower-cased; "" means not informed. Stored as the e-mail of the person. Unique among people.
    * @maxLength 200
+   * @nullable
    */
-  personalEmail?: string;
-  /** Formatting is stripped; stored as 10 to 13 digits (DDD, optional country code). */
-  phone?: string;
+  personalEmail?: string | null;
+  /**
+   * Optional. Formatting is stripped; stored as 10 to 13 digits (DDD, optional country code). "" means not informed.
+   * @nullable
+   */
+  phone?: string | null;
   /**
    * @minimum 1
    * @maximum 20

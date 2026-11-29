@@ -17,7 +17,7 @@ export interface MyAssignmentResponseDto {
   lesson: AssignmentLessonResponseDto;
   role: AssignmentRole;
   source: AssignmentSource;
-  /** The latest status of the member in the lesson: the active one (pending or confirmed) when there is one, else the latest declined, cancelled or expired. A pending application of a lesson before today is answered as expired (GUS-179). */
+  /** The latest status of the member in the lesson: the active one (pending or confirmed) when there is one, else the latest declined, cancelled or expired. A pending application of a lesson before today is answered as expired (GUS-179). In a cancelled lesson: cancelled for an assignment and expired for an application that the cancellation ended (GUS-179, GUS-201). */
   status: AssignmentStatus;
   /** Why the system ended the assignment, a stable code for the front to translate: lesson_cancelled when the cancellation of the lesson made it cancelled or expired (GUS-179). Null for what a person decided. */
   statusReason: AssignmentStatusReason | null;

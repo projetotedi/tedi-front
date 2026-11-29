@@ -29,11 +29,15 @@ describe("saveFile", () => {
     );
     const file = new Blob(["data;membro"], { type: "text/csv" });
 
-    saveFile(file, "hours_2026-03-01_2026-03-31.csv");
+    saveFile(file, "planilha_de_horas_membros_2026-03-01_2026-03-31.csv");
 
     expect(createObjectURL).toHaveBeenCalledWith(file);
     expect(clicked).toEqual([
-      { href: "blob:hours", download: "hours_2026-03-01_2026-03-31.csv", isInPage: true },
+      {
+        href: "blob:hours",
+        download: "planilha_de_horas_membros_2026-03-01_2026-03-31.csv",
+        isInPage: true,
+      },
     ]);
     expect(document.querySelector("a[download]")).toBeNull();
     expect(revokeObjectURL).not.toHaveBeenCalled();

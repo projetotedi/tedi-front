@@ -27,6 +27,30 @@ const SIZE_CLASSES = {
   fullscreen: "max-w-none",
 } as const satisfies Record<NonNullable<DialogProps["size"]>, string>;
 
+/**
+ * The X: a 44px touch target (`size-11`) with no background of its own, drawn as a 32px circle
+ * (`before:inset-1.5`) that lines up with the header (24px from the top and from the side, as the
+ * padding of the dialog). The circle sits under the icon because the button isolates its stacking.
+ */
+const CLOSE_TRIGGER_CLASSES =
+  "end-4.5 top-4.5 size-11 rounded-full bg-transparent before:absolute before:inset-1.5 before:-z-10 before:rounded-full before:bg-default hover:before:bg-default-hover";
+
+/**
+ * The header as tall as the circle of the X (`min-h-8`), with the title in its middle, so the body,
+ * the only part that scrolls, starts below the X; `pe-11` keeps the title 12px away from it.
+ */
+const HEADER_CLASSES = "min-h-8 justify-center pe-11";
+
+/** The description sits between the header and the body: `mb-2` is the gap the header leaves. */
+const DESCRIPTION_CLASSES = "mb-2 text-base text-muted";
+
+/**
+ * The body is the only part that scrolls (the header, the description and the footer stay). Its end
+ * side reaches into the padding of the dialog (`-me-4 pe-4`), so the scrollbar runs in that gutter,
+ * away from the fields, and the fields still end where the header and the footer do.
+ */
+const BODY_CLASSES = "-me-4 pe-4";
+
 export function Dialog({
   isOpen,
   onOpenChange,
@@ -63,18 +87,18 @@ export function Dialog({
         >
           <Modal.CloseTrigger
             aria-label={closeLabel}
-            className="min-h-11 min-w-11"
+            className={CLOSE_TRIGGER_CLASSES}
             isDisabled={!isDismissable}
           />
-          <Modal.Header>
+          <Modal.Header className={HEADER_CLASSES}>
             <Modal.Heading>{title}</Modal.Heading>
           </Modal.Header>
           {description ? (
-            <p id={descriptionId} className="text-base text-muted">
+            <p id={descriptionId} className={DESCRIPTION_CLASSES}>
               {description}
             </p>
           ) : null}
-          <Modal.Body>{children}</Modal.Body>
+          <Modal.Body className={BODY_CLASSES}>{children}</Modal.Body>
           {footer ? <Modal.Footer>{footer}</Modal.Footer> : null}
         </Modal.Dialog>
       </Modal.Container>

@@ -184,10 +184,21 @@
       "all": "Todos",
       "clearMember": "Voltar para Todos"
     },
+    "memberSearch": {
+      "idle": "Digite o nome ou o RA do membro.",
+      "loading": "Buscando membros…",
+      "error": "Não foi possível buscar os membros. Confira a conexão e digite de novo.",
+      "empty": "Nenhum membro encontrado.",
+      "results_one": "{{count}} membro encontrado",
+      "results_many": "{{count}} de membros encontrados",
+      "results_other": "{{count}} membros encontrados",
+      "more": "Mostrando os {{shown}} primeiros de {{total}}. Digite mais do nome para encontrar outros.",
+      "ra": "RA {{ra}}"
+    },
     "export": "Exportar relatório",
     "exportAll": "Exportar relatório de todos",
     "exportError": "Não foi possível exportar o relatório.",
-    "exportFileName": "banco-de-horas-{{period}}.csv",
+    "exportFileName": "planilha_de_horas_membros_{{from}}_{{to}}.csv",
     "totals": {
       "label": "Totais do período",
       "declared": "Total de horas lançadas",
@@ -212,9 +223,6 @@
       "loading": "Carregando membros…",
       "empty": "Nenhum lançamento neste período",
       "emptyDescription": "Quando os membros lançarem horas, elas aparecem aqui.",
-      "noResults": "Nenhum membro encontrado",
-      "noResultsDescription": "Nenhum membro combina com a busca. Tente outro nome.",
-      "clearSearch": "Limpar busca",
       "pagination": {
         "nav": "Páginas dos membros",
         "previous": "Página anterior",

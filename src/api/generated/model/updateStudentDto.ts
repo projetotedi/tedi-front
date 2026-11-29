@@ -8,8 +8,8 @@
 import type { AccessibilityNeed } from "./accessibilityNeed.ts";
 
 export interface UpdateStudentDto {
-  /** Category of what the person needs in class, never a diagnosis (RNF-13). Never null. */
-  accessibilityNeed?: AccessibilityNeed;
+  /** The whole list of categories of what the person needs in class, never a diagnosis (RNF-13): it replaces the stored one. Each once (a repeated one is 400 VALIDATION_FAILED); the empty list clears it. Omit to keep. Never null. */
+  accessibilityNeeds?: AccessibilityNeed[];
   /** YYYY-MM-DD, between 1900-01-01 and today (America/Sao_Paulo). Never null. */
   birthDate?: string;
   /**

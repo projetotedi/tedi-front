@@ -10,7 +10,10 @@ export interface ConfirmDialogProps {
   /** Corpo da confirmação: resumo da pessoa, avisos, notas. */
   children: ReactNode;
   confirmLabel: string;
-  /** Texto do botão enquanto `isConfirming`; sem ele, o botão mantém `confirmLabel`. */
+  /**
+   * Texto do botão enquanto `isConfirming`, ao lado do spinner. Sem ele, o botão mantém
+   * `confirmLabel` e o spinner fica por cima do rótulo: o botão não muda de largura ao confirmar.
+   */
   confirmingLabel?: string;
   cancelLabel: string;
   closeLabel: string;
@@ -23,6 +26,11 @@ export interface ConfirmDialogProps {
   tone?: "danger" | "primary";
   /** Falha da última tentativa. Aparece como alerta e recebe o foco. */
   errorMessage?: string;
+  /**
+   * A confirmação não pode ser feita agora (por exemplo, a última tentativa foi recusada e tentar
+   * de novo não mudaria nada): o botão fica desligado, e Voltar, X e Esc continuam.
+   */
+  isConfirmDisabled?: boolean;
 }
 
 /**
@@ -43,6 +51,7 @@ export function ConfirmDialog({
   isConfirming = false,
   tone = "primary",
   errorMessage,
+  isConfirmDisabled = false,
 }: ConfirmDialogProps): ReactElement {
   const errorRef = useRef<HTMLDivElement>(null);
 
@@ -68,6 +77,8 @@ export function ConfirmDialog({
           <Button
             variant={tone === "danger" ? "danger" : "primary"}
             isLoading={isConfirming}
+            keepWidthWhileLoading={confirmingLabel === undefined}
+            isDisabled={isConfirmDisabled}
             onPress={onConfirm}
           >
             {isConfirming && confirmingLabel ? confirmingLabel : confirmLabel}

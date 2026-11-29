@@ -273,6 +273,8 @@
       "pickRequired": "Escolha um plano de aula para adicionar.",
       "optionsError": "Não foi possível carregar os planos de aula do catálogo. Tente de novo mais tarde.",
       "allAdded": "Todos os planos de aula do catálogo já estão na sequência.",
+      "noActivePlans": "Ainda não há planos de aula ativos no catálogo.",
+      "createLessonPlan": "Criar plano de aula",
       "limit": "A sequência pode ter no máximo {{max}} planos de aula.",
       "listLabel": "Sequência do curso",
       "listTitle_zero": "Sequência do curso — {{count}} planos",

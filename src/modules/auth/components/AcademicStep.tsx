@@ -3,7 +3,6 @@ import { useTranslation } from "react-i18next";
 
 import type { DepartmentResponseDto } from "@api/generated/model";
 
-import { REGISTRATION_LIMITS } from "../schemas/accept-invite-form.schema";
 import { InviteSelectField } from "./InviteSelectField";
 import { InviteTextField } from "./InviteTextField";
 import { STEP_HEADING_CLASS, type StepSectionProps } from "./step-section";
@@ -53,7 +52,8 @@ export function AcademicStep({
         <InviteTextField
           name="semester"
           label={t("invite.fields.semester.label")}
-          description={t("invite.fields.semester.hint", REGISTRATION_LIMITS)}
+          // Só o que digitar: o intervalo (1 a 20) fica para a mensagem de erro (QA de 28/11).
+          description={t("invite.fields.semester.hint")}
           inputMode="numeric"
           autoComplete="off"
           isRequired
@@ -84,6 +84,7 @@ export function AcademicStep({
             description={t("invite.fields.volunteerTermUrl.hint")}
             inputMode="url"
             autoComplete="off"
+            isRequired
             isDisabled={isDisabled}
           />
         </div>

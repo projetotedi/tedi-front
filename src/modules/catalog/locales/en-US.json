@@ -273,6 +273,8 @@
       "pickRequired": "Choose a lesson plan to add.",
       "optionsError": "Could not load the lesson plans of the catalog. Try again later.",
       "allAdded": "Every lesson plan of the catalog is already in the sequence.",
+      "noActivePlans": "There are no active lesson plans in the catalog yet.",
+      "createLessonPlan": "Create a lesson plan",
       "limit": "The sequence can have at most {{max}} lesson plans.",
       "listLabel": "Course sequence",
       "listTitle_zero": "Course sequence — {{count}} lesson plans",

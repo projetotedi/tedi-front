@@ -11,6 +11,8 @@ import { parseDate, type CalendarDate } from "@internationalized/date";
 import type { ReactElement, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
+import { FIELD_ACTION_CLASS, FIELD_ACTION_VISUAL_CLASS } from "./field-action";
+
 export interface DatePickerProps {
   label: ReactNode;
   /** The day as `YYYY-MM-DD`, the format of the API, or an empty string while there is none. */
@@ -74,9 +76,16 @@ export function DatePicker({
           <DateField.Input className="text-base sm:text-base">
             {(segment) => <DateField.Segment segment={segment} />}
           </DateField.Input>
-          <DateField.Suffix>
-            <HeroDatePicker.Trigger className="min-h-11 min-w-11">
-              <HeroDatePicker.TriggerIndicator />
+          {/* Flush with the end of the field, as the eye of the password: the 44px of the button are
+              the target of the touch, and what is drawn is the circle inside it. */}
+          <DateField.Suffix className="me-0">
+            <HeroDatePicker.Trigger
+              className={`min-h-11 w-11 min-w-11 justify-center p-0 ${FIELD_ACTION_CLASS}`}
+            >
+              <span data-slot="trigger-visual" className={FIELD_ACTION_VISUAL_CLASS}>
+                {/* The 20px of `FIELD_ACTION_ICON_CLASS`, on the box and on the svg inside it. */}
+                <HeroDatePicker.TriggerIndicator className="size-5 [&_svg]:size-5" />
+              </span>
             </HeroDatePicker.Trigger>
           </DateField.Suffix>
         </DateField.Group>

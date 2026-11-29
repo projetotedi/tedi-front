@@ -3,6 +3,8 @@ import { http, HttpResponse } from "msw";
 import {
   HourEntryEventType,
   HourEntryStatus,
+  MemberRegistrationStatus,
+  MemberStatus,
   type AdjustHourEntryDto,
   type ApiFieldErrorDto,
   type HourCategoryNoteResponseDto,
@@ -11,11 +13,15 @@ import {
   type HoursMemberTotalDto,
   type HoursSummaryResponseDto,
   type MemberHourEntryResponseDto,
+  type MemberListItemResponseDto,
+  type MemberRefDto,
   type RejectHourEntryDto,
   type SetHourCategoryNoteDto,
   type ValidateHourEntriesDto,
 } from "@api/generated/model";
 import { setNoteBodyNoteMax } from "@api/generated/zod/hours/hours";
+import { buildMyProfile } from "@modules/people/__tests__/handlers";
+import { Role } from "@shared/lib/role";
 
 import {
   ANA_ID,
@@ -28,6 +34,7 @@ import {
   buildReviewedEntries,
   buildTecnologiaSummary,
   DIEGO_ID,
+  TECNOLOGIA,
 } from "./bank-fixtures";
 
 /*
@@ -47,6 +54,13 @@ export interface BankStore {
   /** Every entry, of every status. */
   entries: MemberHourEntryResponseDto[];
   history: Map<string, HourEntryEventResponseDto[]>;
+  /**
+   * The rows of `GET /members`: every member of the project, whatever the scope (`members.list` is
+   * `all` for the director too), filtered by the query the way the API does.
+   */
+  directory: MemberListItemResponseDto[];
+  /** The department of the person logged in, in her profile (`GET /members/me`). */
+  profileDepartment: MemberRefDto["department"];
 }
 
 export interface BankRequest {
@@ -112,6 +126,33 @@ export function createBankStore(scope: "all" | "department" = "all"): BankStore 
     memberSummaries,
     entries,
     history,
+    directory: buildMembers().flatMap((row, index) =>
+      row.member === null ? [] : [buildDirectoryMember(row.member, index)],
+    ),
+    profileDepartment: scope === "all" ? null : TECNOLOGIA,
+  };
+}
+
+/** A row of `GET /members` for `member`: an active member with access and an approved registration. */
+export function buildDirectoryMember(
+  member: MemberRefDto,
+  index = 0,
+  overrides: Partial<MemberListItemResponseDto> = {},
+): MemberListItemResponseDto {
+  return {
+    id: member.id,
+    name: member.name,
+    ra: `2024${String(index + 1).padStart(5, "0")}`,
+    role: Role.member,
+    department: member.department,
+    mainFunction: null,
+    joinedAt: "2024-03-01",
+    exitDate: null,
+    exitReason: null,
+    status: MemberStatus.active,
+    accessEnabled: true,
+    registrationStatus: MemberRegistrationStatus.approved,
+    ...overrides,
   };
 }
 
@@ -424,10 +465,46 @@ export function bankHandlers(store: BankStore, spies: BankSpies = createBankSpie
           status: 200,
           headers: {
             "Content-Type": "text/csv; charset=utf-8",
-            "Content-Disposition": `attachment; filename="hours_${from}_${to}.csv"`,
+            "Content-Disposition": `attachment; filename="planilha_de_horas_membros_${from}_${to}.csv"`,
           },
         },
       );
+    }),
+  ];
+}
+
+/**
+ * `GET /members` (the search of "Buscar membro") and `GET /members/me` (the department of a
+ * director), over `store`. They are apart from `bankHandlers` because the screens of other modules
+ * that mount the hours with it answer these routes with their own handlers.
+ */
+export function bankMemberHandlers(store: BankStore, spies: BankSpies = createBankSpies()) {
+  async function record(request: Request): Promise<URL> {
+    const url = new URL(request.url);
+    spies.requests.push({ method: request.method, url, body: undefined });
+    return url;
+  }
+
+  return [
+    http.get("*/members", async ({ request }) => {
+      const url = await record(request);
+      const search = url.searchParams.get("search");
+      const departmentId = url.searchParams.get("departmentId");
+      const registrationStatus = url.searchParams.get("registrationStatus");
+      const found = store.directory.filter(
+        (row) =>
+          (search === null ||
+            normalize(row.name).includes(normalize(search)) ||
+            (row.ra ?? "").includes(search)) &&
+          (departmentId === null || row.department?.id === departmentId) &&
+          (registrationStatus === null || row.registrationStatus === registrationStatus),
+      );
+      return HttpResponse.json({ ...paginate(found, url), total: found.length });
+    }),
+
+    http.get("*/members/me", async ({ request }) => {
+      await record(request);
+      return HttpResponse.json(buildMyProfile({ department: store.profileDepartment }));
     }),
   ];
 }

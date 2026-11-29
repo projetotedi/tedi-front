@@ -57,6 +57,33 @@ describe("Button", () => {
     expect(spinner).toHaveAttribute("aria-hidden", "true");
   });
 
+  it("puts the spinner over the content when it keeps its width while loading", () => {
+    render(
+      <Button isLoading keepWidthWhileLoading>
+        Remover matrícula
+      </Button>,
+    );
+
+    const button = screen.getByRole("button", { name: "Remover matrícula" });
+    const label = screen.getByText("Remover matrícula");
+    const overlay = button.querySelector("[data-slot='spinner']")?.parentElement;
+    // The label stays in the row, only invisible, so the width is the same; the spinner is out of
+    // the row, over it.
+    expect(button).toHaveTextContent(/^Remover matrícula$/);
+    expect(label).toHaveClass("opacity-0");
+    expect(overlay).toHaveAttribute("aria-hidden", "true");
+    expect(overlay).toHaveClass("absolute", "inset-0");
+    expect(overlay).not.toContainElement(label);
+  });
+
+  it("shows the content as it is when it keeps its width but is idle", () => {
+    render(<Button keepWidthWhileLoading>Remover matrícula</Button>);
+
+    const button = screen.getByRole("button", { name: "Remover matrícula" });
+    expect(button.querySelector("[data-slot='spinner']")).not.toBeInTheDocument();
+    expect(screen.getByText("Remover matrícula")).toBe(button);
+  });
+
   it("does not show a spinner when idle", () => {
     render(<Button>Salvar</Button>);
 

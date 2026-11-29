@@ -1,14 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
-import {
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-  type ReactElement,
-  type ReactNode,
-} from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ReactElement } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 
@@ -64,17 +56,6 @@ interface DialogCallbacks {
 export type CourseFormDialogProps =
   | (DialogCallbacks & { mode: "create" })
   | (DialogCallbacks & { mode: "edit"; courseId: string });
-
-function RequiredLabel({ children }: { children: ReactNode }): ReactElement {
-  return (
-    <>
-      {children}
-      <span className="ms-0.5 text-danger" aria-hidden="true">
-        *
-      </span>
-    </>
-  );
-}
 
 function LoadingPlaceholder({ label }: { label: string }): ReactElement {
   return (
@@ -233,7 +214,7 @@ function CourseForm({
         control={control}
         render={({ field, fieldState }) => (
           <TextField
-            label={<RequiredLabel>{t("course.form.name")}</RequiredLabel>}
+            label={t("course.form.name")}
             value={field.value}
             onChange={field.onChange}
             onBlur={field.onBlur}
@@ -252,7 +233,7 @@ function CourseForm({
           control={control}
           render={({ field, fieldState }) => (
             <Select
-              label={<RequiredLabel>{t("course.form.category")}</RequiredLabel>}
+              label={t("course.form.category")}
               options={categoryOptions}
               value={field.value === "" ? null : field.value}
               onChange={field.onChange}
@@ -301,7 +282,7 @@ function CourseForm({
         control={control}
         render={({ field, fieldState }) => (
           <TextArea
-            label={<RequiredLabel>{t("course.form.description")}</RequiredLabel>}
+            label={t("course.form.description")}
             rows={3}
             value={field.value}
             onChange={field.onChange}

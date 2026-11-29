@@ -101,8 +101,8 @@
         "type": "object"
       },
       "AccessibilityNeed": {
-        "description": "Category. What the person needs in class, never a diagnosis (RNF-13).",
-        "enum": ["none", "visual", "hearing", "motor", "cognitive", "other"],
+        "description": "One category of accessibility need: what the person needs in class, never a diagnosis (RNF-13).",
+        "enum": ["visual", "hearing", "motor", "cognitive", "other"],
         "type": "string"
       },
       "AdjustHourEntryDto": {
@@ -2160,14 +2160,14 @@
       },
       "CreateStudentDto": {
         "properties": {
-          "accessibilityNeed": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/AccessibilityNeed"
-              }
-            ],
-            "default": "none",
-            "description": "Category. What the person needs in class, never a diagnosis (RNF-13)."
+          "accessibilityNeeds": {
+            "default": [],
+            "description": "Categories, each once (a repeated one is 400 VALIDATION_FAILED); empty or omitted means no need, never null. Stored and answered in the order of the enum. What the person needs in class, never a diagnosis (RNF-13).",
+            "example": ["visual", "hearing"],
+            "items": {
+              "$ref": "#/components/schemas/AccessibilityNeed"
+            },
+            "type": "array"
           },
           "birthDate": {
             "description": "YYYY-MM-DD, between 1900-01-01 and today (America/Sao_Paulo).",
@@ -2505,15 +2505,14 @@
       },
       "EnrollmentStudentResponseDto": {
         "properties": {
-          "accessibilityNeed": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/AccessibilityNeed"
-              }
-            ],
-            "description": "null when the caller cannot see students (students.view).",
-            "example": "none",
-            "nullable": true
+          "accessibilityNeeds": {
+            "description": "Categories, in the order of the enum; empty means no need. null when the caller cannot see students (students.view).",
+            "example": ["hearing"],
+            "items": {
+              "$ref": "#/components/schemas/AccessibilityNeed"
+            },
+            "nullable": true,
+            "type": "array"
           },
           "age": {
             "description": "Whole years today in America/Sao_Paulo.",
@@ -2537,7 +2536,7 @@
             "type": "string"
           }
         },
-        "required": ["id", "name", "age", "phone", "accessibilityNeed"],
+        "required": ["id", "name", "age", "phone", "accessibilityNeeds"],
         "type": "object"
       },
       "EnrollmentWarningCode": {
@@ -5368,14 +5367,16 @@
             "type": "string"
           },
           "personalEmail": {
-            "description": "Trimmed and lower-cased. Stored as the e-mail of the person. Unique among people.",
+            "description": "Optional. Trimmed and lower-cased; \"\" means not informed. Stored as the e-mail of the person. Unique among people.",
             "example": "ana.torres@example.com",
             "maxLength": 200,
+            "nullable": true,
             "type": "string"
           },
           "phone": {
-            "description": "Formatting is stripped; stored as 10 to 13 digits (DDD, optional country code).",
+            "description": "Optional. Formatting is stripped; stored as 10 to 13 digits (DDD, optional country code). \"\" means not informed.",
             "example": "(11) 98181-3030",
+            "nullable": true,
             "type": "string"
           },
           "ra": {
@@ -5401,24 +5402,22 @@
             "nullable": true
           },
           "volunteerTermUrl": {
-            "description": "Link to the volunteer term in Drive (RF-011). HTTPS only.",
+            "description": "Link to the signed volunteer term in Drive (RF-011). HTTPS only. Required: no one signs up without it.",
             "example": "https://drive.google.com/file/d/exemplo/view",
             "maxLength": 500,
-            "nullable": true,
             "type": "string"
           }
         },
         "required": [
           "name",
           "ra",
-          "personalEmail",
           "birthDate",
           "cpf",
-          "phone",
           "institutionalEmail",
           "course",
           "semester",
-          "className"
+          "className",
+          "volunteerTermUrl"
         ],
         "type": "object"
       },
@@ -5755,7 +5754,7 @@
                 "$ref": "#/components/schemas/AssignmentStatus"
               }
             ],
-            "description": "The latest status of the member in the lesson: the active one (pending or confirmed) when there is one, else the latest declined, cancelled or expired. A pending application of a lesson before today is answered as expired (GUS-179).",
+            "description": "The latest status of the member in the lesson: the active one (pending or confirmed) when there is one, else the latest declined, cancelled or expired. A pending application of a lesson before today is answered as expired (GUS-179). In a cancelled lesson: cancelled for an assignment and expired for an application that the cancellation ended (GUS-179, GUS-201).",
             "example": "pending"
           },
           "statusReason": {
@@ -5781,7 +5780,7 @@
             "type": "string"
           },
           "items": {
-            "description": "One item per lesson of the period where the member has an assignment, soonest first (by date, start time and id). Not paginated: the period holds at most 42 days.",
+            "description": "One item per lesson of the period where the member has an assignment, cancelled lessons included (the assignment the cancellation ended shows as cancelled, the application as expired, both with statusReason lesson_cancelled, GUS-201), soonest first (by date, start time and id, the cancelled ones among the others). Not paginated: the period holds at most 42 days.",
             "items": {
               "$ref": "#/components/schemas/MyAssignmentResponseDto"
             },
@@ -5803,7 +5802,7 @@
       "MyAssignmentsTotalsDto": {
         "properties": {
           "confirmed": {
-            "description": "Items with status confirmed.",
+            "description": "Items with status confirmed. A cancelled lesson counts in no total, whatever the status of its item (GUS-201).",
             "example": 2,
             "type": "integer"
           },
@@ -5813,12 +5812,12 @@
             "type": "integer"
           },
           "pending": {
-            "description": "Items with status pending (Aguardando confirmação): an application or a direct assignment still waiting. An expired application is not one (GUS-179).",
+            "description": "Items with status pending (Aguardando confirmação): an application or a direct assignment still waiting. An expired application is not one (GUS-179). A cancelled lesson counts in no total, whatever the status of its item (GUS-201).",
             "example": 1,
             "type": "integer"
           },
           "upcoming": {
-            "description": "Lessons of the period where the member is pending or confirmed (Próximas aulas): always confirmed plus pending. It counts the whole period, including days before today when `from` is in the past; without `from` the period starts today.",
+            "description": "Lessons of the period where the member is pending or confirmed (Próximas aulas): always confirmed plus pending. It counts the whole period, including days before today when `from` is in the past; without `from` the period starts today. A cancelled lesson counts in no total, whatever the status of its item (GUS-201).",
             "example": 3,
             "type": "integer"
           }
@@ -5883,6 +5882,11 @@
             "nullable": true,
             "type": "string"
           },
+          "hasMemberProfile": {
+            "description": "Whether the person has a member profile: true for a member (whose own data PATCH /members/me edits), false for the seeded admin and the coordinators without one. When false, every member field is null.",
+            "example": true,
+            "type": "boolean"
+          },
           "institutionalEmail": {
             "description": "Null for a person without a member profile (e.g. the seeded admin).",
             "example": "ana.torres@example.edu",
@@ -5914,7 +5918,7 @@
             "type": "string"
           },
           "personalEmail": {
-            "description": "Personal e-mail of the member registration (the same value as email). Null for a person without a member profile (e.g. the seeded admin).",
+            "description": "Personal e-mail of the member registration (the same value as email). Null for a person without a member profile (e.g. the seeded admin). Null too for a member who did not inform one (optional since the QA of 28/11): whether the person is a member is hasMemberProfile, never this field.",
             "example": "ana.torres@example.com",
             "nullable": true,
             "type": "string"
@@ -5967,6 +5971,7 @@
           "phone",
           "email",
           "personalEmail",
+          "hasMemberProfile",
           "address",
           "city",
           "state",
@@ -6651,14 +6656,13 @@
       },
       "StudentByEnrollmentItemResponseDto": {
         "properties": {
-          "accessibilityNeed": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/AccessibilityNeed"
-              }
-            ],
-            "description": "Category of what the student needs in class, never a diagnosis (RNF-13).",
-            "example": "none"
+          "accessibilityNeeds": {
+            "description": "Categories of what the student needs in class, never a diagnosis (RNF-13), in the order of the enum; empty means no need.",
+            "example": [],
+            "items": {
+              "$ref": "#/components/schemas/AccessibilityNeed"
+            },
+            "type": "array"
           },
           "age": {
             "description": "Whole years today in America/Sao_Paulo.",
@@ -6712,7 +6716,7 @@
           "age",
           "phone",
           "email",
-          "accessibilityNeed",
+          "accessibilityNeeds",
           "createdAt",
           "currentClasses"
         ],
@@ -6720,14 +6724,13 @@
       },
       "StudentDetailDto": {
         "properties": {
-          "accessibilityNeed": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/AccessibilityNeed"
-              }
-            ],
-            "description": "Category. What the person needs in class, never a diagnosis (RNF-13).",
-            "example": "visual"
+          "accessibilityNeeds": {
+            "description": "Categories, each once, in the order of the enum; empty means no need. What the person needs in class, never a diagnosis (RNF-13).",
+            "example": ["visual"],
+            "items": {
+              "$ref": "#/components/schemas/AccessibilityNeed"
+            },
+            "type": "array"
           },
           "age": {
             "description": "Whole years today in America/Sao_Paulo.",
@@ -6842,7 +6845,7 @@
           "hasComputer",
           "howFoundUs",
           "emergencyContact",
-          "accessibilityNeed",
+          "accessibilityNeeds",
           "supportResource",
           "classNeeds",
           "createdAt",
@@ -6954,14 +6957,13 @@
       },
       "StudentListItemResponseDto": {
         "properties": {
-          "accessibilityNeed": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/AccessibilityNeed"
-              }
-            ],
-            "description": "Category of what the student needs in class, never a diagnosis (RNF-13).",
-            "example": "none"
+          "accessibilityNeeds": {
+            "description": "Categories of what the student needs in class, never a diagnosis (RNF-13), in the order of the enum; empty means no need.",
+            "example": [],
+            "items": {
+              "$ref": "#/components/schemas/AccessibilityNeed"
+            },
+            "type": "array"
           },
           "age": {
             "description": "Whole years today in America/Sao_Paulo.",
@@ -7008,7 +7010,7 @@
           "age",
           "phone",
           "email",
-          "accessibilityNeed",
+          "accessibilityNeeds",
           "createdAt"
         ],
         "type": "object"
@@ -7019,14 +7021,13 @@
       },
       "StudentResponseDto": {
         "properties": {
-          "accessibilityNeed": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/AccessibilityNeed"
-              }
-            ],
-            "description": "Category. What the person needs in class, never a diagnosis (RNF-13).",
-            "example": "visual"
+          "accessibilityNeeds": {
+            "description": "Categories, each once, in the order of the enum; empty means no need. What the person needs in class, never a diagnosis (RNF-13).",
+            "example": ["visual"],
+            "items": {
+              "$ref": "#/components/schemas/AccessibilityNeed"
+            },
+            "type": "array"
           },
           "age": {
             "description": "Whole years today in America/Sao_Paulo.",
@@ -7151,7 +7152,7 @@
           "howFoundUs",
           "emergencyContactName",
           "emergencyContactPhone",
-          "accessibilityNeed",
+          "accessibilityNeeds",
           "supportResource",
           "classNeeds",
           "archivedAt",
@@ -7468,7 +7469,7 @@
         "type": "object"
       },
       "UpdateMemberDto": {
-        "description": "Every field is optional: omit to keep. Null clears address, city, state and volunteerTermUrl; every other field is never null. The access profile (role) and the access are not edited here: see PATCH /access/:id/role and /enabled.",
+        "description": "Every field is optional: omit to keep. Null clears email, phone, address, city and state; every other field is never null (the volunteer term is replaced, never erased). The access profile (role) and the access are not edited here: see PATCH /access/:id/role and /enabled.",
         "properties": {
           "address": {
             "example": "Rua das Acácias, 120, apto 42",
@@ -7511,9 +7512,10 @@
             "type": "string"
           },
           "email": {
-            "description": "Personal e-mail. Omit to keep. Never null. Trimmed and lower-cased; unique among people (409 EMAIL_ALREADY_IN_USE).",
+            "description": "Personal e-mail. Omit to keep; null (or blank) clears it. Trimmed and lower-cased; unique among people (409 EMAIL_ALREADY_IN_USE).",
             "example": "ana.torres@example.com",
             "maxLength": 200,
+            "nullable": true,
             "type": "string"
           },
           "institutionalEmail": {
@@ -7539,8 +7541,9 @@
             "type": "string"
           },
           "phone": {
-            "description": "Formatting is stripped; stored as 10 to 13 digits (DDD, optional country code).",
+            "description": "Optional. Formatting is stripped; stored as 10 to 13 digits (DDD, optional country code). \"\" means not informed.",
             "example": "(11) 98181-3030",
+            "nullable": true,
             "type": "string"
           },
           "ra": {
@@ -7566,17 +7569,16 @@
             "nullable": true
           },
           "volunteerTermUrl": {
-            "description": "Link to the volunteer term in Drive (RF-011). HTTPS only.",
+            "description": "Link to the signed volunteer term in Drive (RF-011). HTTPS only. Required: no one signs up without it.",
             "example": "https://drive.google.com/file/d/exemplo/view",
             "maxLength": 500,
-            "nullable": true,
             "type": "string"
           }
         },
         "type": "object"
       },
       "UpdateMyProfileDto": {
-        "description": "Every field is optional: omit to keep. Null clears address, city and state; every other field is never null. Name, RA, CPF, birth date, department, main function, join date, volunteer term, access profile and participation are not edited here: the whitelist drops them.",
+        "description": "Every field is optional: omit to keep. Null clears personalEmail, phone, address, city and state; every other field is never null. Name, RA, CPF, birth date, department, main function, join date, volunteer term, access profile and participation are not edited here: the whitelist drops them.",
         "properties": {
           "address": {
             "example": "Rua das Acácias, 120, apto 42",
@@ -7608,14 +7610,16 @@
             "type": "string"
           },
           "personalEmail": {
-            "description": "Trimmed and lower-cased. Stored as the e-mail of the person. Unique among people.",
+            "description": "Optional. Trimmed and lower-cased; \"\" means not informed. Stored as the e-mail of the person. Unique among people.",
             "example": "ana.torres@example.com",
             "maxLength": 200,
+            "nullable": true,
             "type": "string"
           },
           "phone": {
-            "description": "Formatting is stripped; stored as 10 to 13 digits (DDD, optional country code).",
+            "description": "Optional. Formatting is stripped; stored as 10 to 13 digits (DDD, optional country code). \"\" means not informed.",
             "example": "(11) 98181-3030",
+            "nullable": true,
             "type": "string"
           },
           "semester": {
@@ -7639,13 +7643,13 @@
       },
       "UpdateStudentDto": {
         "properties": {
-          "accessibilityNeed": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/AccessibilityNeed"
-              }
-            ],
-            "description": "Category of what the person needs in class, never a diagnosis (RNF-13). Never null."
+          "accessibilityNeeds": {
+            "description": "The whole list of categories of what the person needs in class, never a diagnosis (RNF-13): it replaces the stored one. Each once (a repeated one is 400 VALIDATION_FAILED); the empty list clears it. Omit to keep. Never null.",
+            "example": ["visual", "hearing"],
+            "items": {
+              "$ref": "#/components/schemas/AccessibilityNeed"
+            },
+            "type": "array"
           },
           "birthDate": {
             "description": "YYYY-MM-DD, between 1900-01-01 and today (America/Sao_Paulo). Never null.",
@@ -15301,7 +15305,7 @@
                 }
               }
             },
-            "description": "The lessons of the period (four weeks from today by default) where the member is assigned or applied, with the role and the latest status of each, and the totals of the top of the screen. No note."
+            "description": "The lessons of the period (four weeks from today by default), cancelled ones included, where the member is assigned or applied, with the role and the latest status of each, and the totals of the top of the screen. The totals leave the cancelled lessons out. No note."
           },
           "400": {
             "content": {
@@ -15800,7 +15804,7 @@
                 }
               }
             },
-            "description": "The lessons of the period, from today on and not done, of active classes, that have an open place for some role and where the member holds no place, with the coverage and the open roles of each, soonest first. Not paginated."
+            "description": "The lessons of the period, from today on, not done and not cancelled, of active classes, that have an open place for some role and where the member holds no place, with the coverage and the open roles of each, soonest first. Not paginated."
           },
           "400": {
             "content": {
@@ -17651,7 +17655,7 @@
             }
           },
           {
-            "description": "One or more categories, comma separated (none, visual, hearing, motor, cognitive, other), or any: every category but none. The students of any of them. Omitted or empty lists every category.",
+            "description": "One or more values, comma separated: a category (visual, hearing, motor, cognitive, other) lists the students that have it among their accessibilityNeeds; none, the students without any; any, the students with at least one. The students of any of the values. Omitted or empty lists every student.",
             "in": "query",
             "name": "accessibilityNeed",
             "required": false,

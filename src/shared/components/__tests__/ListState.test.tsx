@@ -55,6 +55,20 @@ describe("ListState", () => {
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
+  it("draws Limpar filtros in outline, apart from the secondary buttons of the screen", () => {
+    render(
+      <ListState
+        variant="noResults"
+        title="Nada encontrado"
+        action={{ label: "Limpar filtros", onPress: vi.fn() }}
+      />,
+    );
+
+    const clear = screen.getByRole("button", { name: "Limpar filtros" });
+    expect(clear).toHaveClass("button--outline");
+    expect(clear).not.toHaveClass("button--secondary");
+  });
+
   it("error is an alert that keeps the retry button outside of it", () => {
     render(
       <ListState

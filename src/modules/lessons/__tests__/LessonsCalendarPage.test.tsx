@@ -582,6 +582,72 @@ describe("LessonsCalendarPage", () => {
       expect(screen.getByRole("status")).toBe(region);
     });
 
+    it("keeps the legend and the status region on the page while the first period loads", async () => {
+      const pending = createDeferred();
+      server.use(
+        listClassesHandler(),
+        listCoursesHandler(),
+        listLessonPlansHandler(),
+        listLessonsCalendarHandler({ response: [], delay: pending.promise }),
+      );
+      await renderWithProviders(<LessonsCalendarPage />);
+
+      await screen.findByText("Carregando o calendário…");
+      expect(screen.getByText("Monitores abaixo do esperado")).toBeInTheDocument();
+      const region = screen
+        .getAllByRole("status")
+        .find((candidate) => candidate.tagName === "P" && candidate.textContent === "");
+      expect(region).toBeDefined();
+
+      pending.resolve();
+      await waitFor(() => expect(region).toHaveTextContent("Nenhuma aula neste período"));
+      expect(screen.getByText("Monitores abaixo do esperado")).toBeInTheDocument();
+    });
+
+    it("keeps the message of an empty period while the next one comes, and names the new one when it comes empty", async () => {
+      const pending = createDeferred();
+      const user = userEvent.setup();
+      await renderPage({ lessons: [] });
+      const region = await screen.findByRole("status");
+      await waitFor(() => expect(region).toHaveTextContent("Nenhuma aula em março de 2026"));
+
+      server.use(listLessonsCalendarHandler({ response: [], delay: pending.promise }));
+      await user.click(button("Próximo mês"));
+
+      expect(await screen.findByRole("table", { name: "abril de 2026" })).toBeInTheDocument();
+      expect(gridTable().closest("[aria-busy]")).toHaveAttribute("aria-busy", "true");
+      expect(screen.getByText("Nenhuma aula neste período")).toBeInTheDocument();
+      expect(screen.getByText("Monitores abaixo do esperado")).toBeInTheDocument();
+      expect(screen.getByRole("status")).toBe(region);
+
+      pending.resolve();
+      await waitFor(() => expect(region).toHaveTextContent("Nenhuma aula em abril de 2026"));
+      expect(screen.getByText("Nenhuma aula neste período")).toBeInTheDocument();
+    });
+
+    it("keeps Limpar filtros while the next empty period comes, so its row does not change", async () => {
+      const pending = createDeferred();
+      const user = userEvent.setup();
+      await renderPage({
+        lessons: [],
+        route: `/lessons/calendar?view=week&date=2026-03-08&status=done&classId=${CLASS_ID}`,
+      });
+      await screen.findByRole("button", { name: "Limpar filtros" });
+
+      server.use(listLessonsCalendarHandler({ response: [], delay: pending.promise }));
+      await user.click(button("Próxima semana"));
+
+      expect(
+        await screen.findByRole("list", { name: /15\s.\s21 de março de 2026/ }),
+      ).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Limpar filtros" })).toBeInTheDocument();
+      pending.resolve();
+      await waitFor(() =>
+        expect(screen.getByRole("status")).toHaveTextContent(/15\s.\s21 de março de 2026/),
+      );
+      expect(screen.getByRole("button", { name: "Limpar filtros" })).toBeInTheDocument();
+    });
+
     it("an empty period shows the empty grid and says so, with no Limpar filtros when no filter is on", async () => {
       await renderPage({ lessons: [] });
 
@@ -600,6 +666,8 @@ describe("LessonsCalendarPage", () => {
       await screen.findByText("Nenhuma aula neste período");
 
       server.use(listLessonsCalendarHandler({ response: [KEYBOARD] }));
+      // In outline, apart from the secondary buttons of the bar (‹, ›, Hoje, Lista, Semana).
+      expect(screen.getByRole("button", { name: "Limpar filtros" })).toHaveClass("button--outline");
       await user.click(screen.getByRole("button", { name: "Limpar filtros" }));
 
       expect(

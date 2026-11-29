@@ -8,8 +8,8 @@
 import type { AccessibilityNeed } from "./accessibilityNeed.ts";
 
 export interface StudentResponseDto {
-  /** Category. What the person needs in class, never a diagnosis (RNF-13). */
-  accessibilityNeed: AccessibilityNeed;
+  /** Categories, each once, in the order of the enum; empty means no need. What the person needs in class, never a diagnosis (RNF-13). */
+  accessibilityNeeds: AccessibilityNeed[];
   /** Whole years today in America/Sao_Paulo. */
   age: number;
   /** @nullable */

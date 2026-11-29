@@ -12,7 +12,6 @@ import {
   type MemberFormFieldName,
   type MemberFormValues,
 } from "../schemas/member.schema";
-import { RequiredLabel } from "./RequiredLabel";
 import { StateSelect } from "./StateSelect";
 
 export interface MemberDataFieldsProps {
@@ -27,6 +26,8 @@ export interface MemberDataFieldsProps {
   isDepartmentsLoading: boolean;
   isDepartmentsError: boolean;
   onRetryDepartments: () => void;
+  /** The volunteer term has the asterisk when the member already has one: it is never erased. */
+  isVolunteerTermRequired: boolean;
 }
 
 /** The wrapper the dialog finds a field by, to give the focus to the first one with an error. */
@@ -60,6 +61,7 @@ export function MemberDataFields({
   isDepartmentsLoading,
   isDepartmentsError,
   onRetryDepartments,
+  isVolunteerTermRequired,
 }: MemberDataFieldsProps): ReactElement {
   const { t } = useTranslation("people");
 
@@ -89,7 +91,7 @@ export function MemberDataFields({
       control={control}
       render={({ field, fieldState }) => (
         <TextField
-          label={extra.isRequired ? <RequiredLabel>{label}</RequiredLabel> : label}
+          label={label}
           type={extra.type}
           value={field.value}
           onChange={(value) => field.onChange(extra.format ? extra.format(value) : value)}
@@ -113,7 +115,7 @@ export function MemberDataFields({
       control={control}
       render={({ field, fieldState }) => (
         <DatePicker
-          label={<RequiredLabel>{label}</RequiredLabel>}
+          label={label}
           value={field.value}
           onChange={field.onChange}
           onBlur={field.onBlur}
@@ -146,7 +148,6 @@ export function MemberDataFields({
               inputMode: "tel",
               autoComplete: "tel",
               placeholder: t("member.edit.fields.phonePlaceholder"),
-              isRequired: true,
               format: maskPhone,
             })}
           </Field>
@@ -154,7 +155,6 @@ export function MemberDataFields({
             {textField("email", t("member.edit.fields.email"), {
               type: "email",
               autoComplete: "email",
-              isRequired: true,
             })}
           </Field>
           <Field name="cpf">
@@ -214,7 +214,7 @@ export function MemberDataFields({
           <Field name="semester">
             {textField("semester", t("member.edit.fields.semester"), {
               inputMode: "numeric",
-              description: t("member.edit.fields.semesterHint", MEMBER_LIMITS),
+              description: t("member.edit.fields.semesterHint"),
               isRequired: true,
             })}
           </Field>
@@ -264,6 +264,7 @@ export function MemberDataFields({
             {textField("volunteerTermUrl", t("member.edit.fields.volunteerTermUrl"), {
               inputMode: "url",
               description: t("member.edit.fields.volunteerTermHint"),
+              isRequired: isVolunteerTermRequired,
             })}
           </Field>
         </div>

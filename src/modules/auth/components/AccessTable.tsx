@@ -39,10 +39,6 @@ export interface AccessTableProps {
   onRowClick?: (row: MemberListItemResponseDto) => void;
 }
 
-// Row highlight of the Figma: light background (from DataTable) + 3px accent bar on the left.
-const CLICKABLE_ROW_CLASS =
-  "hover:shadow-[inset_3px_0_0_var(--accent)] focus-within:shadow-[inset_3px_0_0_var(--accent)]";
-
 function isActiveApproved(row: MemberListItemResponseDto): boolean {
   return (
     row.status === MemberStatus.active &&
@@ -107,7 +103,7 @@ export function AccessTable({
       render: (row) => (
         <Link
           to={memberDetailPath(row.id)}
-          className="inline-flex min-h-11 items-center rounded-sm font-medium underline-offset-2 hover:underline outline-hidden focus-visible:ring-3 focus-visible:ring-focus"
+          className="-mx-1 inline-flex min-h-11 items-center rounded-sm px-1 font-medium underline-offset-2 hover:underline outline-hidden focus-visible:ring-3 focus-visible:ring-focus"
         >
           {row.name}
         </Link>
@@ -194,7 +190,6 @@ export function AccessTable({
       caption={t("access.people.caption")}
       tableClassName="table-fixed min-w-[960px]"
       onRowClick={onRowClick}
-      rowClassName={onRowClick ? CLICKABLE_ROW_CLASS : undefined}
     />
   );
 }

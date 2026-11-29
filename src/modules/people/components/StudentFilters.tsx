@@ -7,6 +7,7 @@ import { Select, TextField, type SelectOption } from "@shared/ui";
 
 import {
   ANY_ACCESSIBILITY,
+  NO_ACCESSIBILITY,
   usesEnrollmentSource,
   type StudentFilterKey,
   type StudentFilterValues,
@@ -95,6 +96,7 @@ export function StudentFilters({
         options={[
           { id: "", label: t("students.filters.allFeminine") },
           { id: ANY_ACCESSIBILITY, label: t("students.filters.anyAccessibility") },
+          { id: NO_ACCESSIBILITY, label: t("student.noAccessibilityNeed") },
           ...Object.values(AccessibilityNeed).map((need) => ({
             id: need,
             label: t(`student.accessibilityNeed.${need}`),

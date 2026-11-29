@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { createMemoryRouter, Navigate, RouterProvider } from "react-router-dom";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { AccessibilityNeed, type StudentDetailDto } from "@api/generated/model";
 import { AuthProvider, RequireRole } from "@modules/auth";
@@ -91,11 +91,6 @@ function titles(): string[] {
 }
 
 describe("The student detail inside the app layout", () => {
-  // The groups that are open are kept in the session of the tab, and they would leak between tests.
-  beforeEach(() => {
-    window.sessionStorage.clear();
-  });
-
   it("uses the static title Aluno on the topbar and on the tab, before and after the student arrives", async () => {
     const deferred = createDeferred();
     await renderApp(STUDENT_ROUTE, { delay: deferred.promise });
@@ -129,7 +124,7 @@ describe("The student detail inside the app layout", () => {
   it("keeps the title just as static for an archived student with another category", async () => {
     await renderApp(STUDENT_ROUTE, {
       student: buildStudentDetail({
-        accessibilityNeed: AccessibilityNeed.hearing,
+        accessibilityNeeds: [AccessibilityNeed.hearing],
         archivedAt: "2026-10-10T13:00:00.000Z",
         archiveReason: "Mudou de cidade",
       }),

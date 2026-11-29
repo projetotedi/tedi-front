@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 
+import { AccessibilityNeed } from "@api/generated/model";
+
 import { maskPhone } from "../lib/format";
 import { ageOn, isValidBirthDate } from "../lib/student";
 import { toStudentActionError } from "../lib/student-errors";
 import {
   emptyStudentFormValues,
   studentFormSchema,
+  toCreateStudentBody,
   toStudentFormValues,
   toUpdateStudentBody,
 } from "../schemas/student.schema";
@@ -71,6 +74,29 @@ describe("toUpdateStudentBody", () => {
     );
 
     expect(body).toEqual({ email: null, hasComputer: true, emergencyContactPhone: "1133334444" });
+  });
+
+  it("compares the accessibility needs by value and sends the whole list, in the order of the contract, when it changed", () => {
+    const initial = toStudentFormValues(
+      buildStudentDetail({ accessibilityNeeds: [AccessibilityNeed.visual] }),
+    );
+
+    // The same categories in a new array: nothing changed.
+    expect(toUpdateStudentBody({ ...initial, accessibilityNeeds: ["visual"] }, initial)).toEqual(
+      {},
+    );
+    expect(
+      toUpdateStudentBody({ ...initial, accessibilityNeeds: ["other", "visual"] }, initial),
+    ).toEqual({ accessibilityNeeds: [AccessibilityNeed.visual, AccessibilityNeed.other] });
+    expect(toUpdateStudentBody({ ...initial, accessibilityNeeds: [] }, initial)).toEqual({
+      accessibilityNeeds: [],
+    });
+  });
+});
+
+describe("toCreateStudentBody", () => {
+  it("sends the empty list of accessibility needs for a student without any", () => {
+    expect(toCreateStudentBody(emptyStudentFormValues()).accessibilityNeeds).toEqual([]);
   });
 });
 

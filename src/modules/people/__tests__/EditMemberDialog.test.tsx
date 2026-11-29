@@ -120,7 +120,11 @@ describe("EditMemberDialog", () => {
       expect(screen.getByText("CPF atual: ***.***.789-00. Preencha só para trocar.")).toBeVisible();
       expect(field("Endereço")).toHaveValue("Rua Domingos de Morais, 45 — apto 32");
       expect(field("RA")).toHaveValue("202400003");
+      // Required, with the asterisk drawn by the field itself: none of its own in the label.
+      expect(field("RA")).toBeRequired();
+      expect(screen.getByText("RA", { selector: "label" }).textContent).toBe("RA");
       expect(field("Período")).toHaveValue("5");
+      expect(field("Período")).toHaveAccessibleDescription("O número do período.");
       expect(field("Link do termo de voluntariado")).toHaveValue(
         "https://drive.google.com/file/d/termo-beatriz/view",
       );
@@ -252,6 +256,63 @@ describe("EditMemberDialog", () => {
       // The list of Membros and the one Nova alocação offers share this key.
       expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: getListMembersQueryKey() });
       expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: getListAccessQueryKey() });
+    });
+
+    it("takes the phone and the personal e-mail as optional and clears them with null", async () => {
+      const onUpdate = vi.fn();
+      server.use(updateMemberHandler({ onCall: onUpdate }));
+      const user = userEvent.setup();
+      const { onClose } = await renderForm();
+
+      expect(field("Telefone")).not.toBeRequired();
+      expect(field("E-mail pessoal")).not.toBeRequired();
+      await retype(user, "Telefone", "");
+      await retype(user, "E-mail pessoal", "");
+      await user.click(saveButton());
+
+      await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+      expect(onUpdate).toHaveBeenCalledExactlyOnceWith({
+        id: MEMBER_ID,
+        body: { phone: null, email: null },
+      });
+    });
+
+    it("keeps the volunteer term required for a member who has one: it is replaced, never erased", async () => {
+      const onUpdate = vi.fn();
+      server.use(updateMemberHandler({ onCall: onUpdate }));
+      const user = userEvent.setup();
+      await renderForm();
+
+      expect(field("Link do termo de voluntariado")).toBeRequired();
+      await retype(user, "Link do termo de voluntariado", "");
+      await user.click(saveButton());
+
+      expect(
+        await screen.findByText(
+          "Informe o link do termo de voluntariado. Ele pode ser trocado, mas não apagado.",
+        ),
+      ).toBeInTheDocument();
+      await waitFor(() => expect(field("Link do termo de voluntariado")).toHaveFocus());
+      expect(onUpdate).not.toHaveBeenCalled();
+    });
+
+    it("saves another field of a member without volunteer term, which stays optional", async () => {
+      const onUpdate = vi.fn();
+      server.use(updateMemberHandler({ onCall: onUpdate }));
+      const user = userEvent.setup();
+      const { onClose } = await renderForm({
+        member: buildMemberDetail({ volunteerTermUrl: null }),
+      });
+
+      expect(field("Link do termo de voluntariado")).not.toBeRequired();
+      await retype(user, "Curso da faculdade", "Pedagogia");
+      await user.click(saveButton());
+
+      await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+      expect(onUpdate).toHaveBeenCalledExactlyOnceWith({
+        id: MEMBER_ID,
+        body: { course: "Pedagogia" },
+      });
     });
 
     it("sends a typed CPF in digits, and the department the coordination chose", async () => {

@@ -19,20 +19,6 @@ export interface LessonsTableProps {
 }
 
 /**
- * The first column starts 12px in, so the 3px bar that shows on the row (hover and focus) does not
- * cover the first letter. The `!` is there because the default of the table, no padding at the
- * start of the first column, would otherwise win.
- */
-const FIRST_COLUMN_INSET = "first:pl-3!";
-
-/**
- * The bar of the row, 3px, in the color of the action: drawn on the first cell when the row is
- * hovered or has the focus inside, next to the pale blue the table already gives that row.
- */
-const ROW_BAR =
-  "relative before:absolute before:inset-y-0 before:left-0 before:w-[3px] before:bg-accent before:opacity-0 before:content-[''] group-hover:before:opacity-100 group-focus-within:before:opacity-100";
-
-/**
  * The table of the list of lessons, with the columns of the Figma: Turma, Data, Horário, Conteúdo
  * (the title of the lesson, a link to its screen, for the keyboard and the screen reader), Responsável
  * (the confirmed teacher, or a dash that a screen reader reads as "Não informado"), Status (a tag)
@@ -51,8 +37,7 @@ export function LessonsTable({ lessons, caption }: LessonsTableProps): ReactElem
   const columns: Column<LessonListItemResponseDto>[] = [
     {
       header: t("list.columns.class"),
-      headerClassName: `uppercase ${FIRST_COLUMN_INSET}`,
-      cellClassName: `${ROW_BAR} ${FIRST_COLUMN_INSET}`,
+      headerClassName: "uppercase",
       render: (lesson) => lesson.class.name,
     },
     {

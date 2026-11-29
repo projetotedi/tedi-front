@@ -59,6 +59,22 @@ export function toEnrollmentError(error: unknown): EnrollmentErrorKind {
 }
 
 /**
+ * The refusals of `removeEnrollment` that trying again would not change: the enrollment cannot be
+ * removed (409 `ENROLLMENT_NOT_REMOVABLE`), is gone (404 `ENROLLMENT_NOT_FOUND`) or is in an
+ * archived class (409 `CLASS_ARCHIVED`). A failure of the network or of the server (`network`,
+ * `unknown`) asks to try again, so it is not one of them.
+ */
+const FINAL_REMOVAL_REFUSALS: ReadonlySet<EnrollmentErrorKind> = new Set([
+  "notRemovable",
+  "enrollmentNotFound",
+  "classArchived",
+]);
+
+export function isFinalRemovalRefusal(kind: EnrollmentErrorKind): boolean {
+  return FINAL_REMOVAL_REFUSALS.has(kind);
+}
+
+/**
  * The seats left that a 409 `CLASS_FULL` carries, as a decimal string in `details[0].message`.
  * `null` when the refusal is another or does not say it.
  */

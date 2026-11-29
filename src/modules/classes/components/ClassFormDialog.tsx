@@ -1,14 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
-import {
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  type FormEvent,
-  type ReactElement,
-  type ReactNode,
-} from "react";
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactElement } from "react";
 import { Controller, useForm, type FieldErrors } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 
@@ -69,17 +61,6 @@ export interface ClassFormDialogProps {
   initialCourseId?: string;
   onClose: () => void;
   onSaved?: (saved: ClassResponseDto) => void;
-}
-
-function RequiredLabel({ children }: { children: ReactNode }): ReactElement {
-  return (
-    <>
-      {children}{" "}
-      <span className="text-danger" aria-hidden="true">
-        *
-      </span>
-    </>
-  );
 }
 
 interface ClassFormProps {
@@ -230,7 +211,7 @@ function ClassForm({
         render={({ field, fieldState }) => (
           <div data-field="courseId">
             <CourseSelect
-              label={<RequiredLabel>{t("course")}</RequiredLabel>}
+              label={t("course")}
               courses={courses}
               value={field.value}
               onChange={field.onChange}
@@ -254,7 +235,7 @@ function ClassForm({
         render={({ field, fieldState }) => (
           <div data-field="code">
             <TextField
-              label={<RequiredLabel>{t("code")}</RequiredLabel>}
+              label={t("code")}
               value={field.value}
               onChange={field.onChange}
               onBlur={field.onBlur}
@@ -274,7 +255,7 @@ function ClassForm({
         render={({ field, fieldState }) => (
           <div data-field="edition">
             <Combobox
-              label={<RequiredLabel>{t("edition")}</RequiredLabel>}
+              label={t("edition")}
               options={editionOptions}
               value={field.value}
               onChange={field.onChange}
@@ -295,7 +276,7 @@ function ClassForm({
         render={({ field, fieldState }) => (
           <div data-field="start">
             <DatePicker
-              label={<RequiredLabel>{t("start")}</RequiredLabel>}
+              label={t("start")}
               value={field.value}
               onChange={field.onChange}
               onBlur={field.onBlur}
@@ -313,7 +294,7 @@ function ClassForm({
         render={({ field, fieldState }) => (
           <div data-field="end">
             <DatePicker
-              label={<RequiredLabel>{t("end")}</RequiredLabel>}
+              label={t("end")}
               value={field.value}
               onChange={field.onChange}
               onBlur={field.onBlur}
@@ -349,7 +330,7 @@ function ClassForm({
         render={({ field, fieldState }) => (
           <div data-field="capacity">
             <TextField
-              label={<RequiredLabel>{t("capacity")}</RequiredLabel>}
+              label={t("capacity")}
               value={field.value}
               onChange={field.onChange}
               onBlur={field.onBlur}

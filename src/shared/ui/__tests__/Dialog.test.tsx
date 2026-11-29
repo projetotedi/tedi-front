@@ -32,6 +32,38 @@ describe("Dialog", () => {
     expect(dialog).toHaveAccessibleDescription("Escolha o perfil da pessoa convidada.");
   });
 
+  // jsdom has no layout: these check the classes that place the X and keep the body, the only part
+  // that scrolls, clear of it.
+  it("draws the X as a 32px circle on a 44px touch target, lined up with the header", () => {
+    render(<Harness />);
+
+    expect(screen.getByRole("button", { name: "Fechar" })).toHaveClass(
+      "size-11",
+      "top-4.5",
+      "end-4.5",
+      "bg-transparent",
+      "before:inset-1.5",
+    );
+  });
+
+  it("makes the header as tall as the X and keeps the title clear of it, so the body starts below", () => {
+    render(<Harness />);
+
+    const header = screen
+      .getByRole("heading", { name: "Gerar convite" })
+      .closest("[data-slot='modal-header']");
+    expect(header).toHaveClass("min-h-8", "pe-11");
+    expect(header).not.toContainElement(screen.getByText("Conteúdo do diálogo"));
+  });
+
+  it("runs the scrollbar of the body in a gutter of its own, away from the fields", () => {
+    render(<Harness />);
+
+    const body = screen.getByText("Conteúdo do diálogo").closest("[data-slot='modal-body']");
+    expect(body).toHaveClass("-me-4", "pe-4");
+    expect(body).not.toContainElement(screen.getByRole("button", { name: "Fechar" }));
+  });
+
   it("limits the dialog to 640px (the HeroUI md size would cap it at 448px)", () => {
     render(<Harness />);
 

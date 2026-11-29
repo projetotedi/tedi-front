@@ -55,27 +55,36 @@ describe("isStudentNotFound", () => {
 
 describe("hasAccessibilityRecord", () => {
   const empty = {
-    accessibilityNeed: AccessibilityNeed.none,
+    accessibilityNeeds: [],
     classNeeds: null,
     supportResource: null,
   };
 
-  it("is false when the category is none and nothing is written", () => {
+  it("is false when there is no category and nothing is written", () => {
     expect(hasAccessibilityRecord(empty)).toBe(false);
   });
 
-  it.each(Object.values(AccessibilityNeed).filter((need) => need !== AccessibilityNeed.none))(
+  it.each(Object.values(AccessibilityNeed))(
     "is true for the category %s, even with nothing written",
-    (accessibilityNeed) => {
-      expect(hasAccessibilityRecord({ ...empty, accessibilityNeed })).toBe(true);
+    (need) => {
+      expect(hasAccessibilityRecord({ ...empty, accessibilityNeeds: [need] })).toBe(true);
     },
   );
 
-  it("is true when the category is none but what the person needs in class is written", () => {
+  it("is true for more than one category", () => {
+    expect(
+      hasAccessibilityRecord({
+        ...empty,
+        accessibilityNeeds: [AccessibilityNeed.visual, AccessibilityNeed.hearing],
+      }),
+    ).toBe(true);
+  });
+
+  it("is true when there is no category but what the person needs in class is written", () => {
     expect(hasAccessibilityRecord({ ...empty, classNeeds: "Sentar perto da tela" })).toBe(true);
   });
 
-  it("is true when the category is none but a support resource is written", () => {
+  it("is true when there is no category but a support resource is written", () => {
     expect(hasAccessibilityRecord({ ...empty, supportResource: "Lupa" })).toBe(true);
   });
 

@@ -1,6 +1,11 @@
 import { useState } from "react";
 
 import { Button } from "./Button";
+import {
+  FIELD_ACTION_CLASS,
+  FIELD_ACTION_ICON_CLASS,
+  FIELD_ACTION_VISUAL_CLASS,
+} from "./field-action";
 import { TextField, type TextFieldProps } from "./TextField";
 
 export interface PasswordFieldProps extends Omit<TextFieldProps, "type" | "endContent"> {
@@ -20,11 +25,14 @@ export function PasswordField({ showLabel, hideLabel, ...fieldProps }: PasswordF
           type="button"
           isIconOnly
           variant="ghost"
+          className={FIELD_ACTION_CLASS}
           aria-label={isVisible ? hideLabel : showLabel}
           isDisabled={fieldProps.isDisabled}
           onPress={() => setIsVisible((visible) => !visible)}
         >
-          {isVisible ? <EyeOffIcon /> : <EyeIcon />}
+          <span data-slot="toggle-visual" className={FIELD_ACTION_VISUAL_CLASS}>
+            {isVisible ? <EyeOffIcon /> : <EyeIcon />}
+          </span>
         </Button>
       }
     />
@@ -40,8 +48,7 @@ const ICON_PROPS = {
   strokeWidth: 2,
   strokeLinecap: "round",
   strokeLinejoin: "round",
-  // 24px dentro do alvo de 44px (o HeroUI reduz svgs de botão para 16px).
-  className: "size-6",
+  className: FIELD_ACTION_ICON_CLASS,
 } as const;
 
 function EyeIcon() {

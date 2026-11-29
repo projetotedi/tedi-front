@@ -91,7 +91,7 @@ describe("InvitePage with an access invite", () => {
       expect(screen.getByLabelText(label)).toBeRequired();
     }
     expect(volunteerTermUrlField()).toBeVisible();
-    expect(volunteerTermUrlField()).not.toBeRequired();
+    expect(volunteerTermUrlField()).toBeRequired();
     expect(raField()).toHaveAccessibleDescription("Você vai entrar no sistema com este RA.");
     expect(screen.queryByLabelText("Nome completo")).not.toBeInTheDocument();
     expect(screen.getByText("* Campos obrigatórios")).toBeVisible();

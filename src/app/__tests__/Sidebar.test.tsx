@@ -1,13 +1,12 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router-dom";
+import { Link, MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import i18n from "@shared/i18n";
 import type { MenuGroup, MenuItem } from "@shared/lib/menu";
 
 import { Sidebar, type SidebarProps } from "../layouts/Sidebar";
-import { EXPANDED_GROUPS_STORAGE_KEY } from "../layouts/useExpandedMenuGroups";
 
 const groups: MenuGroup[] = [
   { id: "catalog", label: "common:nav.groups.catalog", icon: "catalog.svg" },
@@ -173,18 +172,69 @@ describe("Sidebar", () => {
     expect(isOpen("Pessoas")).toBe(true);
   });
 
-  it("keeps what the user opened for the next sidebar of the session", async () => {
-    const { unmount } = await renderSidebar("/profile");
-
+  it("leaves only the group of the new page open after choosing an item", async () => {
+    await renderSidebar("/lessons/calendar");
+    await userEvent.click(groupButton("Catálogo"));
     await userEvent.click(groupButton("Pessoas"));
-    expect(JSON.parse(sessionStorage.getItem(EXPANDED_GROUPS_STORAGE_KEY) as string)).toEqual([
-      "people",
-    ]);
+    expect(isOpen("Aulas")).toBe(true);
+
+    await userEvent.click(screen.getByRole("link", { name: "Alunos" }));
+
+    expect(isOpen("Pessoas")).toBe(true);
+    expect(screen.getByRole("link", { name: "Alunos" })).toHaveAttribute("aria-current", "page");
+    expect(isOpen("Aulas")).toBe(false);
+    expect(isOpen("Catálogo")).toBe(false);
+  });
+
+  it("closes what was opened by hand when the navigation stays in the same group", async () => {
+    await renderSidebar("/lessons");
+    await userEvent.click(groupButton("Turmas"));
+
+    await userEvent.click(screen.getByRole("link", { name: "Calendário" }));
+
+    expect(isOpen("Aulas")).toBe(true);
+    expect(isOpen("Turmas")).toBe(false);
+  });
+
+  it("keeps what was opened by hand when only the search of the URL changes (filters, page)", async () => {
+    await i18n.changeLanguage("pt-BR");
+    render(
+      <MemoryRouter initialEntries={["/lessons/calendar"]}>
+        <Sidebar navId="app-sidebar-nav" items={allItems} groups={groups} />
+        <Link to="/lessons/calendar?view=week&status=planned">Filtrar</Link>
+        <Link to="/lessons/calendar?view=week&status=planned&page=2">Página 2</Link>
+      </MemoryRouter>,
+    );
+    await userEvent.click(groupButton("Pessoas"));
+    await userEvent.click(groupButton("Aulas"));
+
+    await userEvent.click(screen.getByRole("link", { name: "Filtrar" }));
+    await userEvent.click(screen.getByRole("link", { name: "Página 2" }));
+
+    expect(isOpen("Pessoas")).toBe(true);
+    expect(isOpen("Aulas")).toBe(false);
+  });
+
+  it("closes every group when the new page is outside the menu", async () => {
+    await renderSidebar("/lessons/calendar");
+    await userEvent.click(groupButton("Pessoas"));
+
+    await userEvent.click(screen.getByRole("link", { name: "TEDI, ir para o início" }));
+
+    for (const name of ["Catálogo", "Turmas", "Aulas", "Pessoas"]) {
+      expect(isOpen(name)).toBe(false);
+    }
+  });
+
+  it("starts a new sidebar (the Drawer, when it opens) with only the group of the page", async () => {
+    const { unmount } = await renderSidebar("/lessons/calendar");
+    await userEvent.click(groupButton("Pessoas"));
     unmount();
 
-    await renderSidebar("/profile", { navId: "app-drawer-nav" });
-    expect(isOpen("Pessoas")).toBe(true);
-    expect(isOpen("Catálogo")).toBe(false);
+    await renderSidebar("/lessons/calendar", { navId: "app-drawer-nav" });
+
+    expect(isOpen("Aulas")).toBe(true);
+    expect(isOpen("Pessoas")).toBe(false);
   });
 
   it("calls onNavigate when an item is chosen", async () => {

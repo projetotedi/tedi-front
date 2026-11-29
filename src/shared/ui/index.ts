@@ -52,5 +52,11 @@ export { Tooltip } from "./Tooltip";
 export type { TooltipProps } from "./Tooltip";
 export { Combobox } from "./Combobox";
 export type { ComboboxProps } from "./Combobox";
+export { SearchCombobox } from "./SearchCombobox";
+export type {
+  SearchComboboxItem,
+  SearchComboboxProps,
+  SearchComboboxStatus,
+} from "./SearchCombobox";
 export { DatePicker } from "./DatePicker";
 export type { DatePickerProps } from "./DatePicker";

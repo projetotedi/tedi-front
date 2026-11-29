@@ -74,7 +74,8 @@ export const studentFormSchema = z.object({
     "emergencyContactNameTooLong",
   ),
   emergencyContactPhone: optionalPhone("phoneInvalid"),
-  accessibilityNeed: z.enum(AccessibilityNeed),
+  // Each category at most once: the MultiSelect never repeats one, and the API refuses a repeat.
+  accessibilityNeeds: z.array(z.enum(AccessibilityNeed)),
   supportResource: optionalText(STUDENT_LIMITS.supportResourceMax, "supportResourceTooLong"),
   classNeeds: optionalText(STUDENT_LIMITS.classNeedsMax, "classNeedsTooLong"),
 });
@@ -93,7 +94,7 @@ export function emptyStudentFormValues(): StudentFormValues {
     howFoundUs: "",
     emergencyContactName: "",
     emergencyContactPhone: "",
-    accessibilityNeed: AccessibilityNeed.none,
+    accessibilityNeeds: [],
     supportResource: "",
     classNeeds: "",
   };
@@ -121,10 +122,27 @@ export function toStudentFormValues(student: StudentDetailDto): StudentFormValue
     howFoundUs: student.howFoundUs ?? "",
     emergencyContactName: student.emergencyContact.name ?? "",
     emergencyContactPhone: maskPhone(student.emergencyContact.phone ?? ""),
-    accessibilityNeed: student.accessibilityNeed,
+    accessibilityNeeds: student.accessibilityNeeds,
     supportResource: student.supportResource ?? "",
     classNeeds: student.classNeeds ?? "",
   };
+}
+
+const NEED_ORDER: readonly AccessibilityNeed[] = Object.values(AccessibilityNeed);
+
+/**
+ * The categories in the order of the contract, each once: the API stores and answers them so, and
+ * the edit compares the list with the stored one element by element.
+ */
+function orderedNeeds(needs: readonly AccessibilityNeed[]): AccessibilityNeed[] {
+  return NEED_ORDER.filter((need) => needs.includes(need));
+}
+
+function sameValue(a: unknown, b: unknown): boolean {
+  if (Array.isArray(a) && Array.isArray(b)) {
+    return a.length === b.length && a.every((item, index) => item === b[index]);
+  }
+  return a === b;
 }
 
 /** The body the API takes: trimmed, the phones in digits and an empty field as `null`. */
@@ -146,7 +164,7 @@ function toBody(values: StudentFormValues): Required<CreateStudentDto> {
     howFoundUs: text(values.howFoundUs),
     emergencyContactName: text(values.emergencyContactName),
     emergencyContactPhone: phone(values.emergencyContactPhone),
-    accessibilityNeed: values.accessibilityNeed,
+    accessibilityNeeds: orderedNeeds(values.accessibilityNeeds),
     supportResource: text(values.supportResource),
     classNeeds: text(values.classNeeds),
   };
@@ -158,7 +176,8 @@ export function toCreateStudentBody(values: StudentFormValues): CreateStudentDto
 
 /**
  * Only what changed: the API leaves an omitted field as it is and clears one sent as `null`. An
- * empty object means nothing changed, and the form makes no request.
+ * empty object means nothing changed, and the form makes no request. The list of accessibility
+ * needs goes whole when it changed (the API replaces it), and `[]` clears it.
  */
 export function toUpdateStudentBody(
   values: StudentFormValues,
@@ -169,7 +188,7 @@ export function toUpdateStudentBody(
   const changed: Record<string, unknown> = {};
 
   for (const key of Object.keys(next) as (keyof CreateStudentDto)[]) {
-    if (next[key] !== before[key]) changed[key] = next[key];
+    if (!sameValue(next[key], before[key])) changed[key] = next[key];
   }
   return changed as UpdateStudentDto;
 }

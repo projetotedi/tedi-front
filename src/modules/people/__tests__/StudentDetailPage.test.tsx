@@ -150,16 +150,16 @@ describe("StudentDetailPage", () => {
       [AccessibilityNeed.motor, "Acessibilidade: motora"],
       [AccessibilityNeed.cognitive, "Acessibilidade: cognitiva"],
       [AccessibilityNeed.other, "Acessibilidade: outra"],
-    ])("names the category %s in the tag, in lower case", async (accessibilityNeed, tag) => {
-      await renderPage({ student: buildStudentDetail({ accessibilityNeed }) });
+    ])("names the category %s in the tag, in lower case", async (need, tag) => {
+      await renderPage({ student: buildStudentDetail({ accessibilityNeeds: [need] }) });
 
       expect(tags(header())).toContain(tag);
     });
 
-    it("has no tag of accessibility when the category is none", async () => {
+    it("has no tag of accessibility without a category", async () => {
       await renderPage({
         student: buildStudentDetail({
-          accessibilityNeed: AccessibilityNeed.none,
+          accessibilityNeeds: [],
           classNeeds: null,
           supportResource: null,
         }),
@@ -307,10 +307,10 @@ describe("StudentDetailPage", () => {
       expect(within(card(ACCESSIBILITY_TITLE)).queryByText(ACCESSIBILITY_EMPTY)).toBeNull();
     });
 
-    it("says there is no record, under the headers, for a student with none", async () => {
+    it("says there is no record, under the headers, for a student without category", async () => {
       await renderPage({
         student: buildStudentDetail({
-          accessibilityNeed: AccessibilityNeed.none,
+          accessibilityNeeds: [],
           classNeeds: null,
           supportResource: null,
         }),
@@ -323,10 +323,10 @@ describe("StudentDetailPage", () => {
       expect(within(table).queryByText("Nenhuma")).not.toBeInTheDocument();
     });
 
-    it("keeps the row of a none category that has text written, with Nenhuma in the category", async () => {
+    it("keeps the row without category that has text written, with Nenhuma in the category", async () => {
       await renderPage({
         student: buildStudentDetail({
-          accessibilityNeed: AccessibilityNeed.none,
+          accessibilityNeeds: [],
           classNeeds: "Prefere ficar perto da porta",
           supportResource: null,
         }),
@@ -340,6 +340,22 @@ describe("StudentDetailPage", () => {
       expect(within(table).queryByText(ACCESSIBILITY_EMPTY)).not.toBeInTheDocument();
       // No category, so no tag of accessibility in the header.
       expect(tags(header())).toEqual(["Ativa", "67 anos"]);
+    });
+
+    it("shows one tag per category in the row, in the order of the contract", async () => {
+      await renderPage({
+        student: buildStudentDetail({
+          accessibilityNeeds: [AccessibilityNeed.hearing, AccessibilityNeed.cognitive],
+        }),
+      });
+
+      const category = cellsOf(within(accessibilityTable()).getAllByRole("row")[1])[0];
+      expect(
+        within(category)
+          .getAllByRole("listitem")
+          .map((item) => item.textContent),
+      ).toEqual(["Auditiva", "Cognitiva"]);
+      expect(tags(header())).toContain("Acessibilidade: auditiva e cognitiva");
     });
 
     it("shows a dash, read as Não informado, for what is not written and for a deleted author", async () => {

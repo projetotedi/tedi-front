@@ -23,6 +23,7 @@ import {
   withLessonPlanFilters,
   withoutLessonPlanFilters,
 } from "../lib/lesson-plan-filters";
+import { wantsNewLessonPlan, withoutNewLessonPlan } from "../lib/lesson-plan-new-param";
 import { invalidateLessonPlans } from "../lib/lesson-plan-queries";
 
 const PAGE_SIZE = 7;
@@ -38,7 +39,9 @@ type OpenDialog = { kind: "create" } | { kind: "edit" | "archive"; lessonPlanId:
  *
  * + Novo plano de aula, the pencil, the bin and Reativar are only for who manages lesson plans
  * (`lessonPlans.manage`). They open the dialogs of GUS-126 over the list; a new plan opens its
- * detail after the save, and the rest leave the list where it was.
+ * detail after the save, and the rest leave the list where it was. `?new=1` opens the form of a new
+ * plan as the page opens (the picker of the sequence of a course links here when the catalog has no
+ * active plan).
  */
 export function LessonPlansPage(): ReactElement {
   const { t } = useTranslation("catalog");
@@ -51,7 +54,17 @@ export function LessonPlansPage(): ReactElement {
   const [contentText, setContentText] = useState(filters.content);
   const debouncedSearch = useDebounce(searchText.trim(), TYPING_DEBOUNCE_MS);
   const debouncedContent = useDebounce(contentText.trim(), TYPING_DEBOUNCE_MS);
-  const [openDialog, setOpenDialog] = useState<OpenDialog>(null);
+  const [openDialog, setOpenDialog] = useState<OpenDialog>(() =>
+    canManage && wantsNewLessonPlan(params) ? { kind: "create" } : null,
+  );
+  const isNewRequested = wantsNewLessonPlan(params);
+
+  // `?new=1` is read once, when the page opens (above): it goes off the URL at once, with a replace,
+  // so reloading, going back or forward never reopens the form.
+  useEffect(() => {
+    if (!isNewRequested) return;
+    setParams((current) => withoutNewLessonPlan(current), { replace: true });
+  }, [isNewRequested, setParams]);
 
   useEffect(() => {
     if (debouncedSearch === (params.get("search") ?? "")) return;

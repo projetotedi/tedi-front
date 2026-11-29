@@ -17,6 +17,7 @@ import { hoursRoutes } from "../index";
 import { coordinator } from "./bank-fixtures";
 import {
   bankHandlers,
+  bankMemberHandlers,
   createBankSpies,
   createBankStore,
   type BankSpies,
@@ -76,7 +77,12 @@ async function renderRouter(routes: RouteObject[], options: BankRenderOptions) {
     extraHandlers = [],
   } = options;
   await i18n.changeLanguage("pt-BR");
-  server.use(...extraHandlers, meHandler({ user }), ...bankHandlers(store, spies));
+  server.use(
+    ...extraHandlers,
+    meHandler({ user }),
+    ...bankHandlers(store, spies),
+    ...bankMemberHandlers(store, spies),
+  );
 
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },

@@ -48,3 +48,19 @@ export function availableLessonPlans(
     .filter((item) => !inDraft.has(item.lessonPlanId) && item.archivedAt === null)
     .sort((first, second) => first.title.localeCompare(second.title, "pt-BR"));
 }
+
+/**
+ * Why the picker has nothing to offer: `noActivePlans` when the catalog and the saved sequence have
+ * no active plan at all (an archived plan cannot enter a sequence, RN-27, so it does not count), and
+ * `allAdded` when every active plan is already in the draft. `null` while there is a plan to offer.
+ */
+export type PickerEmptyReason = "noActivePlans" | "allAdded";
+
+export function pickerEmptyReason(
+  catalog: readonly SequenceItem[],
+  saved: readonly SequenceItem[],
+  draft: readonly SequenceItem[],
+): PickerEmptyReason | null {
+  if (availableLessonPlans(catalog, saved, draft).length > 0) return null;
+  return availableLessonPlans(catalog, saved, []).length > 0 ? "allAdded" : "noActivePlans";
+}

@@ -20,7 +20,7 @@ const REQUIRED_OUTPUT: AcceptInviteFormOutput = {
   semester: 3,
   className: "SI-2024-N",
   departmentId: undefined,
-  volunteerTermUrl: undefined,
+  volunteerTermUrl: "https://drive.google.com/file/d/termo/view",
   name: "Lucas Andrade Souza",
   birthDate: "1999-07-22",
   cpf: "52998224725",
@@ -36,7 +36,6 @@ const REQUIRED_OUTPUT: AcceptInviteFormOutput = {
 const FULL_OUTPUT: AcceptInviteFormOutput = {
   ...REQUIRED_OUTPUT,
   departmentId: DEPARTMENT_ID,
-  volunteerTermUrl: "https://drive.google.com/file/d/termo/view",
   address: "Rua das Acácias, 120",
   city: "São Paulo",
   state: "SP",
@@ -53,6 +52,7 @@ const REQUIRED_REGISTRATION = {
   course: "Sistemas de Informação",
   semester: 3,
   className: "SI-2024-N",
+  volunteerTermUrl: "https://drive.google.com/file/d/termo/view",
 };
 
 describe("toAcceptInviteDto", () => {
@@ -81,7 +81,6 @@ describe("toAcceptInviteDto", () => {
         city: "São Paulo",
         state: "SP",
         departmentId: DEPARTMENT_ID,
-        volunteerTermUrl: "https://drive.google.com/file/d/termo/view",
       },
     });
   });
@@ -106,9 +105,27 @@ describe("toAcceptInviteDto", () => {
     expect(only({ state: "RJ" })).toEqual(["state"]);
     expect(only({ city: "Niterói" })).toEqual(["city"]);
     expect(only({ address: "Rua A" })).toEqual(["address"]);
-    expect(only({ volunteerTermUrl: "https://drive.google.com/x.y" })).toEqual([
-      "volunteerTermUrl",
-    ]);
+  });
+
+  it("leaves out the phone and the personal e-mail that were left empty (optional since the QA of 28/11)", () => {
+    const { registration } = toAcceptInviteDto(TOKEN, {
+      ...REQUIRED_OUTPUT,
+      phone: undefined,
+      personalEmail: undefined,
+    });
+
+    expect(registration).not.toHaveProperty("phone");
+    expect(registration).not.toHaveProperty("personalEmail");
+    expect(
+      AcceptInviteBody.safeParse({ token: TOKEN, password: "senha-segura-1", registration })
+        .success,
+    ).toBe(true);
+  });
+
+  it("always sends the volunteer term, required since the QA of 28/11", () => {
+    expect(toAcceptInviteDto(TOKEN, REQUIRED_OUTPUT).registration?.volunteerTermUrl).toBe(
+      "https://drive.google.com/file/d/termo/view",
+    );
   });
 
   it("passes the generated AcceptInviteBody schema, with and without the optional fields", () => {
@@ -134,7 +151,7 @@ describe("toAcceptInviteDto", () => {
       semester: "3",
       className: "SI-2024-N",
       departmentId: DEPARTMENT_ID,
-      volunteerTermUrl: "",
+      volunteerTermUrl: " https://drive.google.com/file/d/termo/view ",
       name: "  Lucas Andrade Souza ",
       birthDate: "1999-07-22",
       cpf: "529.982.247-25",

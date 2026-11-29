@@ -10,7 +10,6 @@ import { EditMyProfileDialog } from "../components/EditMyProfileDialog";
 import { ProfileHeaderCard } from "../components/ProfileHeaderCard";
 import { VolunteerTermValue } from "../components/VolunteerTermValue";
 import { formatDate, formatInstant, formatPhone } from "../lib/format";
-import { hasMemberProfile } from "../lib/member";
 import { accountStatusOf } from "../lib/status-colors";
 
 const TWO_COLUMNS = "grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_27.5rem]";
@@ -105,7 +104,10 @@ export function ProfilePage({
         department={department}
         joinedAt={joinedAt}
         onEditData={
-          canEditOwnData && hasMemberProfile(profile) ? () => setIsEditingData(true) : undefined
+          // `hasMemberProfile` comes from the API: the person signed in has a member profile, the
+          // only one whose data Editar meus dados changes (409 NO_MEMBER_PROFILE to the others). It
+          // is never deduced from `personalEmail`, which a member may have left empty.
+          canEditOwnData && profile.hasMemberProfile ? () => setIsEditingData(true) : undefined
         }
         actions={renderActions()}
       />

@@ -26,6 +26,18 @@ describe("Toast", () => {
     expect(within(region).getByText("Plano de aula criado.")).toBeInTheDocument();
   });
 
+  it("shows the toasts at the top, in the middle, away from the footer of a modal", async () => {
+    renderProvider();
+
+    act(() => {
+      toast.success("Plano duplicado");
+    });
+
+    const region = await screen.findByRole("region", { name: "Notificações" });
+    expect(region).toHaveClass("toast-region--top");
+    expect(region).not.toHaveClass("toast-region--bottom");
+  });
+
   it("announces the message to assistive technology as an alert", async () => {
     renderProvider();
 

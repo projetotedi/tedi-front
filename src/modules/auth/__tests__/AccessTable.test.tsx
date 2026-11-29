@@ -329,17 +329,16 @@ describe("AccessTable", () => {
       expect(onRowClick).not.toHaveBeenCalled();
     });
 
-    it("draws the hover highlight and the 3px bar only when the row is clickable", async () => {
+    it("draws the hover highlight only when the row is clickable, with no bar on the side", async () => {
       const { unmount } = await renderTable();
       const plainRow = screen.getByRole("row", { name: /Ana Torres/ });
       expect(plainRow).not.toHaveClass("cursor-pointer");
-      expect(plainRow.className).not.toContain("inset_3px_0_0");
       unmount();
 
       await renderTable({ onRowClick: vi.fn() });
       const clickableRow = screen.getByRole("row", { name: /Ana Torres/ });
       expect(clickableRow).toHaveClass("cursor-pointer", "hover:bg-tedi-info-subtle");
-      expect(clickableRow.className).toContain("hover:shadow-[inset_3px_0_0_var(--accent)]");
+      expect(clickableRow.className).not.toContain("shadow");
     });
   });
 

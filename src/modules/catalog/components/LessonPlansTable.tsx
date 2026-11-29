@@ -51,13 +51,11 @@ export function LessonPlansTable({
     {
       header: t("lessonPlan").toLocaleUpperCase(),
       headerClassName: "w-[22%]",
-      cellClassName:
-        "relative w-[22%] pl-0 before:absolute before:inset-y-0 before:left-0 before:w-[3px] before:bg-accent before:opacity-0 before:content-[''] group-hover:before:opacity-100",
+      cellClassName: "w-[22%]",
       render: (plan) => (
         <Link
           to={`/lesson-plans/${plan.id}`}
-          className="font-medium text-foreground hover:underline focus-visible:underline"
-          title={plan.title}
+          className="-mx-1 inline-block rounded-sm px-1 font-medium text-foreground outline-hidden hover:underline focus-visible:underline focus-visible:ring-3 focus-visible:ring-focus"
         >
           {plan.title}
         </Link>

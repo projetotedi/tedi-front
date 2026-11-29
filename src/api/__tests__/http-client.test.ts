@@ -79,7 +79,8 @@ describe("httpClient", () => {
         status: 200,
         headers: {
           "Content-Type": "text/csv; charset=utf-8",
-          "Content-Disposition": 'attachment; filename="hours_2026-03-01_2026-03-31.csv"',
+          "Content-Disposition":
+            'attachment; filename="planilha_de_horas_membros_2026-03-01_2026-03-31.csv"',
         },
       }),
     );
@@ -88,7 +89,7 @@ describe("httpClient", () => {
 
     expect(result).toBeInstanceOf(File);
     const file = result as File;
-    expect(file.name).toBe("hours_2026-03-01_2026-03-31.csv");
+    expect(file.name).toBe("planilha_de_horas_membros_2026-03-01_2026-03-31.csv");
     expect(file.type).toBe("text/csv; charset=utf-8");
     expect(await readBytes(file)).toEqual(bytes);
   });
