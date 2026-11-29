@@ -45,15 +45,15 @@ export interface SidebarProps {
 
 /**
  * Marca e menu da sidebar (a fixa e a do Drawer): um `Accordion` com um grupo por domínio, e os
- * itens dele numa `NavList` sem landmark própria, dentro do único `<nav>`. O grupo da rota atual
- * já vem aberto e o item dela, marcado (`aria-current="page"`); o que a pessoa abre à mão fica
- * na sessão (`useExpandedMenuGroups`). Não conhece módulos: itens e grupos chegam por props.
+ * itens dele numa `NavList` sem landmark própria, dentro do único `<nav>`. Só o grupo da rota atual
+ * fica aberto, e o item dela, marcado (`aria-current="page"`); o que a pessoa abre à mão vale até a
+ * próxima navegação (`useExpandedMenuGroups`). Não conhece módulos: itens e grupos chegam por props.
  */
 export function Sidebar({ navId, items, groups, onNavigate }: SidebarProps) {
   const { t } = useTranslation();
   const { pathname } = useLocation();
   const activeItem = findActiveMenuItem(items, pathname);
-  const { expandedGroups, setExpandedGroups } = useExpandedMenuGroups(activeItem);
+  const { expandedGroups, setExpandedGroups } = useExpandedMenuGroups(activeItem, pathname);
   const sections = groupMenuItems(items, groups);
 
   return (
