@@ -2,7 +2,7 @@ import type { ReactElement, ReactNode } from "react";
 import { Controller, type Control } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 
-import { BrazilianState, type DepartmentResponseDto } from "@api/generated/model";
+import type { DepartmentResponseDto } from "@api/generated/model";
 import { formatCpf } from "@modules/auth";
 import { Alert, Button, DatePicker, Select, TextField } from "@shared/ui";
 
@@ -13,10 +13,7 @@ import {
   type MemberFormValues,
 } from "../schemas/member.schema";
 import { RequiredLabel } from "./RequiredLabel";
-
-/** The option that clears the state: the API takes `null` for it. */
-const NO_STATE = "none";
-const STATES = Object.values(BrazilianState).sort();
+import { StateSelect } from "./StateSelect";
 
 export interface MemberDataFieldsProps {
   control: Control<MemberFormValues>;
@@ -69,10 +66,6 @@ export function MemberDataFields({
   const errorText = (message: string | undefined) =>
     message ? t(`member.edit.errors.${message}`, MEMBER_LIMITS) : undefined;
 
-  const stateOptions = [
-    { id: NO_STATE, label: t("member.edit.fields.noState") },
-    ...STATES.map((state) => ({ id: state, label: state })),
-  ];
   const departmentOptions = departments.map(({ id, name }) => ({ id, label: name }));
   if (currentDepartment && !departments.some(({ id }) => id === currentDepartment.id)) {
     departmentOptions.push({ id: currentDepartment.id, label: currentDepartment.name });
@@ -187,12 +180,9 @@ export function MemberDataFields({
               name="state"
               control={control}
               render={({ field, fieldState }) => (
-                <Select
-                  label={t("member.edit.fields.state")}
-                  placeholder={t("member.edit.fields.statePlaceholder")}
-                  options={stateOptions}
-                  value={field.value === "" ? null : field.value}
-                  onChange={(id) => field.onChange(id === NO_STATE ? "" : id)}
+                <StateSelect
+                  value={field.value}
+                  onChange={field.onChange}
                   onBlur={field.onBlur}
                   name={field.name}
                   triggerRef={field.ref}
