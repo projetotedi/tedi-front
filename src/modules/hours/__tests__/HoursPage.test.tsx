@@ -8,6 +8,7 @@ import type { HoursMemberTotalDto } from "@api/generated/model";
 import {
   BEATRIZ_ID,
   buildBeatrizSummary,
+  coordinator,
   DIEGO_ID,
   director,
   ENTRY_0503_ID,
@@ -31,6 +32,7 @@ import {
   setupBankTestServer,
   type BankRenderOptions,
 } from "./bank-test-utils";
+import { linkOptionsHandlers } from "./entries-handlers";
 
 setupBankTestServer();
 
@@ -1016,5 +1018,164 @@ describe("HoursPage", () => {
       await screen.findByRole("button", { name: "Exportar relatório de todos" }),
     ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Exportar relatório" })).not.toBeInTheDocument();
+  });
+});
+
+describe("HoursPage: + Lançar horas in the view of a member", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const logHoursButton = () => screen.queryByRole("button", { name: "Lançar horas" });
+  const UNKNOWN_MEMBER_VIEW = "/hours?period=2026-03&member=0197a000-0000-7000-8000-00000000ffff";
+
+  it("has no + Lançar horas in the view of everyone", async () => {
+    await renderHoursPage();
+
+    const totals = await screen.findByRole("list", { name: "Totais do período" });
+    await within(totals).findByText("312h");
+    expect(screen.getByRole("button", { name: "Exportar relatório" })).toBeInTheDocument();
+    expect(logHoursButton()).not.toBeInTheDocument();
+  });
+
+  it("shows + Lançar horas only once the open member is read", async () => {
+    const gate = createDeferred();
+    await renderHoursPage({
+      route: BEATRIZ_VIEW,
+      extraHandlers: [
+        http.get("*/members/:id/hours", async () => {
+          await gate.promise;
+        }),
+      ],
+    });
+
+    expect(
+      await screen.findByRole("button", { name: "Exportar relatório de todos" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("list", { name: "Totais do período" })).not.toHaveTextContent("46h");
+    expect(logHoursButton()).not.toBeInTheDocument();
+
+    gate.resolve();
+
+    expect(await screen.findByRole("button", { name: "Lançar horas" })).toBeEnabled();
+  });
+
+  it.each([
+    {
+      failure: "403 FORBIDDEN_SCOPE, for a director",
+      options: {
+        route: BEATRIZ_VIEW,
+        user: director(),
+        store: createBankStore("department"),
+        extraHandlers: [http.get("*/members/:id/hours", () => apiError(403, "FORBIDDEN_SCOPE"))],
+      },
+    },
+    { failure: "404 MEMBER_NOT_FOUND", options: { route: UNKNOWN_MEMBER_VIEW } },
+  ])(
+    "shows no + Lançar horas when the view of the member fails ($failure)",
+    async ({ options }) => {
+      await renderHoursPage(options);
+
+      expect(await screen.findByText("Não foi possível abrir este membro")).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "Exportar relatório de todos" }),
+      ).toBeInTheDocument();
+      expect(logHoursButton()).not.toBeInTheDocument();
+    },
+  );
+
+  it("puts + Lançar horas on the right of the filters, before Exportar relatório de todos", async () => {
+    await renderHoursPage({ route: BEATRIZ_VIEW });
+
+    const logHours = await screen.findByRole("button", { name: "Lançar horas" });
+    const exportAll = screen.getByRole("button", { name: "Exportar relatório de todos" });
+    expect(logHours).toHaveTextContent("+ Lançar horas");
+    expect(logHours).toHaveClass("button--secondary");
+    expect(logHours.parentElement).toBe(exportAll.parentElement);
+    expect(
+      logHours.compareDocumentPosition(exportAll) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      viewGroup().compareDocumentPosition(logHours) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it.each([
+    { who: "coordinator", options: {} },
+    { who: "director", options: { user: director(), store: createBankStore("department") } },
+  ])("shows + Lançar horas to the $who in the view of a member", async ({ options }) => {
+    await renderHoursPage({ route: BEATRIZ_VIEW, ...options });
+
+    expect(await screen.findByRole("button", { name: "Lançar horas" })).toBeEnabled();
+  });
+
+  it("shows no + Lançar horas to a profile without hours.logForOthers", async () => {
+    const user = coordinator();
+    await renderHoursPage({
+      route: BEATRIZ_VIEW,
+      user: { ...user, permissions: { ...user.permissions, "hours.logForOthers": "none" } },
+    });
+
+    expect(await within(viewGroup()).findByText("Beatriz Nunes")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Exportar relatório de todos" })).toBeInTheDocument();
+    expect(logHoursButton()).not.toBeInTheDocument();
+  });
+
+  it("lets the director log hours for the open member of her department: the entry joins the pending queue and the totals, with no reload", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-03-16T12:00:00-03:00"));
+    const user = userEvent.setup();
+    const spies = createBankSpies();
+    const { router } = await renderHoursPage({
+      route: BEATRIZ_VIEW,
+      user: director(),
+      store: createBankStore("department"),
+      spies,
+      extraHandlers: linkOptionsHandlers(),
+    });
+    const totals = await screen.findByRole("list", { name: "Totais do período" });
+    await within(totals).findByText("46h");
+    expect(await screen.findByText("Lançamentos pendentes de validação (2)")).toBeInTheDocument();
+    const location = router.state.location;
+
+    const logHours = screen.getByRole("button", { name: "Lançar horas" });
+    await user.click(logHours);
+
+    const dialog = await screen.findByRole("dialog", { name: "Lançar horas para Beatriz Nunes" });
+    expect(dialog).toHaveAccessibleDescription(/Você está lançando em nome de Beatriz Nunes\./);
+    await user.type(
+      within(dialog).getByRole("textbox", { name: /^Atividade/ }),
+      "Montagem do estande da feira de tecnologia",
+    );
+    await user.click(within(dialog).getByRole("button", { name: /Categoria/ }));
+    await user.click(await screen.findByRole("option", { name: "Evento" }));
+    await user.type(within(dialog).getByRole("textbox", { name: /^Horas/ }), "3h");
+    await user.click(within(dialog).getByRole("button", { name: "Lançar horas" }));
+
+    expect(await screen.findByText("Horas lançadas para Beatriz Nunes")).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(
+      requestsTo(spies, "POST", `/members/${BEATRIZ_ID}/hour-entries`).map((r) => r.body),
+    ).toEqual([
+      expect.objectContaining({ category: "event", date: "2026-03-16", declaredMinutes: 180 }),
+    ]);
+    await waitFor(() => expect(logHours).toHaveFocus());
+
+    await waitFor(() =>
+      expect(
+        within(totals)
+          .getAllByRole("listitem")
+          .map((item) => item.textContent),
+      ).toEqual([
+        "Total de horas lançadas49h",
+        "Horas validadas36h",
+        "Pendentes de validação11h",
+        "Ajustadas / rejeitadas2h",
+      ]),
+    );
+    expect(await screen.findByText("Lançamentos pendentes de validação (3)")).toBeInTheDocument();
+    const queue = screen.getByRole("table", { name: /^Lançamentos pendentes de validação, com/ });
+    expect(await within(queue).findByText("16/03")).toBeInTheDocument();
+    expect(router.state.location).toBe(location);
   });
 });

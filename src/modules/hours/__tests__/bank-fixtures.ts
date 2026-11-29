@@ -39,6 +39,8 @@ export const ENTRY_0202_ID = id("202");
 export const ENTRY_0302_ID = id("302");
 export const ENTRY_0303_ID = id("303");
 export const OWN_ENTRY_ID = id("a0010316");
+/** The entry the screen logs on behalf of a member, on 16/03 (GUS-192). */
+export const LOGGED_ENTRY_ID = id("1603");
 
 export const EVENT_CREATED_ID = id("ee001");
 export const EVENT_ADJUSTED_ID = id("ee002");

@@ -10,6 +10,7 @@ import { BankFilters } from "../components/BankFilters";
 import { CategoryHoursTable } from "../components/CategoryHoursTable";
 import { ExportHoursButton } from "../components/ExportHoursButton";
 import { HoursTotals } from "../components/HoursTotals";
+import { LogHoursForMemberButton } from "../components/LogHoursForMemberButton";
 import { MemberHoursTable } from "../components/MemberHoursTable";
 import { PendingEntriesTable } from "../components/PendingEntriesTable";
 import { useBankParams } from "../hooks/useBankParams";
@@ -25,6 +26,11 @@ const MEMBERS_PAGE_SIZE = 20;
  * member live in the URL (`?period=AAAA-MM&member=<personId>`). "Buscar membro" lists the members as
  * the person types and only picking one opens her view; typing narrows nothing on the screen. The
  * title (h1) comes from the route (`handle.title`).
+ *
+ * In the view of a member, "+ Lançar horas" (GUS-192, `LogHoursForMemberButton`) comes before the
+ * export, on the right of the row of the filters, once the member was read: not while she loads,
+ * and not when the read fails (the 403 `FORBIDDEN_SCOPE` of a director for a member of another
+ * department).
  */
 export function HoursPage(): ReactElement {
   const { t } = useTranslation("hours");
@@ -51,6 +57,7 @@ export function HoursPage(): ReactElement {
     { from, to, page: 1, limit: 1 },
     { query: { enabled: memberId !== null } },
   );
+  const loadedMember = memberId === null ? undefined : member.data?.member;
 
   // The button pressed to change the view leaves the screen with it: the focus goes to the title of
   // the first block of the new view.
@@ -119,8 +126,11 @@ export function HoursPage(): ReactElement {
           onShowAll={showEveryone}
           onClearMember={showEveryone}
         />
-        {/* The export takes no member: in the view of one, the label says it is everyone. */}
-        <ExportHoursButton period={period} scope={memberId === null ? "view" : "allMembers"} />
+        <div className="flex flex-wrap items-end gap-3 empty:hidden">
+          {loadedMember === undefined ? null : <LogHoursForMemberButton member={loadedMember} />}
+          {/* The export takes no member: in the view of one, the label says it is everyone. */}
+          <ExportHoursButton period={period} scope={memberId === null ? "view" : "allMembers"} />
+        </div>
       </div>
 
       {memberId === null ? (

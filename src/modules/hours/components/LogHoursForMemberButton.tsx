@@ -16,8 +16,8 @@ export interface LogHoursForMemberButtonProps {
  * drawn only for who may log for others (`hours.logForOthers`: the director for the members of her
  * department, the coordination for anyone) and for nobody else, not even disabled; whether this
  * member is in the department of the director is for the API to say (403 `FORBIDDEN_SCOPE`, which
- * the dialog tells). The sheet of a member draws it by the slot of `people`, only once the member
- * was read (GUS-192).
+ * the dialog tells). The sheet of a member draws it by the slot of `people`, and the view of the
+ * member in Banco de horas next to the export, both only once the member was read (GUS-192).
  */
 export function LogHoursForMemberButton({
   member,
