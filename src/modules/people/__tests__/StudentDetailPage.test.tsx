@@ -696,18 +696,59 @@ describe("StudentDetailPage", () => {
         "Cursos concluídos",
         "Primeira matrícula",
       ]);
-      expectEmptyValue(valueOf(summary, "Frequência"));
+      expect(valueOf(summary, "Frequência")).toHaveTextContent(/^92%$/);
       expect(valueOf(summary, "Turmas ativas")).toHaveTextContent(/^2$/);
       expect(valueOf(summary, "Cursos concluídos")).toHaveTextContent(/^1$/);
       expect(valueOf(summary, "Primeira matrícula")).toHaveTextContent(/^05\/08\/2025$/);
     });
 
-    it("shows a dash in Frequência even when every enrollment has an attendance: the API has no overall attendance yet (GUS-202)", async () => {
-      await renderPage();
+    it("shows the overall attendance of the API, which may differ from the mean of the enrollments", async () => {
+      await renderPage({
+        enrollments: buildStudentEnrollments(undefined, { attendanceRate: 0.89 }),
+      });
+
+      expect(valueOf(card("Resumo"), "Frequência")).toHaveTextContent(/^89%$/);
+      expect(rowsOf("Matrículas").map((row) => row[4])).toEqual(["92%", "88%", "95%"]);
+    });
+
+    it.each([
+      [0.896, "90%"],
+      [0.894, "89%"],
+    ])("rounds %s to %s, like the column Frequência of Matrículas", async (rate, text) => {
+      await renderPage({
+        enrollments: buildStudentEnrollments([buildStudentEnrollment({ attendanceRate: rate })], {
+          attendanceRate: rate,
+        }),
+      });
+
+      expect(valueOf(card("Resumo"), "Frequência").textContent).toBe(text);
+      expect(cellsOf(bodyRowsOf("Matrículas")[0])[4].textContent).toBe(text);
+    });
+
+    it("shows 0% for a student who missed every roll call: zero is a value, not a dash", async () => {
+      await renderPage({
+        enrollments: buildStudentEnrollments([buildStudentEnrollment({ attendanceRate: 0 })], {
+          attendanceRate: 0,
+        }),
+      });
 
       const attendance = valueOf(card("Resumo"), "Frequência");
+      expect(attendance).toHaveTextContent(/^0%$/);
+      expect(within(attendance).queryByText("—")).not.toBeInTheDocument();
+    });
+
+    it("shows a dash, read as Não informado, in Frequência for a student with enrollments and no roll call yet", async () => {
+      await renderPage({
+        enrollments: buildStudentEnrollments([buildStudentEnrollment({ attendanceRate: null })], {
+          attendanceRate: null,
+        }),
+      });
+
+      const summary = card("Resumo");
+      const attendance = valueOf(summary, "Frequência");
       expectEmptyValue(attendance);
       expect(attendance).not.toHaveTextContent("%");
+      expect(valueOf(summary, "Turmas ativas")).toHaveTextContent(/^1$/);
     });
 
     it("shows 0, 0 and a dash for a student with no enrollment", async () => {
