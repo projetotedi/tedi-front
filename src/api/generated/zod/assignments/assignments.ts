@@ -134,13 +134,15 @@ export const ListPendingApplicationsResponse = zod.object({
             "The coverage of the lesson, the same as in the lesson itself: only confirmed assignments count, so the pending applications do not raise it.",
           ),
         lesson: zod.object({
-          class: zod.object({
-            code: zod.string(),
-            id: zod.uuid(),
-            name: zod
-              .string()
-              .describe("The name of the class or, when it has none, its code: never null."),
-          }),
+          class: zod
+            .object({
+              code: zod.string(),
+              id: zod.uuid(),
+              name: zod
+                .string()
+                .describe("The name of the class or, when it has none, its code: never null."),
+            })
+            .describe("The class of the lesson (GUS-200)."),
           date: zod.iso.date(),
           endTime: zod
             .string()
@@ -744,13 +746,15 @@ export const ListMyAssignmentsResponse = zod.object({
       zod.object({
         id: zod.uuid().describe("Id of the assignment (or application) of the member."),
         lesson: zod.object({
-          class: zod.object({
-            code: zod.string(),
-            id: zod.uuid(),
-            name: zod
-              .string()
-              .describe("The name of the class or, when it has none, its code: never null."),
-          }),
+          class: zod
+            .object({
+              code: zod.string(),
+              id: zod.uuid(),
+              name: zod
+                .string()
+                .describe("The name of the class or, when it has none, its code: never null."),
+            })
+            .describe("The class of the lesson (GUS-200)."),
           date: zod.iso.date(),
           endTime: zod.string().regex(listMyAssignmentsResponseItemsItemLessonEndTimeRegExp),
           id: zod.uuid(),
@@ -879,13 +883,15 @@ export const ListOpenLessonsResponseItem = zod.object({
       "The coverage of the lesson, the same as in the lesson itself (only confirmed assignments count): what draws Professor(a) 0 de 1 · Monitores 2 de 3.",
     ),
   lesson: zod.object({
-    class: zod.object({
-      code: zod.string(),
-      id: zod.uuid(),
-      name: zod
-        .string()
-        .describe("The name of the class or, when it has none, its code: never null."),
-    }),
+    class: zod
+      .object({
+        code: zod.string(),
+        id: zod.uuid(),
+        name: zod
+          .string()
+          .describe("The name of the class or, when it has none, its code: never null."),
+      })
+      .describe("The class of the lesson (GUS-200)."),
     date: zod.iso.date(),
     endTime: zod.string().regex(listOpenLessonsResponseLessonEndTimeRegExp),
     id: zod.uuid(),
@@ -932,6 +938,15 @@ export const ListMemberAssignmentsResponseItem = zod.object({
   createdAt: zod.iso.datetime({ offset: true }),
   id: zod.uuid(),
   lesson: zod.object({
+    class: zod
+      .object({
+        code: zod.string(),
+        id: zod.uuid(),
+        name: zod
+          .string()
+          .describe("The name of the class or, when it has none, its code: never null."),
+      })
+      .describe("The class of the lesson (GUS-200)."),
     date: zod.iso.date(),
     endTime: zod.string().regex(listMemberAssignmentsResponseLessonEndTimeRegExp),
     id: zod.uuid(),

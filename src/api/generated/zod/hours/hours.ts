@@ -1134,6 +1134,13 @@ export const GetMemberHoursResponse = zod.object({
     id: zod.uuid(),
     name: zod.string(),
   }),
+  planningCapMinutes: zod
+    .int()
+    .min(1)
+    .nullable()
+    .describe(
+      "The monthly cap of planning hours of a member, in minutes (RF-069): an alert only, nothing is blocked. The same for every member and every period asked; the front compares it with the planning of a month (bankMinutes plus pendingMinutes of the category planning). Null when no cap is configured.",
+    ),
   summary: zod
     .object({
       bankMinutes: zod

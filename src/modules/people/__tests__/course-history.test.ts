@@ -57,6 +57,7 @@ function readOf(
       activeClasses: enrollments.filter(({ status }) => status === EnrollmentStatus.active).length,
       completedCourses,
       firstEnrollmentAt: enrollments.length === 0 ? null : "2025-08-05T13:00:00.000Z",
+      attendanceRate: null,
     },
   };
 }

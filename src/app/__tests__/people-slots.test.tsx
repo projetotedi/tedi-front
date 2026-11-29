@@ -113,6 +113,7 @@ const FIGMA_ASSIGNMENTS = [
       startTime: "14:00",
       endTime: "15:30",
       status: LessonStatus.done,
+      class: buildMemberAssignment().lesson.class,
     },
   }),
   buildMemberAssignment({
@@ -124,6 +125,7 @@ const FIGMA_ASSIGNMENTS = [
       startTime: "14:00",
       endTime: "15:30",
       status: LessonStatus.done,
+      class: buildMemberAssignment().lesson.class,
     },
   }),
   buildMemberAssignment({
@@ -135,6 +137,7 @@ const FIGMA_ASSIGNMENTS = [
       startTime: "09:00",
       endTime: "10:30",
       status: LessonStatus.planned,
+      class: buildMemberAssignment().lesson.class,
     },
     role: AssignmentRole.monitor,
     status: AssignmentStatus.pending,

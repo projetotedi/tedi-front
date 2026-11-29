@@ -12,11 +12,11 @@ import type { AbsenceJustificationReason } from "./absenceJustificationReason.ts
  */
 export interface JustifyAbsenceDto {
   /**
-   * A note about the absence. Optional; trimmed, and empty becomes null. Omitted or empty, it clears the note of a previous justification: justifying replaces it as a whole. It may carry health data: it never goes to an event, and only whoever takes the roll call of the lesson reads it.
+   * A note about the absence. Optional; trimmed, and empty becomes null. Omitted or empty, it clears the note of a previous justification: justifying replaces it as a whole. It may carry health data: it never goes to an event, and only some read it: of a student, whoever takes the roll call of the lesson; of a member, whoever can correct attendance.
    * @maxLength 500
    * @nullable
    */
   note?: string | null;
-  /** Why the student missed the lesson: health or other (the note says more). The front translates by the value. */
+  /** Why the person missed the lesson: health or other (the note says more). The front translates by the value. */
   reason: AbsenceJustificationReason;
 }

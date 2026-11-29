@@ -111,6 +111,9 @@ export function buildMembers(): MemberAttendanceResponseDto[] {
     confirmedAt: null,
     hourEntryId: null,
     corrections: [],
+    attendanceId: null,
+    justified: false,
+    justification: null,
   };
   return [
     {
@@ -230,7 +233,7 @@ export function buildMemberAttendanceHistory(
   overrides: Partial<MemberAttendanceHistoryResponseDto> = {},
 ): MemberAttendanceHistoryResponseDto {
   return {
-    totals: { present: 9, absent: 1 },
+    totals: { present: 9, absent: 1, justifiedAbsences: 0, scheduleConflicts: 0 },
     items: HISTORY_LESSONS.map(([title, date, status], index) => ({
       lesson: {
         id: `01952ef7-0000-7000-8000-0000000001${String(index).padStart(2, "0")}`,
@@ -242,6 +245,9 @@ export function buildMemberAttendanceHistory(
       status,
       confirmedAt: `${date}T14:00:00.000Z`,
       corrections: [],
+      attendanceId: `01952ef7-0000-7000-8000-0000000002${String(index).padStart(2, "0")}`,
+      justified: false,
+      justification: null,
     })),
     ...overrides,
   };

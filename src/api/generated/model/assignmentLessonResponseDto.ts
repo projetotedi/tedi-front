@@ -9,6 +9,7 @@ import type { AssignmentClassRefDto } from "./assignmentClassRefDto.ts";
 import type { LessonStatus } from "./lessonStatus.ts";
 
 export interface AssignmentLessonResponseDto {
+  /** The class of the lesson (GUS-200). */
   class: AssignmentClassRefDto;
   date: string;
   /** @pattern ^([01]\d|2[0-3]):[0-5]\d$ */

@@ -1033,6 +1033,9 @@ export const ListStudentEnrollmentsParams = zod.object({
 export const listStudentEnrollmentsResponseEnrollmentsItemAttendanceRateMin = 0;
 export const listStudentEnrollmentsResponseEnrollmentsItemAttendanceRateMax = 1;
 
+export const listStudentEnrollmentsResponseSummaryAttendanceRateMin = 0;
+export const listStudentEnrollmentsResponseSummaryAttendanceRateMax = 1;
+
 export const ListStudentEnrollmentsResponse = zod.object({
   enrollments: zod
     .array(
@@ -1090,6 +1093,14 @@ export const ListStudentEnrollmentsResponse = zod.object({
     .describe("Every enrollment that is not removed, the newest first; archived classes too."),
   summary: zod.object({
     activeClasses: zod.int().describe("Active enrollments."),
+    attendanceRate: zod
+      .number()
+      .min(listStudentEnrollmentsResponseSummaryAttendanceRateMin)
+      .max(listStudentEnrollmentsResponseSummaryAttendanceRateMax)
+      .nullable()
+      .describe(
+        "The overall attendance rate of the student (F6.3): the presences of every enrollment of the history over their roll calls recorded in lessons that were not cancelled, both summed, from 0 to 1 with two decimals; not the mean of the rates of the enrollments. A justified absence counts as an absence. Null while no roll call is recorded.",
+      ),
     completedCourses: zod
       .array(
         zod.object({

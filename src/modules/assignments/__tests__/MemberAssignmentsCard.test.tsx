@@ -63,6 +63,7 @@ const lessonRef = (id: string, title: string, date: string) => ({
   startTime: "09:00",
   endTime: "11:00",
   status: LessonStatus.planned,
+  class: buildMemberAssignment().lesson.class,
 });
 
 // The member of the Figma: the three assignments of her sheet, the latest lesson first as the API

@@ -228,6 +228,7 @@ export function buildMemberAssignment(
       startTime: "09:00",
       endTime: "11:00",
       status: LessonStatus.planned,
+      class: { id: CLASS_ID, code: "INFO-A", name: CLASS_NAME },
     },
     role: AssignmentRole.teacher,
     status: AssignmentStatus.confirmed,

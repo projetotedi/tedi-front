@@ -21,6 +21,6 @@ export interface AbsenceJustificationResponseDto {
    * @nullable
    */
   note: string | null;
-  /** Why the student missed the lesson: health or other (the note says more). The front translates by the value. */
+  /** Why the person missed the lesson: health or other (the note says more). The front translates by the value. */
   reason: AbsenceJustificationReason;
 }

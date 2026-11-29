@@ -515,6 +515,106 @@ export const useSignStudentAttendance = <TError = ApiErrorDto, TContext = unknow
 > => {
   return useMutation(getSignStudentAttendanceMutationOptions(options), queryClient);
 };
+export const getJustifyMemberAbsenceUrl = (id: string) => {
+  return `/member-attendance/${id}/justify`;
+};
+
+export const justifyMemberAbsence = async (
+  id: string,
+  justifyAbsenceDto: JustifyAbsenceDto,
+  options?: Parameters<typeof httpClient>[1],
+): Promise<MemberAttendanceResponseDto[]> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return httpClient<MemberAttendanceResponseDto[]>(getJustifyMemberAbsenceUrl(id), {
+    ...options,
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(justifyAbsenceDto),
+  });
+};
+
+export const getJustifyMemberAbsenceMutationKey = () => ["justifyMemberAbsence"] as const;
+
+export const getJustifyMemberAbsenceMutationOptions = <
+  TError = ApiErrorDto,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof justifyMemberAbsence>>,
+    TError,
+    JustifyMemberAbsenceMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof httpClient>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof justifyMemberAbsence>>,
+  TError,
+  JustifyMemberAbsenceMutationVariables,
+  TContext
+> => {
+  const mutationKey = getJustifyMemberAbsenceMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof justifyMemberAbsence>>,
+    JustifyMemberAbsenceMutationVariables
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return justifyMemberAbsence(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type JustifyMemberAbsenceMutationResult = NonNullable<
+  Awaited<ReturnType<typeof justifyMemberAbsence>>
+>;
+export type JustifyMemberAbsenceMutationBody = JustifyAbsenceDto;
+export type JustifyMemberAbsenceMutationError = ApiErrorDto;
+export type JustifyMemberAbsenceMutationVariables = { id: string; data: JustifyAbsenceDto };
+
+export const useJustifyMemberAbsence = <TError = ApiErrorDto, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof justifyMemberAbsence>>,
+      TError,
+      JustifyMemberAbsenceMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof httpClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof justifyMemberAbsence>>,
+  TError,
+  JustifyMemberAbsenceMutationVariables,
+  TContext
+> => {
+  return useMutation(getJustifyMemberAbsenceMutationOptions(options), queryClient);
+};
 export const getGetMemberAttendanceHistoryUrl = (id: string) => {
   return `/members/${id}/attendance`;
 };
