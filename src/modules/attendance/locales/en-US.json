@@ -156,6 +156,40 @@
       "present": "Presences"
     }
   },
+  "record": {
+    "title": "Record",
+    "loading": "Loading the record…",
+    "loadError": "The record could not be loaded.",
+    "notice": {
+      "lessonCancelled": "The lesson was cancelled: the roll call and the presence take no more records.",
+      "lessonInFuture": "The roll call and the presence of the members are recorded from the day of the lesson on."
+    },
+    "fields": {
+      "students": "Roll call of the students",
+      "studentsAttendance": "Students",
+      "members": "Presence of the members",
+      "membersAttendance": "Members",
+      "corrections": "Corrections",
+      "lastRecord": "Last record"
+    },
+    "state": {
+      "done": "Done",
+      "pending": "Pending",
+      "open": "Open"
+    },
+    "studentsEmpty": "No student in the roll call",
+    "membersEmpty": "No confirmed assignment",
+    "studentsSigned_one": "{{signed}} of {{count}} student",
+    "studentsSigned_other": "{{signed}} of {{count}} students",
+    "membersSigned_one": "{{signed}} of {{count}} member",
+    "membersSigned_other": "{{signed}} of {{count}} members",
+    "present_one": "{{count}} present",
+    "present_other": "{{count}} present",
+    "absent_one": "{{count}} absent",
+    "absent_other": "{{count}} absent",
+    "justified_one": "{{count}} justified",
+    "justified_other": "{{count}} justified"
+  },
   "errors": {
     "lessonInFuture": "The roll call only opens on the day of the lesson.",
     "lessonCancelled": "The lesson was cancelled and takes no roll call.",

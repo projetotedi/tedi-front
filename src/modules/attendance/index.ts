@@ -7,6 +7,8 @@ registerModuleLocales("attendance", { "pt-BR": ptBR, "en-US": enUS });
 
 export { LessonAttendanceCard } from "./components/LessonAttendanceCard";
 export type { LessonAttendanceCardProps } from "./components/LessonAttendanceCard";
+export { LessonRecordCard } from "./components/LessonRecordCard";
+export type { LessonRecordCardProps } from "./components/LessonRecordCard";
 export { MemberAttendanceCard } from "./components/MemberAttendanceCard";
 export type { MemberAttendanceCardProps } from "./components/MemberAttendanceCard";
 export { PendingAttendanceAlert } from "./components/PendingAttendanceAlert";
