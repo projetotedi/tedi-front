@@ -56,7 +56,6 @@ export function LessonPlansTable({
         <Link
           to={`/lesson-plans/${plan.id}`}
           className="-mx-1 inline-block rounded-sm px-1 font-medium text-foreground outline-hidden hover:underline focus-visible:underline focus-visible:ring-3 focus-visible:ring-focus"
-          title={plan.title}
         >
           {plan.title}
         </Link>
