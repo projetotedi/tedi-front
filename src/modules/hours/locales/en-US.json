@@ -180,6 +180,16 @@
       "all": "Everyone",
       "clearMember": "Back to Everyone"
     },
+    "memberSearch": {
+      "idle": "Type the name or the RA of the member.",
+      "loading": "Searching members…",
+      "error": "The members could not be searched. Check the connection and type again.",
+      "empty": "No member found.",
+      "results_one": "{{count}} member found",
+      "results_other": "{{count}} members found",
+      "more": "Showing the first {{shown}} of {{total}}. Type more of the name to find others.",
+      "ra": "RA {{ra}}"
+    },
     "export": "Export report",
     "exportAll": "Export report of everyone",
     "exportError": "The report could not be exported.",
@@ -208,9 +218,6 @@
       "loading": "Loading members…",
       "empty": "No entries in this period",
       "emptyDescription": "When members log hours, they show up here.",
-      "noResults": "No member found",
-      "noResultsDescription": "No member matches the search. Try another name.",
-      "clearSearch": "Clear search",
       "pagination": {
         "nav": "Pages of members",
         "previous": "Previous page",

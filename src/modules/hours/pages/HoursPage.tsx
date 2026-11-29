@@ -4,7 +4,6 @@ import { useTranslation } from "react-i18next";
 
 import { useGetHoursOverview, useGetMemberHours } from "@api/generated/hours/hours";
 import { ListState } from "@shared/components/ListState";
-import { useDebounce } from "@shared/hooks/useDebounce";
 import { Card } from "@shared/ui";
 
 import { BankFilters } from "../components/BankFilters";
@@ -19,31 +18,23 @@ import { periodRange } from "../lib/bank-period";
 
 const MEMBERS_PREVIEW_LIMIT = 4;
 const MEMBERS_PAGE_SIZE = 20;
-const SEARCH_DEBOUNCE_MS = 300;
 
 /**
  * "Banco de horas" (`/hours`, `hours.viewOthers`): the hours of the period of everyone the person
  * can see (the director, her department: the API cuts it), or of one member. The month and the
- * member live in the URL (`?period=AAAA-MM&member=<personId>`). The search narrows the members and
- * the totals, and typing in the view of a member goes back to everyone. The title (h1) comes from
- * the route (`handle.title`).
+ * member live in the URL (`?period=AAAA-MM&member=<personId>`). "Buscar membro" lists the members as
+ * the person types and only picking one opens her view; typing narrows nothing on the screen. The
+ * title (h1) comes from the route (`handle.title`).
  */
 export function HoursPage(): ReactElement {
   const { t } = useTranslation("hours");
   const { period, memberId, setPeriod, openMember, closeMember } = useBankParams();
   const { from, to } = periodRange(period);
   const periodOptions = usePeriodOptions(period);
-  const searchInputRef = useRef<HTMLInputElement>(null);
   const titleRef = useRef<HTMLSpanElement>(null);
   const focusTitleRef = useRef(false);
-  const [search, setSearch] = useState("");
   const [showAll, setShowAll] = useState(false);
   const [membersPage, setMembersPage] = useState(1);
-
-  // Clearing the search counts at once: waiting for the pause would keep the old term applied.
-  const isSearchEmpty = search.trim() === "";
-  const debouncedSearch = useDebounce(search, isSearchEmpty ? 0 : SEARCH_DEBOUNCE_MS);
-  const appliedSearch = isSearchEmpty ? "" : debouncedSearch.trim();
 
   const overview = useGetHoursOverview(
     {
@@ -51,7 +42,6 @@ export function HoursPage(): ReactElement {
       to,
       page: showAll ? membersPage : 1,
       limit: showAll ? MEMBERS_PAGE_SIZE : MEMBERS_PREVIEW_LIMIT,
-      search: appliedSearch === "" ? undefined : appliedSearch,
     },
     { query: { enabled: memberId === null, placeholderData: keepPreviousData } },
   );
@@ -70,20 +60,9 @@ export function HoursPage(): ReactElement {
     titleRef.current?.focus();
   }, [memberId]);
 
-  function onSearchChange(value: string) {
-    setSearch(value);
-    setMembersPage(1);
-    if (memberId !== null) closeMember();
-  }
-
   function onPeriodChange(next: string) {
     setPeriod(next);
     setMembersPage(1);
-  }
-
-  function clearSearch() {
-    onSearchChange("");
-    searchInputRef.current?.focus();
   }
 
   function showMember(personId: string) {
@@ -129,9 +108,9 @@ export function HoursPage(): ReactElement {
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <BankFilters
-          search={search}
-          onSearchChange={onSearchChange}
-          searchInputRef={searchInputRef}
+          memberId={memberId}
+          onSelectMember={openMember}
+          onSearchClear={closeMember}
           period={period}
           periodOptions={periodOptions}
           onPeriodChange={onPeriodChange}
@@ -140,11 +119,8 @@ export function HoursPage(): ReactElement {
           onShowAll={showEveryone}
           onClearMember={showEveryone}
         />
-        {/* The export takes no member nor search: when the screen is narrowed, the label says it is everyone. */}
-        <ExportHoursButton
-          period={period}
-          scope={memberId === null && appliedSearch === "" ? "view" : "allMembers"}
-        />
+        {/* The export takes no member: in the view of one, the label says it is everyone. */}
+        <ExportHoursButton period={period} scope={memberId === null ? "view" : "allMembers"} />
       </div>
 
       {memberId === null ? (
@@ -152,12 +128,10 @@ export function HoursPage(): ReactElement {
           <HoursTotals summary={overview.data?.summary} isLoading={overview.isPending} />
           <MemberHoursTable
             query={overview}
-            hasSearch={appliedSearch !== ""}
             showAll={showAll}
             page={membersPage}
             onShowAll={() => setShowAll(true)}
             onPageChange={setMembersPage}
-            onClearSearch={clearSearch}
             onOpenMember={showMember}
             titleRef={titleRef}
           />

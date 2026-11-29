@@ -8,13 +8,16 @@ import type { HoursMemberTotalDto } from "@api/generated/model";
 import {
   BEATRIZ_ID,
   buildBeatrizSummary,
+  DIEGO_ID,
   director,
   ENTRY_0503_ID,
   ENTRY_1203_ID,
   RAFAEL_ID,
+  TECNOLOGIA,
 } from "./bank-fixtures";
 import {
   apiError,
+  buildDirectoryMember,
   createBankSpies,
   createBankStore,
   queueRequests,
@@ -40,6 +43,25 @@ function searchOf(location: { search: string }) {
 
 function viewGroup() {
   return screen.getByRole("group", { name: "Visão" });
+}
+
+function searchField() {
+  return screen.getByRole("combobox", { name: "Buscar membro" });
+}
+
+/** What the live regions of the page say: the search says what it found in one of them. */
+function announcements(): string[] {
+  return screen.getAllByRole("status").map((region) => region.textContent ?? "");
+}
+
+/** The name of each option of the list: its label, without the line of the RA and the department. */
+function optionNames(): string[] {
+  return screen
+    .getAllByRole("option")
+    .map(
+      (option) =>
+        document.getElementById(option.getAttribute("aria-labelledby") ?? "")?.textContent ?? "",
+    );
 }
 
 function categoriesTable() {
@@ -90,10 +112,7 @@ describe("HoursPage", () => {
   it("shows the filters: Buscar membro, Período with Março/2026, Visão with Todos pressed, and Exportar relatório", async () => {
     await renderHoursPage();
 
-    expect(screen.getByRole("textbox", { name: "Buscar membro" })).toHaveAttribute(
-      "placeholder",
-      "Buscar membro por nome…",
-    );
+    expect(searchField()).toHaveAttribute("placeholder", "Buscar membro por nome…");
     expect(screen.getByRole("button", { name: /Período/ })).toHaveTextContent("Março/2026");
     const view = screen.getByRole("group", { name: "Visão" });
     expect(within(view).getByRole("button", { name: "Todos" })).toHaveAttribute(
@@ -171,53 +190,230 @@ describe("HoursPage", () => {
     );
   });
 
-  it("sends the search to the overview after the pause and starts the members on the first page", async () => {
+  it("lists the members of GET /members after the pause as the person types, and changes nothing on the screen", async () => {
     const user = userEvent.setup();
-    const store = createBankStore();
-    store.members.push(...extraMembers());
     const spies = createBankSpies();
-    await renderHoursPage({ store, spies });
+    const { router } = await renderHoursPage({ spies });
     await within(await membersTable()).findByText("Beatriz Nunes");
-    await user.click(screen.getByRole("button", { name: "Ver todos" }));
-    const pages = await screen.findByRole("navigation", { name: "Páginas dos membros" });
-    await user.click(within(pages).getByRole("button", { name: "Página 2" }));
-    await screen.findByText("Mostrando 5 de 25 membros, com pendências primeiro");
+    const overviewReads = requestsTo(spies, "GET", "/hours/overview").length;
 
-    await user.type(screen.getByRole("textbox", { name: "Buscar membro" }), "Membro");
+    await user.type(searchField(), "Bea");
 
-    expect(
-      requestsTo(spies, "GET", "/hours/overview").some((request) =>
-        request.url.searchParams.has("search"),
-      ),
-    ).toBe(false);
-    await waitFor(() => {
-      const last = requestsTo(spies, "GET", "/hours/overview").at(-1);
-      expect(last?.url.searchParams.get("search")).toBe("Membro");
-      expect(last?.url.searchParams.get("page")).toBe("1");
-    });
-    expect(
-      await screen.findByText("Mostrando 13 de 13 membros, com pendências primeiro"),
-    ).toBeInTheDocument();
+    expect(requestsTo(spies, "GET", "/members")).toEqual([]);
+    const option = await screen.findByRole("option", { name: "Beatriz Nunes" });
+    expect(option).toHaveAccessibleDescription("RA 202400001 · Tecnologia");
+    const reads = requestsTo(spies, "GET", "/members");
+    expect(reads).toHaveLength(1);
+    expect(Object.fromEntries(reads[0].url.searchParams)).toEqual({ search: "Bea", limit: "20" });
+    expect(requestsTo(spies, "GET", "/members/me")).toEqual([]);
+    await waitFor(() => expect(announcements()).toContain("1 membro encontrado"));
+    expect(searchOf(router.state.location).has("member")).toBe(false);
+
+    await user.keyboard("{Escape}");
+
+    expect(searchOf(router.state.location).has("member")).toBe(false);
+    expect(requestsTo(spies, "GET", "/hours/overview")).toHaveLength(overviewReads);
+    expect(bodyRows(await membersTable())).toHaveLength(4);
+    expect(screen.getByRole("button", { name: "Exportar relatório" })).toBeInTheDocument();
   });
 
-  it("shows Nenhum membro encontrado with Limpar busca, which clears and focuses the field", async () => {
+  it("finds a member by the RA", async () => {
     const user = userEvent.setup();
     await renderHoursPage();
     await within(await membersTable()).findByText("Beatriz Nunes");
-    const search = screen.getByRole("textbox", { name: "Buscar membro" });
 
-    await user.type(search, "Zé Ninguém");
+    await user.type(searchField(), "202400004");
 
-    expect(await screen.findByText("Nenhum membro encontrado")).toBeInTheDocument();
+    expect(await screen.findByRole("option", { name: "Diego Alves" })).toBeInTheDocument();
+    expect(screen.getAllByRole("option")).toHaveLength(1);
+  });
+
+  it("opens the view of the member picked in the list, with her name in the field and the focus in it", async () => {
+    const user = userEvent.setup();
+    const spies = createBankSpies();
+    const { router } = await renderHoursPage({ spies });
+    await within(await membersTable()).findByText("Beatriz Nunes");
+    const field = searchField();
+
+    await user.type(field, "bea");
+    await user.click(await screen.findByRole("option", { name: "Beatriz Nunes" }));
+
+    expect(searchOf(router.state.location).get("member")).toBe(BEATRIZ_ID);
+    expect(searchOf(router.state.location).get("period")).toBe("2026-03");
+    expect(await categoriesTable()).toBeInTheDocument();
+    expect(await within(viewGroup()).findByText("Beatriz Nunes")).toBeInTheDocument();
+    expect(field).toHaveValue("Beatriz Nunes");
+    expect(field).toHaveFocus();
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+    // The name in the field is the pick, not a new search.
+    expect(requestsTo(spies, "GET", "/members")).toHaveLength(1);
+  });
+
+  it("picks a member with the arrows and Enter", async () => {
+    const user = userEvent.setup();
+    const { router } = await renderHoursPage();
+    await within(await membersTable()).findByText("Beatriz Nunes");
+
+    await user.type(searchField(), "alves");
+    await screen.findByRole("option", { name: "Diego Alves" });
+    expect(optionNames()).toEqual(["Diego Alves", "João Pedro Alves"]);
+
+    await user.keyboard("{ArrowDown}{ArrowDown}{Enter}");
+
+    const joao = createBankStore().directory.find((row) => row.name === "João Pedro Alves");
+    expect(searchOf(router.state.location).get("member")).toBe(joao?.id);
+    await waitFor(() => expect(searchField()).toHaveValue("João Pedro Alves"));
+  });
+
+  it("shows the name of the member opened by the URL in the field, and keeps it on leaving the field", async () => {
+    const user = userEvent.setup();
+    const { router } = await renderHoursPage({ route: BEATRIZ_VIEW });
+    const field = searchField();
+    await waitFor(() => expect(field).toHaveValue("Beatriz Nunes"));
+
+    await user.click(field);
+    await user.tab();
+
+    expect(field).toHaveValue("Beatriz Nunes");
+    expect(searchOf(router.state.location).get("member")).toBe(BEATRIZ_ID);
+  });
+
+  it("keeps the member view while the person types another name, and shows her name again on leaving the field", async () => {
+    const user = userEvent.setup();
+    const { router } = await renderHoursPage({ route: BEATRIZ_VIEW });
+    const field = searchField();
+    await waitFor(() => expect(field).toHaveValue("Beatriz Nunes"));
+
+    await user.tripleClick(field);
+    await user.keyboard("Car");
+
+    expect(await screen.findByRole("option", { name: "Carla Mendes" })).toBeInTheDocument();
+    expect(field).toHaveValue("Car");
+    expect(searchOf(router.state.location).get("member")).toBe(BEATRIZ_ID);
+
+    await user.tab();
+
+    expect(field).toHaveValue("Beatriz Nunes");
+    expect(searchOf(router.state.location).get("member")).toBe(BEATRIZ_ID);
+    expect(await categoriesTable()).toBeInTheDocument();
+  });
+
+  it("goes back to Todos when the person empties the field, with the focus kept in it", async () => {
+    const user = userEvent.setup();
+    const { router } = await renderHoursPage({ route: BEATRIZ_VIEW });
+    const field = searchField();
+    await waitFor(() => expect(field).toHaveValue("Beatriz Nunes"));
+
+    await user.clear(field);
+
+    expect(searchOf(router.state.location).has("member")).toBe(false);
+    expect(await within(await membersTable()).findByText("Rafael Souza")).toBeInTheDocument();
+    expect(field).toHaveValue("");
+    expect(field).toHaveFocus();
+  });
+
+  it("clears what was typed without a pick when the person leaves the field in Todos", async () => {
+    const user = userEvent.setup();
+    const { router } = await renderHoursPage();
+    await within(await membersTable()).findByText("Beatriz Nunes");
+
+    await user.type(searchField(), "Car");
+    await screen.findByRole("option", { name: "Carla Mendes" });
+    await user.tab();
+
+    expect(searchField()).toHaveValue("");
+    expect(searchOf(router.state.location).has("member")).toBe(false);
+  });
+
+  it("says Nenhum membro encontrado in the list when the search finds nobody", async () => {
+    const user = userEvent.setup();
+    await renderHoursPage();
+    await within(await membersTable()).findByText("Beatriz Nunes");
+
+    await user.type(searchField(), "Zé Ninguém");
+
+    const listbox = await screen.findByRole("listbox");
+    expect(await within(listbox).findByText("Nenhum membro encontrado.")).toBeInTheDocument();
+    await waitFor(() => expect(announcements()).toContain("Nenhum membro encontrado."));
+
+    await user.keyboard("{Escape}");
+
+    expect(bodyRows(await membersTable())).toHaveLength(4);
+  });
+
+  it("says Buscando membros… while the API has not answered", async () => {
+    const user = userEvent.setup();
+    const gate = createDeferred();
+    await renderHoursPage({
+      extraHandlers: [
+        http.get("*/members", async () => {
+          await gate.promise;
+        }),
+      ],
+    });
+    await within(await membersTable()).findByText("Beatriz Nunes");
+
+    await user.type(searchField(), "Bea");
+
+    const listbox = await screen.findByRole("listbox");
+    expect(within(listbox).getByText("Buscando membros…")).toBeInTheDocument();
+
+    gate.resolve();
+
+    expect(await screen.findByRole("option", { name: "Beatriz Nunes" })).toBeInTheDocument();
+  });
+
+  it("says in the list that the search failed, and searches again when the person types", async () => {
+    const user = userEvent.setup();
+    let fail = true;
+    await renderHoursPage({
+      extraHandlers: [
+        http.get("*/members", () => (fail ? apiError(500, "INTERNAL_ERROR") : undefined)),
+      ],
+    });
+    await within(await membersTable()).findByText("Beatriz Nunes");
+    const message = "Não foi possível buscar os membros. Confira a conexão e digite de novo.";
+
+    await user.type(searchField(), "Bea");
+
+    const listbox = await screen.findByRole("listbox");
+    expect(await within(listbox).findByText(message)).toBeInTheDocument();
+    await waitFor(() => expect(announcements()).toContain(message));
+
+    fail = false;
+    await user.type(searchField(), "t");
+
+    expect(await screen.findByRole("option", { name: "Beatriz Nunes" })).toBeInTheDocument();
+  });
+
+  it("says how many members there are when the search finds more than it shows", async () => {
+    const user = userEvent.setup();
+    const store = createBankStore();
+    store.directory.push(
+      ...Array.from({ length: 25 }, (_, index) =>
+        buildDirectoryMember(
+          {
+            id: `0197a000-0000-7000-8000-0000000d00${String(index).padStart(2, "0")}`,
+            name: `Membro ${index + 1}`,
+            department: null,
+          },
+          20 + index,
+        ),
+      ),
+    );
+    await renderHoursPage({ store });
+    await within(await membersTable()).findByText("Beatriz Nunes");
+
+    await user.type(searchField(), "Membro");
+
+    await screen.findByRole("option", { name: "Membro 1" });
+    expect(screen.getAllByRole("option")).toHaveLength(20);
     expect(
-      screen.getByText("Nenhum membro combina com a busca. Tente outro nome."),
+      screen.getByText(
+        "Mostrando os 20 primeiros de 25. Digite mais do nome para encontrar outros.",
+      ),
     ).toBeInTheDocument();
-
-    await user.click(screen.getByRole("button", { name: "Limpar busca" }));
-
-    expect(search).toHaveValue("");
-    expect(search).toHaveFocus();
-    expect(await within(await membersTable()).findByText("Beatriz Nunes")).toBeInTheDocument();
+    await waitFor(() => expect(announcements()).toContain("25 membros encontrados"));
   });
 
   it("shows Nenhum lançamento neste período when the period has no entries", async () => {
@@ -352,8 +548,10 @@ describe("HoursPage", () => {
       "false",
     );
     expect(screen.getByText("Horas por categoria do membro")).toHaveFocus();
+    expect(searchField()).toHaveValue("Beatriz Nunes");
 
     await user.click(within(viewGroup()).getByRole("button", { name: "Todos" }));
+    expect(searchField()).toHaveValue("");
     await user.click(await within(await membersTable()).findByText("Rafael Souza"));
 
     expect(searchOf(router.state.location).get("member")).toBe(RAFAEL_ID);
@@ -514,6 +712,7 @@ describe("HoursPage", () => {
     await user.click(within(viewGroup()).getByRole("button", { name: "Voltar para Todos" }));
 
     expect(searchOf(router.state.location).has("member")).toBe(false);
+    expect(searchField()).toHaveValue("");
     expect(within(viewGroup()).getByRole("button", { name: "Todos" })).toHaveAttribute(
       "aria-pressed",
       "true",
@@ -529,20 +728,6 @@ describe("HoursPage", () => {
     expect(searchOf(router.state.location).has("member")).toBe(false);
     expect(within(viewGroup()).queryByText("Beatriz Nunes")).not.toBeInTheDocument();
     expect(screen.getByText("Horas por membro")).toHaveFocus();
-  });
-
-  it("goes back to Todos when the person types in the member view", async () => {
-    const user = userEvent.setup();
-    const { router } = await renderHoursPage({ route: BEATRIZ_VIEW });
-    await within(viewGroup()).findByText("Beatriz Nunes");
-    const search = screen.getByRole("textbox", { name: "Buscar membro" });
-
-    await user.type(search, "Car");
-
-    expect(searchOf(router.state.location).has("member")).toBe(false);
-    expect(search).toHaveValue("Car");
-    expect(search).toHaveFocus();
-    expect(await within(await membersTable()).findByText("Carla Mendes")).toBeInTheDocument();
   });
 
   it("shows Membro removido without Ver membro, and a click on its row does not open the member view", async () => {
@@ -746,21 +931,82 @@ describe("HoursPage", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("labels Exportar as the report of everyone while a search narrows the members", async () => {
+  it("searches only the director's department, among the approved registrations", async () => {
     const user = userEvent.setup();
-    await renderHoursPage();
+    const spies = createBankSpies();
+    const { router } = await renderHoursPage({
+      user: director(),
+      store: createBankStore("department"),
+      spies,
+    });
     await within(await membersTable()).findByText("Beatriz Nunes");
-    const search = screen.getByRole("textbox", { name: "Buscar membro" });
+    expect(requestsTo(spies, "GET", "/members/me")).toEqual([]);
 
-    await user.type(search, "Beatriz");
+    await user.type(searchField(), "a");
 
-    expect(
-      await screen.findByRole("button", { name: "Exportar relatório de todos" }),
-    ).toBeInTheDocument();
+    await screen.findByRole("option", { name: "Beatriz Nunes" });
+    expect(optionNames()).toEqual([
+      "Beatriz Nunes",
+      "Diego Alves",
+      "Gabriela Dias",
+      "Larissa Gomes",
+    ]);
+    expect(requestsTo(spies, "GET", "/members/me")).toHaveLength(1);
+    const [read] = requestsTo(spies, "GET", "/members");
+    expect(Object.fromEntries(read.url.searchParams)).toEqual({
+      search: "a",
+      limit: "20",
+      departmentId: TECNOLOGIA.id,
+      registrationStatus: "approved",
+    });
 
-    await user.clear(search);
+    await user.click(screen.getByRole("option", { name: "Diego Alves" }));
 
-    expect(await screen.findByRole("button", { name: "Exportar relatório" })).toBeInTheDocument();
+    expect(searchOf(router.state.location).get("member")).toBe(DIEGO_ID);
+    expect(await within(viewGroup()).findByText("Diego Alves")).toBeInTheDocument();
+  });
+
+  it("reads the director's profile again when she types after it failed", async () => {
+    const user = userEvent.setup();
+    const spies = createBankSpies();
+    let isDown = true;
+    await renderHoursPage({
+      user: director(),
+      store: createBankStore("department"),
+      spies,
+      extraHandlers: [
+        http.get("*/members/me", () => (isDown ? apiError(503, "SERVICE_UNAVAILABLE") : undefined)),
+      ],
+    });
+    await within(await membersTable()).findByText("Beatriz Nunes");
+    const message = "Não foi possível buscar os membros. Confira a conexão e digite de novo.";
+
+    await user.type(searchField(), "Bea");
+
+    const listbox = await screen.findByRole("listbox");
+    expect(await within(listbox).findByText(message)).toBeInTheDocument();
+    expect(requestsTo(spies, "GET", "/members")).toEqual([]);
+
+    isDown = false;
+    await user.type(searchField(), "t");
+
+    expect(await screen.findByRole("option", { name: "Beatriz Nunes" })).toBeInTheDocument();
+    expect(requestsTo(spies, "GET", "/members/me")).toHaveLength(1);
+  });
+
+  it("finds nobody for a director without department, without asking for the members", async () => {
+    const user = userEvent.setup();
+    const spies = createBankSpies();
+    const store = createBankStore("department");
+    store.profileDepartment = null;
+    await renderHoursPage({ user: director(), store, spies });
+    await within(await membersTable()).findByText("Beatriz Nunes");
+
+    await user.type(searchField(), "Bea");
+
+    const listbox = await screen.findByRole("listbox");
+    expect(await within(listbox).findByText("Nenhum membro encontrado.")).toBeInTheDocument();
+    expect(requestsTo(spies, "GET", "/members")).toEqual([]);
   });
 
   it("labels Exportar in the member view as the report of everyone", async () => {

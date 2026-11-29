@@ -14,14 +14,11 @@ import { PendingHours } from "./PendingHours";
 export interface MemberHoursTableProps {
   /** The overview of the period, as `useGetHoursOverview` returns it. */
   query: UseQueryResult<HoursOverviewResponseDto, unknown>;
-  /** The search already sent (after the pause): it tells "no result" from "empty". */
-  hasSearch: boolean;
   /** Whether "Ver todos" was pressed: then the members come 20 by page, with the pagination. */
   showAll: boolean;
   page: number;
   onShowAll: () => void;
   onPageChange: (page: number) => void;
-  onClearSearch: () => void;
   /** Opens the view of a member, by "Ver membro" or by the row. */
   onOpenMember: (personId: string) => void;
   /** The title of the card, which takes the focus when the view of everyone comes back. */
@@ -36,12 +33,10 @@ export interface MemberHoursTableProps {
  */
 export function MemberHoursTable({
   query,
-  hasSearch,
   showAll,
   page,
   onShowAll,
   onPageChange,
-  onClearSearch,
   onOpenMember,
   titleRef,
 }: MemberHoursTableProps): ReactElement {
@@ -60,7 +55,8 @@ export function MemberHoursTable({
     isPending: (query.isPending && !isRetrying) || (query.isPlaceholderData && total === 0),
     isError: query.isError || isRetrying,
     total,
-    hasActiveFilters: hasSearch,
+    // Nothing narrows the list: "Buscar membro" opens one member, it does not filter the table.
+    hasActiveFilters: false,
   });
 
   const columns: Column<HoursMemberTotalDto>[] = [
@@ -124,15 +120,6 @@ export function MemberHoursTable({
             variant="empty"
             title={t("bank.members.empty")}
             description={t("bank.members.emptyDescription")}
-          />
-        );
-      case "noResults":
-        return (
-          <ListState
-            variant="noResults"
-            title={t("bank.members.noResults")}
-            description={t("bank.members.noResultsDescription")}
-            action={{ label: t("bank.members.clearSearch"), onPress: onClearSearch }}
           />
         );
       case "error":

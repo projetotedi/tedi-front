@@ -1,14 +1,18 @@
-import type { ReactElement, Ref } from "react";
+import type { ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 
-import { Select, TextField, type SelectOption } from "@shared/ui";
+import { Select, type SelectOption } from "@shared/ui";
 
 import { BankViewChips, type BankViewChipsProps } from "./BankViewChips";
+import { MemberSearchField } from "./MemberSearchField";
 
 export interface BankFiltersProps extends BankViewChipsProps {
-  search: string;
-  onSearchChange: (value: string) => void;
-  searchInputRef: Ref<HTMLInputElement>;
+  /** The member of the view (`?member=`), or `null` in the view of everyone. */
+  memberId: string | null;
+  /** A member picked in Buscar membro: her view opens, and the focus stays in the field. */
+  onSelectMember: (personId: string) => void;
+  /** Buscar membro emptied with a member open: back to everyone, and the focus stays in the field. */
+  onSearchClear: () => void;
   period: string;
   periodOptions: SelectOption[];
   onPeriodChange: (period: string) => void;
@@ -16,9 +20,9 @@ export interface BankFiltersProps extends BankViewChipsProps {
 
 /** The filters of the Banco de horas, in the order of the Figma: Buscar membro, Período and Visão. */
 export function BankFilters({
-  search,
-  onSearchChange,
-  searchInputRef,
+  memberId,
+  onSelectMember,
+  onSearchClear,
   period,
   periodOptions,
   onPeriodChange,
@@ -29,13 +33,11 @@ export function BankFilters({
   return (
     <div className="flex flex-wrap items-end gap-4">
       <div className="w-full lg:w-70">
-        <TextField
-          label={t("bank.filters.search")}
-          placeholder={t("bank.filters.searchPlaceholder")}
-          value={search}
-          onChange={onSearchChange}
-          inputRef={searchInputRef}
-          autoComplete="off"
+        <MemberSearchField
+          memberId={memberId}
+          memberName={view.memberName}
+          onSelectMember={onSelectMember}
+          onClearMember={onSearchClear}
         />
       </div>
       <div className="w-full sm:w-50">

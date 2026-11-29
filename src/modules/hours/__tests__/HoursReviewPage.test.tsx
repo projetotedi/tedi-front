@@ -24,7 +24,7 @@ describe("HoursReviewPage", () => {
     expect(
       screen.getByRole("button", { name: "Validar lançamento de Rafael Souza em 12/03" }),
     ).toBeInTheDocument();
-    expect(screen.queryByRole("textbox", { name: "Buscar membro" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: "Buscar membro" })).not.toBeInTheDocument();
     expect(screen.queryByRole("list", { name: "Totais do período" })).not.toBeInTheDocument();
   });
 

@@ -14,8 +14,8 @@ export interface ExportHoursButtonProps {
   /** The month on the screen, `YYYY-MM`. */
   period: string;
   /**
-   * What the report covers: what the view shows, or everyone when the screen is narrowed to less
-   * (the view of one member, or a search): the API filters neither by member nor by name.
+   * What the report covers: what the view shows, or everyone when the screen shows less (the view
+   * of one member): the API does not filter by member.
    */
   scope: "view" | "allMembers";
 }
