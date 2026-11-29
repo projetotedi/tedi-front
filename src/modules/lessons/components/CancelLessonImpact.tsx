@@ -19,15 +19,17 @@ interface CancelLessonImpactProps {
  *
  * It answers with plain text, with no element of its own, because it goes inside the description of
  * the warning (`Alert`), which is where the button that cancels points its description to. While the
- * list loads it says it is counting; when the list cannot be read it says so and that cancelling
- * updates them anyway: a failure of the count never keeps the lesson from being cancelled. A failed
- * re-read that finds the list in the cache keeps the count.
+ * list is read it says it is counting, and that includes the re-read of a list that is already in the
+ * cache: the count of the cache is never shown as if it were of this moment. When the list cannot be
+ * read it says so and that cancelling updates them anyway: a failure of the count never keeps the
+ * lesson from being cancelled. A failed re-read that finds the list in the cache keeps the count.
  */
 export function CancelLessonImpact({ lessonId }: CancelLessonImpactProps): ReactElement {
   const { t } = useTranslation("lessons");
   const query = useListLessonAssignments(lessonId, { query: { refetchOnMount: "always" } });
 
-  if (query.isPending) return <>{t("cancel.impact.loading")}</>;
+  const isCounting = query.isPending || (query.isFetching && !query.isError);
+  if (isCounting) return <>{t("cancel.impact.loading")}</>;
   if (query.data === undefined) return <>{t("cancel.impact.error")}</>;
 
   const { assignments, applications } = countCancellationImpact(query.data);

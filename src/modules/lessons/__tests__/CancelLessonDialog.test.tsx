@@ -284,8 +284,9 @@ describe("CancelLessonDialog", () => {
       ).toBeVisible();
     });
 
-    it("reads the list again each time the dialog opens, since the person decides on what they see", async () => {
+    it("reads the list again each time the dialog opens, and says it is counting, not the old count, until the new one arrives", async () => {
       const onCall = vi.fn<(call: { id: string }) => void>();
+      const reread = createDeferred();
       withList({ onCall });
       const user = userEvent.setup();
       const { queryClient } = await renderWithProviders(<Opener />);
@@ -299,11 +300,42 @@ describe("CancelLessonDialog", () => {
       withList({
         onCall,
         response: [buildLessonAssignmentRow()],
+        delay: reread.promise,
       });
       await user.click(button("Abrir de novo"));
 
+      // The list is in the cache, but it is not the one of this moment: the old count is not shown.
+      expect(
+        await screen.findByText("Contando as alocações e as candidaturas da aula…"),
+      ).toBeVisible();
+      expect(
+        screen.queryByText("Nenhuma alocação nem candidatura pendente é afetada."),
+      ).not.toBeInTheDocument();
+
+      reread.resolve();
       expect(await screen.findByText("1 alocação será cancelada.")).toBeVisible();
+      expect(
+        screen.queryByText("Contando as alocações e as candidaturas da aula…"),
+      ).not.toBeInTheDocument();
       expect(onCall).toHaveBeenCalledTimes(2);
+    });
+
+    it("keeps the count of the cache when the re-read fails, instead of saying it could not count", async () => {
+      const user = userEvent.setup();
+      withList({ response: [buildLessonAssignmentRow()] });
+      const { queryClient } = await renderWithProviders(<Opener />);
+      queryClient.setDefaultOptions({ queries: { retry: false, staleTime: 30_000 } });
+      await screen.findByText("1 alocação será cancelada.");
+
+      await user.click(button("Voltar"));
+      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+      withList({ networkError: true });
+      await user.click(button("Abrir de novo"));
+
+      expect(await screen.findByText("1 alocação será cancelada.")).toBeVisible();
+      expect(
+        screen.queryByText(/Não foi possível contar as alocações e as candidaturas da aula/),
+      ).not.toBeInTheDocument();
     });
   });
 
