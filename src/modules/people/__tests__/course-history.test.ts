@@ -98,6 +98,20 @@ describe("courseHistoryOf", () => {
     ]);
   });
 
+  it("keeps the first of two completed entries of the same course", () => {
+    const read = readOf(
+      [enrollmentOf(COURSES.computing, EnrollmentStatus.completed)],
+      [
+        completed(COURSES.computing, "2025-06-30"),
+        { ...completed(COURSES.computing, "2025-12-12"), name: "Informática Básica (antigo)" },
+      ],
+    );
+
+    expect(courseHistoryOf(read)).toEqual([
+      { courseId: COURSES.computing.id, name: COURSES.computing.name, status: "completed" },
+    ]);
+  });
+
   it("leaves out a course that only has dropped enrollments", () => {
     const read = readOf([
       enrollmentOf(COURSES.phones, EnrollmentStatus.dropped),

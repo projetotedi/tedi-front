@@ -39,6 +39,7 @@ setupAuthTestServer();
 const STUDENT_ROUTE = `/students/${STUDENT_ID}`;
 const ACCESSIBILITY_TITLE = "Necessidades de acessibilidade";
 const ACCESSIBILITY_EMPTY = "Nenhuma necessidade de acessibilidade registrada.";
+const ENROLLMENTS_ERROR: ApiErrorOptions = { statusCode: 500, error: "INTERNAL_SERVER_ERROR" };
 
 interface RenderOptions {
   student?: StudentDetailDto;
@@ -513,60 +514,86 @@ describe("StudentDetailPage", () => {
       expect(tags(header())).toContain("2 turmas ativas");
     });
 
-    it("shows an error with Tentar de novo in each of the three cards when the enrollments fail, keeps the rest of the page, and Tentar de novo asks again only for the enrollments", async () => {
+    it("shows an error with Tentar de novo in each of the three cards when the enrollments fail, and keeps the rest of the page", async () => {
+      await renderPage({ enrollmentsError: ENROLLMENTS_ERROR });
+
+      expect(screen.getAllByRole("alert")).toHaveLength(3);
+      expect(within(card("Matrículas")).getByRole("alert")).toHaveTextContent(
+        "Não foi possível carregar as matrículas.",
+      );
+      expect(within(card("Resumo")).getByRole("alert")).toHaveTextContent(
+        "Não foi possível carregar o resumo.",
+      );
+      expect(within(card("Histórico de cursos")).getByRole("alert")).toHaveTextContent(
+        "Não foi possível carregar o histórico de cursos.",
+      );
+      expect(screen.getAllByRole("button", { name: "Tentar de novo" })).toHaveLength(3);
+      expect(valueOf(card("Dados pessoais"), "Nome completo")).toHaveTextContent(STUDENT_NAME);
+      expect(rowsOf(ACCESSIBILITY_TITLE)).toHaveLength(1);
+      expect(valueOf(card("Registro"), "Cadastrada por")).toHaveTextContent(STUDENT_CREATOR_NAME);
+      expect(tags(header())).toEqual(["Ativa", "67 anos", "Acessibilidade: visual"]);
+      expect(screen.queryByText(/em breve/i)).not.toBeInTheDocument();
+    });
+
+    it.each([["Matrículas"], ["Resumo"], ["Histórico de cursos"]])(
+      "Tentar de novo in %s asks again only for the enrollments and brings the three cards back",
+      async (title) => {
+        const user = userEvent.setup();
+        const requests = trackRequests();
+
+        try {
+          await renderPage({ enrollmentsError: ENROLLMENTS_ERROR });
+
+          const before = requests.withoutSession().length;
+          server.use(listStudentEnrollmentsHandler());
+          await user.click(within(card(title)).getByRole("button", { name: "Tentar de novo" }));
+
+          expect(await screen.findByRole("table", { name: "Matrículas" })).toBeInTheDocument();
+          expect(requests.withoutSession().slice(before)).toEqual([
+            `GET /students/${STUDENT_ID}/enrollments`,
+          ]);
+          expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+          expect(labels(card("Resumo"))).toEqual([
+            "Frequência",
+            "Turmas ativas",
+            "Cursos concluídos",
+            "Primeira matrícula",
+          ]);
+          expect(screen.getByRole("table", { name: "Histórico de cursos" })).toBeInTheDocument();
+          expect(tags(header())).toContain("2 turmas ativas");
+        } finally {
+          requests.stop();
+        }
+      },
+    );
+
+    it("brings the three cards back to their loading state while Tentar de novo asks again, with no error left on the screen", async () => {
       const user = userEvent.setup();
-      const requests = trackRequests();
+      await renderPage({ enrollmentsError: ENROLLMENTS_ERROR });
 
-      try {
-        await renderPage({
-          enrollmentsError: { statusCode: 500, error: "INTERNAL_SERVER_ERROR" },
-        });
+      const deferred = createDeferred();
+      server.use(listStudentEnrollmentsHandler({ delay: deferred.promise }));
+      await user.click(within(card("Resumo")).getByRole("button", { name: "Tentar de novo" }));
 
-        expect(screen.getAllByRole("alert")).toHaveLength(3);
-        expect(within(card("Matrículas")).getByRole("alert")).toHaveTextContent(
-          "Não foi possível carregar as matrículas.",
-        );
-        expect(within(card("Resumo")).getByRole("alert")).toHaveTextContent(
-          "Não foi possível carregar o resumo.",
-        );
-        expect(within(card("Histórico de cursos")).getByRole("alert")).toHaveTextContent(
-          "Não foi possível carregar o histórico de cursos.",
-        );
-        expect(screen.getAllByRole("button", { name: "Tentar de novo" })).toHaveLength(3);
-        expect(valueOf(card("Dados pessoais"), "Nome completo")).toHaveTextContent(STUDENT_NAME);
-        expect(rowsOf(ACCESSIBILITY_TITLE)).toHaveLength(1);
-        expect(valueOf(card("Registro"), "Cadastrada por")).toHaveTextContent(STUDENT_CREATOR_NAME);
-        expect(tags(header())).toEqual(["Ativa", "67 anos", "Acessibilidade: visual"]);
-        expect(screen.queryByText(/em breve/i)).not.toBeInTheDocument();
+      await waitFor(() => expect(screen.getAllByRole("status")).toHaveLength(3));
+      expect(within(card("Matrículas")).getByRole("status")).toHaveTextContent(
+        "Carregando as matrículas…",
+      );
+      expect(within(card("Resumo")).getByRole("status")).toHaveTextContent("Carregando o resumo…");
+      expect(within(card("Histórico de cursos")).getByRole("status")).toHaveTextContent(
+        "Carregando o histórico de cursos…",
+      );
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Tentar de novo" })).not.toBeInTheDocument();
 
-        const before = requests.withoutSession().length;
-        server.use(listStudentEnrollmentsHandler());
-        await user.click(
-          within(card("Histórico de cursos")).getByRole("button", { name: "Tentar de novo" }),
-        );
-
-        expect(
-          await screen.findByRole("table", { name: "Histórico de cursos" }),
-        ).toBeInTheDocument();
-        expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-        expect(screen.getByRole("table", { name: "Matrículas" })).toBeInTheDocument();
-        expect(labels(card("Resumo"))).toHaveLength(4);
-        expect(tags(header())).toContain("2 turmas ativas");
-        expect(requests.withoutSession().slice(before)).toEqual([
-          `GET /students/${STUDENT_ID}/enrollments`,
-        ]);
-      } finally {
-        requests.stop();
-      }
+      deferred.resolve();
+      expect(await screen.findByRole("table", { name: "Matrículas" })).toBeInTheDocument();
+      await waitFor(() => expect(screen.queryByRole("status")).not.toBeInTheDocument());
     });
 
     it("keeps the enrollments on the screen when a refetch fails", async () => {
       const { queryClient } = await renderPage();
-      server.use(
-        listStudentEnrollmentsHandler({
-          error: { statusCode: 500, error: "INTERNAL_SERVER_ERROR" },
-        }),
-      );
+      server.use(listStudentEnrollmentsHandler({ error: ENROLLMENTS_ERROR }));
 
       await refetchEnrollments(queryClient);
 
