@@ -1,11 +1,11 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import type { MyProfileResponseDto } from "@api/generated/model";
 import { getGetMyProfileQueryKey } from "@api/generated/people/people";
 import { AuthProvider } from "@modules/auth";
-import { meHandler } from "@modules/auth/__tests__/handlers";
+import { buildMeUser, meHandler } from "@modules/auth/__tests__/handlers";
 import {
   renderWithProviders,
   server,
@@ -16,7 +16,12 @@ import { Role } from "@shared/lib/role";
 // Registers the "people" namespace.
 import "../index";
 import { ProfilePage } from "../pages/ProfilePage";
-import { buildMyProfile, buildSeedProfile, myProfileHandler } from "./handlers";
+import {
+  buildMyProfile,
+  buildSeedProfile,
+  myProfileHandler,
+  updateMyProfileHandler,
+} from "./handlers";
 import { STUB_PROFILE_PAGE_PROPS } from "./test-routes";
 
 setupAuthTestServer();
@@ -271,15 +276,89 @@ describe("ProfilePage", () => {
     expect(screen.queryByText(/Dados de exemplo/)).not.toBeInTheDocument();
   });
 
-  it("keeps Editar meus dados disabled, puts the actions of the slot after it and offers sign out", async () => {
+  it("puts Editar meus dados, enabled, before the actions of the slot and offers sign out", async () => {
     await renderProfile();
 
     const editData = screen.getByRole("button", { name: "Editar meus dados" });
     const slotAction = screen.getByRole("button", { name: "Ação de horas (slot)" });
-    expect(editData).toBeDisabled();
+    expect(editData).toBeEnabled();
     expect(isBefore(editData, slotAction)).toBe(true);
     expect(slotAction.parentElement).toBe(editData.parentElement);
     expect(screen.getByRole("button", { name: "Sair do sistema" })).toBeEnabled();
+  });
+
+  describe("Editar meus dados", () => {
+    it("opens the modal with the data of the profile", async () => {
+      const user = userEvent.setup();
+      await renderProfile();
+
+      await user.click(screen.getByRole("button", { name: "Editar meus dados" }));
+
+      const dialog = await screen.findByRole("dialog", { name: "Editar meus dados" });
+      expect(within(dialog).getByRole("textbox", { name: /^Telefone/ })).toHaveValue(
+        "(11) 98181-3030",
+      );
+      expect(within(dialog).getByRole("textbox", { name: /^Cidade/ })).toHaveValue("São Paulo");
+    });
+
+    it("shows what was saved on the page at once, without reading the profile again", async () => {
+      const onRead = vi.fn();
+      const onUpdate = vi.fn();
+      server.use(
+        meHandler(),
+        myProfileHandler({ onCall: onRead }),
+        updateMyProfileHandler({ onCall: onUpdate }),
+      );
+      const user = userEvent.setup();
+      await renderPage();
+      await screen.findByRole("button", { name: "Sair do sistema" });
+      const editData = await screen.findByRole("button", { name: "Editar meus dados" });
+
+      await user.click(editData);
+      const dialog = await screen.findByRole("dialog", { name: "Editar meus dados" });
+      const phone = within(dialog).getByRole("textbox", { name: /^Telefone/ });
+      await user.clear(phone);
+      await user.type(phone, "1133334444");
+      const email = within(dialog).getByRole("textbox", { name: /^E-mail pessoal/ });
+      await user.clear(email);
+      await user.type(email, "ana@novo.example.com");
+      const course = within(dialog).getByRole("textbox", { name: /^Curso da faculdade/ });
+      await user.clear(course);
+      await user.type(course, "Ciência da Computação");
+      await user.click(within(dialog).getByRole("button", { name: "Salvar alterações" }));
+
+      await waitFor(() =>
+        expect(screen.queryByRole("dialog", { name: "Editar meus dados" })).not.toBeInTheDocument(),
+      );
+      expect(await screen.findByText("Seus dados foram atualizados.")).toBeInTheDocument();
+      expect(valueOf("Telefone")).toHaveTextContent(/^\(11\) 3333-4444$/);
+      expect(valueOf("E-mail pessoal")).toHaveTextContent(/^ana@novo\.example\.com$/);
+      expect(valueOf("Curso da faculdade")).toHaveTextContent(/^Ciência da Computação$/);
+      expect(onUpdate).toHaveBeenCalledTimes(1);
+      expect(onRead).toHaveBeenCalledTimes(1);
+      await waitFor(() => expect(editData).toHaveFocus());
+    });
+
+    it("is not offered to a person with no member profile, such as the seeded coordinator", async () => {
+      await renderProfile(buildSeedProfile());
+
+      expect(screen.queryByRole("button", { name: "Editar meus dados" })).not.toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Ação de horas (slot)" })).toBeInTheDocument();
+    });
+
+    it("is not offered without account.manageOwn", async () => {
+      const user = buildMeUser({ role: Role.member });
+      server.use(
+        meHandler({
+          user: { ...user, permissions: { ...user.permissions, "account.manageOwn": "none" } },
+        }),
+        myProfileHandler(),
+      );
+      await renderPage();
+      await screen.findByRole("button", { name: "Sair do sistema" });
+
+      expect(screen.queryByRole("button", { name: "Editar meus dados" })).not.toBeInTheDocument();
+    });
   });
 
   it("does not draw the slots while the profile loads or fails", async () => {

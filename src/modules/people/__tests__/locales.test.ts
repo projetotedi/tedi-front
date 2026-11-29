@@ -61,3 +61,16 @@ describe("people locales (member)", () => {
     expect(Object.keys(member.status).sort()).toEqual(Object.values(MemberStatus).sort());
   });
 });
+
+// Editar meus dados (GUS-182): the subtree of the modal has no plural forms either.
+describe("people locales (profile.edit)", () => {
+  it("pt-BR and en-US have the same keys", () => {
+    expect(flattenKeys(enUS.profile.edit).sort()).toEqual(flattenKeys(ptBR.profile.edit).sort());
+  });
+
+  it("has no empty text", () => {
+    for (const text of [...flattenValues(ptBR.profile.edit), ...flattenValues(enUS.profile.edit)]) {
+      expect(text.trim()).not.toBe("");
+    }
+  });
+});

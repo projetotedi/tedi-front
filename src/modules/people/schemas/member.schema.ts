@@ -4,7 +4,9 @@ import {
   BrazilianState,
   type DeactivateMemberDto,
   type MemberDetailResponseDto,
+  type MyProfileResponseDto,
   type UpdateMemberDto,
+  type UpdateMyProfileDto,
 } from "@api/generated/model";
 import {
   deactivateMemberBodyNoteMax,
@@ -52,6 +54,12 @@ const WHOLE_NUMBER = /^\d+$/;
 const BRAZILIAN_STATES: readonly string[] = Object.values(BrazilianState);
 
 const onlyDigits = (value: string) => value.replace(/\D/g, "");
+
+/** A trimmed text, or `null` when nothing is left: how the API clears an optional field. */
+function text(value: string): string | null {
+  const trimmed = value.trim();
+  return trimmed === "" ? null : trimmed;
+}
 
 /** A real day from `MIN_PROJECT_DATE` up to today in America/Sao_Paulo, the rule of the API. */
 function isProjectDate(value: string): boolean {
@@ -202,10 +210,6 @@ export function toMemberFormValues(member: MemberDetailResponseDto): MemberFormV
  * never clears them.
  */
 function toBody(values: MemberFormValues): UpdateMemberDto {
-  const text = (value: string) => {
-    const trimmed = value.trim();
-    return trimmed === "" ? null : trimmed;
-  };
   const cpf = onlyDigits(values.cpf);
 
   return {
@@ -229,6 +233,16 @@ function toBody(values: MemberFormValues): UpdateMemberDto {
   };
 }
 
+/** The keys of `next` whose value is not the one of `before`: the API keeps an omitted field. */
+function changedFields<Body extends object>(next: Body, before: Body): Partial<Body> {
+  const changed: Partial<Body> = {};
+
+  for (const key of Object.keys(next) as (keyof Body)[]) {
+    if (next[key] !== before[key]) changed[key] = next[key];
+  }
+  return changed;
+}
+
 /**
  * Only what changed: the API keeps an omitted field and clears one sent as `null`. A typed CPF is
  * always sent, because the form never knows the one that is saved. An empty object means nothing
@@ -238,14 +252,73 @@ export function toUpdateMemberBody(
   values: MemberFormValues,
   initial: MemberFormValues,
 ): UpdateMemberDto {
-  const next = toBody(values);
-  const before = toBody(initial);
-  const changed: Record<string, unknown> = {};
+  return changedFields(toBody(values), toBody(initial));
+}
 
-  for (const key of Object.keys(next) as (keyof UpdateMemberDto)[]) {
-    if (next[key] !== before[key]) changed[key] = next[key];
-  }
-  return changed as UpdateMemberDto;
+const memberFields = memberFormSchema.shape;
+
+/**
+ * Editar meus dados (GUS-182): the nine fields `PATCH /members/me` takes, each one with the rule and
+ * the message of the same field of Editar membro. The personal e-mail is `personalEmail`, the name
+ * the API uses here (and in `details` of its 400 and 409). The limits are the ones of
+ * `UpdateMyProfileDto`, which are the same numbers as `MEMBER_LIMITS` (a test checks it). Name, RA,
+ * CPF, birth date, department, main function, join date and volunteer term are only changed by the
+ * coordination, so they are not here.
+ */
+export const myProfileFormSchema = z.object({
+  phone: memberFields.phone,
+  personalEmail: memberFields.email,
+  address: memberFields.address,
+  city: memberFields.city,
+  state: memberFields.state,
+  institutionalEmail: memberFields.institutionalEmail,
+  course: memberFields.course,
+  semester: memberFields.semester,
+  className: memberFields.className,
+});
+
+export type MyProfileFormValues = z.infer<typeof myProfileFormSchema>;
+export type MyProfileFormFieldName = keyof MyProfileFormValues;
+
+/** The profile as the form shows it: `null` is the empty field and the phone is masked. */
+export function toMyProfileFormValues(profile: MyProfileResponseDto): MyProfileFormValues {
+  return {
+    phone: maskPhone(profile.phone ?? ""),
+    personalEmail: profile.personalEmail ?? "",
+    address: profile.address ?? "",
+    city: profile.city ?? "",
+    state: toStateValue(profile.state),
+    institutionalEmail: profile.institutionalEmail ?? "",
+    course: profile.course ?? "",
+    semester: profile.semester === null ? "" : String(profile.semester),
+    className: profile.className ?? "",
+  };
+}
+
+/** The whole body of `PATCH /members/me`, in the same shapes as the one of Editar membro. */
+function toMyProfileBody(values: MyProfileFormValues): UpdateMyProfileDto {
+  return {
+    phone: onlyDigits(values.phone),
+    personalEmail: values.personalEmail.trim(),
+    address: text(values.address),
+    city: text(values.city),
+    state: values.state === "" ? null : values.state,
+    institutionalEmail: values.institutionalEmail.trim(),
+    course: values.course.trim(),
+    semester: Number(values.semester),
+    className: values.className.trim(),
+  };
+}
+
+/**
+ * Only what changed, as in Editar membro: the API keeps an omitted field and clears the address, the
+ * city and the state sent as `null`. An empty object means nothing changed: no request.
+ */
+export function toUpdateMyProfileBody(
+  values: MyProfileFormValues,
+  initial: MyProfileFormValues,
+): UpdateMyProfileDto {
+  return changedFields(toMyProfileBody(values), toMyProfileBody(initial));
 }
 
 /**

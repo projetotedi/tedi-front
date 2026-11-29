@@ -11,7 +11,7 @@ import {
 import { Role } from "@shared/lib/role";
 
 /**
- * Handlers MSW written by hand over the real contract (GET /members/me, GET /members/:id,
+ * Handlers MSW written by hand over the real contract (GET and PATCH /members/me, GET /members/:id,
  * GET /students/:id). The path has a wildcard prefix because http-client.ts prefixes the URL with
  * VITE_API_URL at runtime: the test does not need to know it.
  */
@@ -417,6 +417,43 @@ function memberErrorResponse(error: NonNullable<MemberWriteHandlerOptions["error
     },
     { status: error.statusCode },
   );
+}
+
+interface UpdateMyProfileHandlerOptions {
+  /** The profile before the change; the answer is it with the fields of the body applied. */
+  profile?: MyProfileResponseDto;
+  error?: ApiErrorOptions & { details?: { field: string; message: string }[] };
+  networkError?: boolean;
+  /** Holds the response until the promise settles. */
+  delay?: Promise<void>;
+  /** Called with the body of every request. */
+  onCall?: (call: { body: Record<string, unknown> }) => void;
+}
+
+/**
+ * `PATCH /members/me` (Editar meus dados). It answers the profile with what the body changed, as the
+ * API reads it after the write: the personal e-mail is also the `email` of the person.
+ */
+export function updateMyProfileHandler({
+  profile = buildMyProfile(),
+  error,
+  networkError = false,
+  delay,
+  onCall,
+}: UpdateMyProfileHandlerOptions = {}) {
+  return http.patch("*/members/me", async ({ request }) => {
+    const body = ((await readBody(request)) ?? {}) as Record<string, unknown>;
+    onCall?.({ body });
+    if (delay) await delay;
+
+    if (networkError) return HttpResponse.error();
+    if (error) return memberErrorResponse(error);
+    return HttpResponse.json({
+      ...profile,
+      ...body,
+      ...(typeof body.personalEmail === "string" ? { email: body.personalEmail } : {}),
+    });
+  });
 }
 
 /**

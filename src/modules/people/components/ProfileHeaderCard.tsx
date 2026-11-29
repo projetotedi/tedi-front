@@ -13,15 +13,17 @@ interface ProfileHeaderCardProps {
   status: AccountStatus;
   department: string | null;
   joinedAt: string | null;
+  /** Opens Editar meus dados; without it, the person has nothing to edit and the button is not drawn. */
+  onEditData?: () => void;
   /** The actions of other modules, after "Editar meus dados" (today "+ Lançar horas", by a slot). */
   actions: ReactNode;
 }
 
 /**
- * Header of the profile. "Editar meus dados" opens a modal that is another card, so until then it
- * shows disabled; the actions of other modules come in `actions`, after it. The RA, department and
- * "since" chips only show when there is a value: a person with no member profile (the seeded
- * coordinator) has none.
+ * Header of the profile. "Editar meus dados" opens the modal of the page (GUS-182) and only shows
+ * when the page gives `onEditData`; the actions of other modules come in `actions`, after it. The
+ * RA, department and "since" chips only show when there is a value: a person with no member profile
+ * (the seeded coordinator) has none.
  */
 export function ProfileHeaderCard({
   name,
@@ -30,6 +32,7 @@ export function ProfileHeaderCard({
   status,
   department,
   joinedAt,
+  onEditData,
   actions,
 }: ProfileHeaderCardProps) {
   const { t, i18n } = useTranslation("people");
@@ -66,9 +69,11 @@ export function ProfileHeaderCard({
           </ul>
         </div>
         <div className="flex flex-wrap gap-3">
-          <Button variant="outline" isDisabled>
-            {t("profile.actions.editData")}
-          </Button>
+          {onEditData ? (
+            <Button variant="outline" onPress={onEditData}>
+              {t("profile.actions.editData")}
+            </Button>
+          ) : null}
           {actions}
         </div>
       </div>

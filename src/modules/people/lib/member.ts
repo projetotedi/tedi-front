@@ -2,6 +2,7 @@ import {
   MemberRegistrationStatus,
   MemberStatus,
   type MemberDetailResponseDto,
+  type MyProfileResponseDto,
 } from "@api/generated/model";
 import { GetMemberParams } from "@api/generated/zod/people/people";
 
@@ -62,4 +63,15 @@ export function isActiveApprovedMember(
     member.status === MemberStatus.active &&
     member.registrationStatus === MemberRegistrationStatus.approved
   );
+}
+
+/**
+ * Whether the person signed in has a member profile, the only one whose data Editar meus dados can
+ * change (the API answers 409 `NO_MEMBER_PROFILE` to the others, such as the seeded coordinator).
+ * `GET /members/me` has no flag for it, but the API fills `personalEmail` only together with a
+ * member profile (`toMyProfileResponse` in the back): without one it is `null`, while `email`
+ * keeps the e-mail of the account.
+ */
+export function hasMemberProfile(profile: Pick<MyProfileResponseDto, "personalEmail">): boolean {
+  return profile.personalEmail !== null;
 }
