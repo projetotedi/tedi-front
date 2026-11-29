@@ -525,6 +525,22 @@ describe("the actions of the header of the sheet of a member, filled by the app"
     expect(screen.queryByRole("button", OTHER_MODULE_ACTION)).not.toBeInTheDocument();
   });
 
+  it.each([
+    ["coordinator", coordinator],
+    ["director", director],
+  ])(
+    "shows no + Lançar horas to the %s on her own sheet, and + Nova alocação by its permission only",
+    async (_label, user) => {
+      const me = user();
+      await renderMember({
+        user: me,
+        handlers: [getMemberHandler({ member: buildMemberDetail({ id: me.id }) })],
+      });
+
+      expect(headerActions()).toEqual(["Editar membro", "+ Nova alocação"]);
+    },
+  );
+
   it("shows no + Lançar horas nor + Nova alocação to the director when GET /members/:id answers 403 FORBIDDEN_SCOPE", async () => {
     await mountMember({
       user: director(),

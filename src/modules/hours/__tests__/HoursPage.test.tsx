@@ -1,9 +1,10 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http } from "msw";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { HoursMemberTotalDto } from "@api/generated/model";
+import { getGetMemberHoursQueryKey } from "@api/generated/hours/hours";
+import type { HoursMemberTotalDto, MemberRefDto } from "@api/generated/model";
 
 import {
   BEATRIZ_ID,
@@ -24,6 +25,7 @@ import {
   queueRequests,
   requestsTo,
   withNote,
+  type BankStore,
 } from "./bank-handlers";
 import {
   createDeferred,
@@ -1029,6 +1031,30 @@ describe("HoursPage: + Lançar horas in the view of a member", () => {
   const logHoursButton = () => screen.queryByRole("button", { name: "Lançar horas" });
   const UNKNOWN_MEMBER_VIEW = "/hours?period=2026-03&member=0197a000-0000-7000-8000-00000000ffff";
 
+  /** The group on the right of the row of the filters (+ Lançar horas and the export): what follows the filters. */
+  function rightOfFilters(): HTMLElement {
+    let filters: HTMLElement | null = searchField();
+    while (filters !== null && !filters.contains(viewGroup())) filters = filters.parentElement;
+    const group = filters?.nextElementSibling;
+    if (!(group instanceof HTMLElement)) throw new Error("Nothing on the right of the filters");
+    return group;
+  }
+
+  /** `store` with a row and a summary for `person`, so her view opens: the fixtures have only the members of the Figma. */
+  function withMemberRow(store: BankStore, person: MemberRefDto): BankStore {
+    store.members.push({
+      personId: person.id,
+      member: person,
+      entries: 1,
+      declaredMinutes: 60,
+      bankMinutes: 60,
+      pendingEntries: 0,
+      pendingMinutes: 0,
+    });
+    store.memberSummaries.set(person.id, buildBeatrizSummary());
+    return store;
+  }
+
   it("has no + Lançar horas in the view of everyone", async () => {
     await renderHoursPage();
 
@@ -1091,6 +1117,7 @@ describe("HoursPage: + Lançar horas in the view of a member", () => {
     const exportAll = screen.getByRole("button", { name: "Exportar relatório de todos" });
     expect(logHours).toHaveTextContent("+ Lançar horas");
     expect(logHours).toHaveClass("button--secondary");
+    expect(logHours.parentElement).toBe(rightOfFilters());
     expect(logHours.parentElement).toBe(exportAll.parentElement);
     expect(
       logHours.compareDocumentPosition(exportAll) & Node.DOCUMENT_POSITION_FOLLOWING,
@@ -1119,6 +1146,79 @@ describe("HoursPage: + Lançar horas in the view of a member", () => {
     expect(await within(viewGroup()).findByText("Beatriz Nunes")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Exportar relatório de todos" })).toBeInTheDocument();
     expect(logHoursButton()).not.toBeInTheDocument();
+  });
+
+  it("leaves the group on the right of the filters empty for a profile without hours.export, in the view of everyone", async () => {
+    const user = coordinator();
+    await renderHoursPage({
+      user: { ...user, permissions: { ...user.permissions, "hours.export": "none" } },
+    });
+
+    const totals = await screen.findByRole("list", { name: "Totais do período" });
+    await within(totals).findByText("312h");
+    expect(screen.queryByRole("button", { name: /Exportar/ })).not.toBeInTheDocument();
+    expect(rightOfFilters()).toBeEmptyDOMElement();
+    expect(rightOfFilters()).toHaveClass("empty:hidden");
+  });
+
+  it.each([
+    { who: "coordinator", me: coordinator(), store: () => createBankStore() },
+    { who: "director", me: director(), store: () => createBankStore("department") },
+  ])("shows no + Lançar horas to the $who in her own view", async ({ me, store }) => {
+    await renderHoursPage({
+      route: `/hours?period=2026-03&member=${me.id}`,
+      user: me,
+      store: withMemberRow(store(), { id: me.id, name: me.name, department: null }),
+    });
+
+    expect(await within(viewGroup()).findByText(me.name)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Exportar relatório de todos" })).toBeInTheDocument();
+    expect(logHoursButton()).not.toBeInTheDocument();
+  });
+
+  it("hides + Lançar horas when a re-read of the member fails, even with her numbers kept on the screen", async () => {
+    const { queryClient } = await renderHoursPage({
+      route: BEATRIZ_VIEW,
+      user: director(),
+      store: createBankStore("department"),
+    });
+    const totals = await screen.findByRole("list", { name: "Totais do período" });
+    await within(totals).findByText("46h");
+    expect(await screen.findByRole("button", { name: "Lançar horas" })).toBeInTheDocument();
+
+    server.use(http.get("*/members/:id/hours", () => apiError(403, "FORBIDDEN_SCOPE")));
+    await act(async () => {
+      await queryClient.invalidateQueries({ queryKey: getGetMemberHoursQueryKey(BEATRIZ_ID) });
+    });
+
+    await waitFor(() => expect(logHoursButton()).not.toBeInTheDocument());
+    expect(within(totals).getByText("46h")).toBeInTheDocument();
+  });
+
+  it("closes the dialog of a member when the URL goes back to another member, so nothing is logged for the wrong one", async () => {
+    const user = userEvent.setup();
+    const { router } = await renderHoursPage({
+      route: BEATRIZ_VIEW,
+      extraHandlers: linkOptionsHandlers(),
+    });
+    expect(await within(viewGroup()).findByText("Beatriz Nunes")).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Lançar horas" })).toBeInTheDocument();
+
+    await act(() => router.navigate(`/hours?period=2026-03&member=${DIEGO_ID}`));
+    expect(await within(viewGroup()).findByText("Diego Alves")).toBeInTheDocument();
+    await user.click(await screen.findByRole("button", { name: "Lançar horas" }));
+    const dialog = await screen.findByRole("dialog", { name: "Lançar horas para Diego Alves" });
+    await user.type(
+      within(dialog).getByRole("textbox", { name: /^Atividade/ }),
+      "Apoio no laboratório",
+    );
+
+    await act(() => router.navigate(-1));
+
+    expect(searchOf(router.state.location).get("member")).toBe(BEATRIZ_ID);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(await within(viewGroup()).findByText("Beatriz Nunes")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Lançar horas" })).toBeInTheDocument();
   });
 
   it("lets the director log hours for the open member of her department: the entry joins the pending queue and the totals, with no reload", async () => {

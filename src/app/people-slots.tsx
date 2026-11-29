@@ -25,8 +25,8 @@ import type { PeopleRouteSlots } from "@modules/people";
  *   departamento; "Alocações em aulas" do `assignments` e "Lançamentos de horas" do `hours`, na
  *   coluna principal; "Banco de horas" do `hours` e "Presença" do `attendance`, na lateral;
  * - no cabeçalho da ficha do membro (GUS-192), depois de "Editar membro", na ordem do Figma: "+ Lançar
- *   horas" do `hours` (só com `hours.logForOthers`) e "+ Nova alocação" do `assignments` (só com
- *   `assignments.create`), os dois com o membro fixo. Só são pedidos depois que o membro foi lido:
+ *   horas" do `hours` (só com `hours.logForOthers`, e nunca na própria ficha de quem está logado) e
+ *   "+ Nova alocação" do `assignments` (só com `assignments.create`), os dois com o membro fixo. Só são pedidos depois que o membro foi lido:
  *   para a diretora, um membro de outro departamento é o 403 `FORBIDDEN_SCOPE` da ficha, e aí não
  *   aparece botão nenhum.
  *
