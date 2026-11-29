@@ -53,16 +53,16 @@ function renderCard(options: Parameters<typeof renderWithProviders>[1] = {}) {
 describe("MemberBankCard", () => {
   freezeToday();
 
-  it("shows Horas validadas, Pendentes and Planejamento no mês of the member, as in the Figma", async () => {
+  it("shows Horas validadas, Pendentes and Planejamento no mês with its cap, as in the Figma", async () => {
     server.use(memberHoursHandler());
     await renderCard();
 
-    expect(await screen.findByText("4h30")).toBeInTheDocument();
+    expect(await screen.findByText("4h30 de 20h")).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 2, name: TITLE })).toBeInTheDocument();
     expect(fields()).toEqual([
       ["Horas validadas", "42h30"],
       ["Pendentes", "1h30"],
-      ["Planejamento no mês", "4h30"],
+      ["Planejamento no mês", "4h30 de 20h"],
     ]);
   });
 
@@ -71,7 +71,7 @@ describe("MemberBankCard", () => {
     server.use(memberHoursHandler({ onCall }));
     await renderCard();
 
-    await screen.findByText("4h30");
+    await screen.findByText("4h30 de 20h");
 
     expect(onCall).toHaveBeenCalledTimes(2);
     expect(onCall).toHaveBeenCalledWith(WHOLE_CALL);
@@ -89,11 +89,11 @@ describe("MemberBankCard", () => {
     server.use(memberHoursHandler({ month }));
     await renderCard();
 
-    expect(await screen.findByText("3h")).toBeInTheDocument();
-    expect(valueOf("Planejamento no mês")).toHaveTextContent(/^3h$/);
+    expect(await screen.findByText("3h de 20h")).toBeInTheDocument();
+    expect(valueOf("Planejamento no mês")).toHaveTextContent(/^3h de 20h$/);
   });
 
-  it("shows 0h when the member has no hours: zero is a value", async () => {
+  it("shows 0h when the member has no hours: zero is a value, with the cap", async () => {
     server.use(memberHoursHandler({ all: buildSummary(), month: buildSummary() }));
     await renderCard();
 
@@ -102,19 +102,50 @@ describe("MemberBankCard", () => {
     expect(fields()).toEqual([
       ["Horas validadas", "0h"],
       ["Pendentes", "0h"],
-      ["Planejamento no mês", "0h"],
+      ["Planejamento no mês", "0h de 20h"],
     ]);
     expect(screen.queryByText("Não informado")).not.toBeInTheDocument();
   });
 
-  it("shows Planejamento no mês with no cap", async () => {
-    server.use(memberHoursHandler());
+  it("shows only the value of Planejamento no mês when the API has no cap", async () => {
+    server.use(memberHoursHandler({ planningCapMinutes: null }));
     await renderCard();
 
     await screen.findByText("4h30");
 
     expect(valueOf("Planejamento no mês")).toHaveTextContent(/^4h30$/);
-    expect(screen.queryByText(/de \d+h/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/ de \d+h/)).not.toBeInTheDocument();
+  });
+
+  it("shows a planning over the cap as the same text, with no alert and nothing but the text", async () => {
+    const month = buildSummary({
+      byCategory: buildSummary().byCategory.map((total) =>
+        total.category === "planning"
+          ? { ...total, entries: 9, declaredMinutes: 1320, bankMinutes: 1200, pendingMinutes: 120 }
+          : total,
+      ),
+    });
+    server.use(memberHoursHandler({ month }));
+    await renderCard();
+
+    await screen.findByText("22h de 20h");
+
+    const planning = valueOf("Planejamento no mês");
+    expect(planning).toHaveTextContent(/^22h de 20h$/);
+    expect(planning.childElementCount).toBe(0);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
+  });
+
+  it("takes the cap of the month read, not of the history", async () => {
+    server.use(
+      memberHoursHandler({ read: "month", planningCapMinutes: 1500 }),
+      memberHoursHandler({ read: "all", planningCapMinutes: 1200 }),
+    );
+    await renderCard();
+
+    expect(await screen.findByText("4h30 de 25h")).toBeInTheDocument();
+    expect(valueOf("Planejamento no mês")).toHaveTextContent(/^4h30 de 25h$/);
   });
 
   it("shows a small skeleton as a status for Planejamento no mês while the month is on its way, with the other two values", async () => {
@@ -130,14 +161,15 @@ describe("MemberBankCard", () => {
     expect(within(valueOf("Planejamento no mês")).getByRole("status")).toHaveTextContent(
       "Carregando o planejamento do mês…",
     );
+    expect(screen.queryByText(/de 20h/)).not.toBeInTheDocument();
 
     month.resolve();
 
-    expect(await screen.findByText("4h30")).toBeInTheDocument();
+    expect(await screen.findByText("4h30 de 20h")).toBeInTheDocument();
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 
-  it("shows Planejamento no mês as a dash read as Não informado when only the month read fails, and keeps the other two", async () => {
+  it("shows Planejamento no mês as a dash read as Não informado when only the month read fails, with no cap, and keeps the other two", async () => {
     server.use(
       memberHoursHandler({ read: "month", error: SERVER_ERROR }),
       memberHoursHandler({ read: "all" }),
@@ -152,6 +184,7 @@ describe("MemberBankCard", () => {
     );
     expect(valueOf("Horas validadas")).toHaveTextContent(/^42h30$/);
     expect(valueOf("Pendentes")).toHaveTextContent(/^1h30$/);
+    expect(screen.queryByText(/de \d+h/)).not.toBeInTheDocument();
     // The dash is not left alone: an alert in the card says what failed.
     expect(screen.getByRole("alert")).toHaveTextContent(MONTH_ERROR);
   });
@@ -169,7 +202,7 @@ describe("MemberBankCard", () => {
     server.use(memberHoursHandler({ onCall }));
     await user.click(screen.getByRole("button", { name: "Tentar de novo" }));
 
-    expect(await screen.findByText("4h30")).toBeInTheDocument();
+    expect(await screen.findByText("4h30 de 20h")).toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Tentar de novo" })).not.toBeInTheDocument();
     expect(onCall).toHaveBeenCalledExactlyOnceWith(MONTH_CALL);
@@ -178,7 +211,7 @@ describe("MemberBankCard", () => {
   it("keeps the numbers when the history is read again and fails", async () => {
     server.use(memberHoursHandler());
     const { queryClient } = await renderCard();
-    await screen.findByText("4h30");
+    await screen.findByText("4h30 de 20h");
 
     server.use(memberHoursHandler({ read: "all", error: SERVER_ERROR }), memberHoursHandler());
     await queryClient.invalidateQueries({ queryKey: getGetMemberHoursQueryKey(BEATRIZ_ID) });
@@ -190,7 +223,7 @@ describe("MemberBankCard", () => {
     );
     expect(valueOf("Horas validadas")).toHaveTextContent(/^42h30$/);
     expect(valueOf("Pendentes")).toHaveTextContent(/^1h30$/);
-    expect(valueOf("Planejamento no mês")).toHaveTextContent(/^4h30$/);
+    expect(valueOf("Planejamento no mês")).toHaveTextContent(/^4h30 de 20h$/);
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
@@ -239,7 +272,7 @@ describe("MemberBankCard", () => {
     server.use(memberHoursHandler({ onCall }));
     await user.click(screen.getByRole("button", { name: "Tentar de novo" }));
 
-    expect(await screen.findByText("4h30")).toBeInTheDocument();
+    expect(await screen.findByText("4h30 de 20h")).toBeInTheDocument();
     expect(valueOf("Horas validadas")).toHaveTextContent(/^42h30$/);
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(onCall).toHaveBeenCalledTimes(2);
@@ -260,7 +293,7 @@ describe("MemberBankCard", () => {
     server.use(memberHoursHandler({ onCall }));
     await user.click(screen.getByRole("button", { name: "Tentar de novo" }));
 
-    expect(await screen.findByText("4h30")).toBeInTheDocument();
+    expect(await screen.findByText("4h30 de 20h")).toBeInTheDocument();
     expect(onCall).toHaveBeenCalledExactlyOnceWith(WHOLE_CALL);
   });
 
@@ -271,7 +304,7 @@ describe("MemberBankCard", () => {
     server.use(memberHoursHandler());
     await renderCard({ user: sessionUser(role) });
 
-    expect(await screen.findByText("4h30")).toBeInTheDocument();
+    expect(await screen.findByText("4h30 de 20h")).toBeInTheDocument();
     expect(valueOf("Horas validadas")).toHaveTextContent(/^42h30$/);
   });
 

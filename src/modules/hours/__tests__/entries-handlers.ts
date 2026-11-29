@@ -10,6 +10,7 @@ import {
   type HourEntryResponseDto,
   type HoursSummaryResponseDto,
   type ListMyHourEntries200,
+  type MemberHoursResponseDto,
   type MemberRefDto,
 } from "@api/generated/model";
 import { LogMyHoursBody } from "@api/generated/zod/hours/hours";
@@ -813,6 +814,9 @@ export const MEMBER_RECENT_ENTRIES: HourEntriesPageDto = {
   total: 23,
 };
 
+/** The monthly cap of planning of `GET /members/:id/hours`: the `DEFAULT_PLANNING_CAP_MINUTES` of the back, 20h. */
+export const MEMBER_PLANNING_CAP_MINUTES = 1200;
+
 /** What a read of the hours of a member sent, as it went in the URL (`null` when it was not sent). */
 export interface MemberHoursCall {
   id: string;
@@ -829,6 +833,8 @@ interface MemberHoursHandlerOptions extends HandlerOptions<MemberHoursCall> {
   month?: HoursSummaryResponseDto;
   entries?: HourEntriesPageDto;
   member?: MemberRefDto;
+  /** The cap of planning of the answer, `null` when none is configured. */
+  planningCapMinutes?: number | null;
   /**
    * Answers only the read with no period (`all`) or the one with a period (`month`); the other falls
    * through to the next handler. Both when it is not given.
@@ -842,6 +848,7 @@ export function memberHoursHandler({
   month = MEMBER_SUMMARY_MONTH,
   entries = MEMBER_RECENT_ENTRIES,
   member = BEATRIZ_REF,
+  planningCapMinutes = MEMBER_PLANNING_CAP_MINUTES,
   read,
   error,
   networkError = false,
@@ -865,7 +872,12 @@ export function memberHoursHandler({
     if (networkError) return HttpResponse.error();
     if (error) return apiErrorResponse(error);
     const summary = isPeriod ? { ...month, from: call.from, to: call.to } : all;
-    return HttpResponse.json({ member, summary, entries });
+    return HttpResponse.json({
+      member,
+      summary,
+      planningCapMinutes,
+      entries,
+    } satisfies MemberHoursResponseDto);
   });
 }
 
@@ -963,8 +975,9 @@ export function createHoursStore() {
         return HttpResponse.json({
           member: { id: ANA_ID, name: "Ana Paula Torres", department: null },
           summary: isPeriod ? { ...state.month, from, to } : state.all,
+          planningCapMinutes: MEMBER_PLANNING_CAP_MINUTES,
           entries: pageOf(entries, { page: search.get("page"), limit: search.get("limit") }),
-        });
+        } satisfies MemberHoursResponseDto);
       }),
       logMyHoursHandler({ onCreated: add }),
       removeMyHourEntryHandler({ onRemoved: remove }),
@@ -1006,8 +1019,9 @@ export function createMemberHoursStore({ onLog }: { onLog?: (call: LogCall) => v
         return HttpResponse.json({
           member: BEATRIZ_REF,
           summary: isPeriod ? { ...state.month, from, to } : state.all,
+          planningCapMinutes: MEMBER_PLANNING_CAP_MINUTES,
           entries: pageOf(entries, { page: search.get("page"), limit: search.get("limit") }),
-        });
+        } satisfies MemberHoursResponseDto);
       }),
       logHoursForMemberHandler({ onCall: onLog, onCreated: add }),
     ],

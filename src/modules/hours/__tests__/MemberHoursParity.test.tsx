@@ -128,12 +128,12 @@ describe("the sheet of a member and her own My profile", () => {
     ).toHaveTextContent(`${tileValue("Horas validadas")} aprovadas`);
   });
 
-  it("shows as Planejamento no mês the HORAS of the row Planejamento of Horas por categoria", async () => {
+  it("shows as Planejamento no mês the HORAS of the row Planejamento of Horas por categoria, with the cap", async () => {
     await renderBoth();
 
     const planning = rowsOf("Horas por categoria").find((row) => row.Categoria === "Planejamento");
     expect(planning?.Horas).toBe("8h");
-    expect(bankValue("Planejamento no mês")).toBe(planning?.Horas);
+    expect(bankValue("Planejamento no mês")).toBe(`${planning?.Horas} de 20h`);
   });
 
   it("lists the same five entries as Meus lançamentos, in the same order, with the same date, category, hours and status", async () => {

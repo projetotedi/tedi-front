@@ -271,11 +271,13 @@ describe("the slots of the sheet of a member, filled by the app", () => {
         ["03/03", "Automático"],
       ]);
 
-      await waitFor(() => expect(within(card("Banco de horas")).getByText("4h30")).toBeVisible());
+      await waitFor(() =>
+        expect(within(card("Banco de horas")).getByText("4h30 de 20h")).toBeVisible(),
+      );
       expect(fieldsOf("Banco de horas")).toEqual([
         ["Horas validadas", "42h30"],
         ["Pendentes", "1h30"],
-        ["Planejamento no mês", "4h30"],
+        ["Planejamento no mês", "4h30 de 20h"],
       ]);
 
       expect(fieldsOf("Presença")).toEqual([
@@ -295,7 +297,7 @@ describe("the slots of the sheet of a member, filled by the app", () => {
     const onHours = vi.fn<(call: MemberHoursCall) => void>();
     await renderMember({ handlers: [memberHoursHandler({ onCall: onHours })] });
     await blocksLoaded();
-    await screen.findByText("4h30");
+    await screen.findByText("4h30 de 20h");
 
     const sent = requests();
     expect(sent[0]).toBe(`GET /members/${MEMBER_ID}`);
@@ -350,8 +352,8 @@ describe("the slots of the sheet of a member, filled by the app", () => {
     expect(screen.getAllByRole("alert")).toHaveLength(1);
     expect(await screen.findByRole("table", { name: "Lançamentos de horas" })).toBeInTheDocument();
     expect(screen.getByRole("table", { name: "Alocações do membro em aulas" })).toBeInTheDocument();
-    expect(await screen.findByText("4h30")).toBeInTheDocument();
-    expect(card("Banco de horas")).toContainElement(screen.getByText("4h30"));
+    expect(await screen.findByText("4h30 de 20h")).toBeInTheDocument();
+    expect(card("Banco de horas")).toContainElement(screen.getByText("4h30 de 20h"));
     expect(screen.getByText("42h30 aprovadas")).toBeInTheDocument();
   });
 
@@ -368,7 +370,7 @@ describe("the slots of the sheet of a member, filled by the app", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(await screen.findByRole("table", { name: "Lançamentos de horas" })).toBeInTheDocument();
     expect(screen.getByRole("table", { name: "Alocações do membro em aulas" })).toBeInTheDocument();
-    expect(card("Banco de horas")).toContainElement(await screen.findByText("4h30"));
+    expect(card("Banco de horas")).toContainElement(await screen.findByText("4h30 de 20h"));
     // The page itself is the sheet, not the page of no access.
     expect(screen.queryByText(/Você não tem acesso/)).not.toBeInTheDocument();
   });
@@ -421,7 +423,7 @@ describe("the slots of the sheet of a member, filled by the app", () => {
     expect(fieldsOf("Banco de horas")).toEqual([
       ["Horas validadas", validated],
       ["Pendentes", pending],
-      ["Planejamento no mês", planning],
+      ["Planejamento no mês", `${planning} de 20h`],
     ]);
     expect(await screen.findByText(`${validated} aprovadas`)).toBeInTheDocument();
     await screen.findByRole("table", { name: "Lançamentos de horas" });
@@ -620,7 +622,7 @@ describe("the actions of the header of the sheet of a member, filled by the app"
       expect(fieldsOf("Banco de horas")).toEqual([
         ["Horas validadas", "42h30"],
         ["Pendentes", "1h30"],
-        ["Planejamento no mês", "4h30"],
+        ["Planejamento no mês", "4h30 de 20h"],
       ]),
     );
     const location = router.state.location;
@@ -667,7 +669,7 @@ describe("the actions of the header of the sheet of a member, filled by the app"
       expect(fieldsOf("Banco de horas")).toEqual([
         ["Horas validadas", "42h30"],
         ["Pendentes", "4h30"],
-        ["Planejamento no mês", "4h30"],
+        ["Planejamento no mês", "4h30 de 20h"],
       ]),
     );
     expect(screen.getByText("42h30 aprovadas")).toBeInTheDocument();
