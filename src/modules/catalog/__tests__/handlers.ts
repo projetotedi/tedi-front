@@ -58,16 +58,33 @@ const PERMISSIONS_BY_ROLE: Record<Role, PermissionsDto> = {
   [Role.superadmin]: MANAGER_PERMISSIONS,
 };
 
-export function buildMeUser(role: Role = Role.coordinator): MeResponseDto {
+/**
+ * The person logged in, with the permissions of `role` in this module plus `granted`. The matrix
+ * here has only what the catalog asks for; a test that needs a permission of another module (to
+ * link to a class, to create one) grants it.
+ */
+export function buildMeUser(
+  role: Role = Role.coordinator,
+  granted: Partial<PermissionsDto> = {},
+): MeResponseDto {
   return {
     id: "01952ef7-0000-7000-8000-000000000001",
     name: "Ana Coordenadora",
     ra: null,
     email: null,
     role,
-    permissions: PERMISSIONS_BY_ROLE[role],
+    permissions: { ...PERMISSIONS_BY_ROLE[role], ...granted },
     mustChangePassword: false,
   };
+}
+
+/**
+ * The coordinator of these tests who can also see the classes (`classes.view`, which the back grants
+ * every profile and the matrix of this module leaves out), plus `granted`: the screens of the catalog
+ * that show classes, by a slot or by a link, are only drawn for them with it.
+ */
+export function buildMeUserWithClasses(granted: Partial<PermissionsDto> = {}): MeResponseDto {
+  return buildMeUser(Role.coordinator, { "classes.view": "all", ...granted });
 }
 
 interface MeHandlerOptions {

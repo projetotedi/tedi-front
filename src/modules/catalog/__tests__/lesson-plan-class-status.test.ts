@@ -16,7 +16,8 @@ describe("lesson plan class status", () => {
     [LessonPlanClassStatus.completed, "Encerrada", "Completed", "neutral"],
     [LessonPlanClassStatus.cancelled, "Cancelada", "Cancelled", "danger"],
   ] as const)(
-    "reads %s as the tag of the classes module does",
+    // That these are also the labels of the `classes` module is checked in `app/__tests__`.
+    "gives %s its label in both languages and its tone",
     (status, portuguese, english, tone) => {
       const key = LESSON_PLAN_CLASS_STATUS_LABEL_KEYS[status];
 

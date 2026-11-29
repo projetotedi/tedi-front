@@ -2,11 +2,11 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
-import type { MeResponseDto } from "@api/generated/model";
 import { createCatalogRoutes } from "@modules/catalog";
 import {
   buildCourseDetail,
   buildMeUser,
+  buildMeUserWithClasses,
   COURSE_ID,
   COURSE_SMARTPHONES,
   COURSE_SOCIAL_NETWORKS,
@@ -35,18 +35,6 @@ setupCatalogTestServer();
 const routes = createCatalogRoutes(catalogRouteSlots);
 const COURSE_ROUTE = `/courses/${COURSE_ID}`;
 
-/** The coordinator of the catalog tests, who can also see the classes (`classes.view`). */
-function userWithClasses(): MeResponseDto {
-  const user = buildMeUser();
-  return { ...user, permissions: { ...user.permissions, "classes.view": "all" } };
-}
-
-/** The same coordinator, who can also create classes (`classes.manage`). */
-function userWithClassesManage(): MeResponseDto {
-  const user = userWithClasses();
-  return { ...user, permissions: { ...user.permissions, "classes.manage": "all" } };
-}
-
 describe("the slots of the catalog, filled by the app", () => {
   it("puts the card of the classes module into the course screen, for the course of the route", async () => {
     const onCall = vi.fn<(call: ListCourseClassesCall) => void>();
@@ -57,7 +45,7 @@ describe("the slots of the catalog, filled by the app", () => {
         response: buildCourseClassesPage([buildCourseClassItem()], 3),
       }),
     );
-    await renderRoutes(routes, { route: COURSE_ROUTE, user: userWithClasses() });
+    await renderRoutes(routes, { route: COURSE_ROUTE, user: buildMeUserWithClasses() });
 
     const table = await screen.findByRole("table", { name: "Turmas deste curso" });
 
@@ -75,7 +63,7 @@ describe("the slots of the catalog, filled by the app", () => {
 
   it("sits among the cards of the course, after the plan and before the side cards", async () => {
     server.use(getCourseHandler(), listCourseClassesHandler());
-    await renderRoutes(routes, { route: COURSE_ROUTE, user: userWithClasses() });
+    await renderRoutes(routes, { route: COURSE_ROUTE, user: buildMeUserWithClasses() });
     await screen.findByRole("table", { name: "Turmas deste curso" });
 
     const titles = screen
@@ -93,7 +81,10 @@ describe("the slots of the catalog, filled by the app", () => {
         response: buildCourseClassesPage([buildCourseClassItem()], 12),
       }),
     );
-    const { router } = await renderRoutes(routes, { route: COURSE_ROUTE, user: userWithClasses() });
+    const { router } = await renderRoutes(routes, {
+      route: COURSE_ROUTE,
+      user: buildMeUserWithClasses(),
+    });
 
     await user.click(
       await screen.findByRole("link", { name: "Ver todas as 12 turmas deste curso" }),
@@ -115,7 +106,7 @@ describe("the slots of the catalog, filled by the app", () => {
       }),
       listCourseClassesHandler({ onCall }),
     );
-    await renderRoutes(routes, { route: COURSE_ROUTE, user: userWithClasses() });
+    await renderRoutes(routes, { route: COURSE_ROUTE, user: buildMeUserWithClasses() });
     await screen.findByRole("table", { name: "Turmas deste curso" });
 
     await user.click(screen.getByRole("link", { name: COURSE_SMARTPHONES.courseName }));
@@ -130,7 +121,7 @@ describe("the slots of the catalog, filled by the app", () => {
 
   it("keeps the course on the screen when only the classes fail, and the card shows its own error", async () => {
     server.use(getCourseHandler(), listCourseClassesHandler({ networkError: true }));
-    await renderRoutes(routes, { route: COURSE_ROUTE, user: userWithClasses() });
+    await renderRoutes(routes, { route: COURSE_ROUTE, user: buildMeUserWithClasses() });
 
     expect(
       await screen.findByText("Não foi possível carregar as turmas deste curso."),
@@ -175,7 +166,10 @@ describe("the slots of the catalog, filled by the app", () => {
       listEditionsHandler(),
     );
     const user = userEvent.setup();
-    await renderRoutes(routes, { route: COURSE_ROUTE, user: userWithClassesManage() });
+    await renderRoutes(routes, {
+      route: COURSE_ROUTE,
+      user: buildMeUserWithClasses({ "classes.manage": "all" }),
+    });
     const header = (
       await screen.findByRole("heading", { level: 2, name: buildCourseDetail().name })
     ).closest("[data-slot='card']") as HTMLElement;
@@ -197,14 +191,17 @@ describe("the slots of the catalog, filled by the app", () => {
       getCourseHandler({ response: buildArchivedCourseDetail() }),
       listCourseClassesHandler(),
     );
-    await renderRoutes(routes, { route: COURSE_ROUTE, user: userWithClassesManage() });
+    await renderRoutes(routes, {
+      route: COURSE_ROUTE,
+      user: buildMeUserWithClasses({ "classes.manage": "all" }),
+    });
 
     expect(await screen.findByRole("button", { name: "+ Nova turma" })).toBeDisabled();
   });
 
   it("has no + Nova turma for who cannot manage classes", async () => {
     server.use(getCourseHandler(), listCourseClassesHandler());
-    await renderRoutes(routes, { route: COURSE_ROUTE, user: userWithClasses() });
+    await renderRoutes(routes, { route: COURSE_ROUTE, user: buildMeUserWithClasses() });
     await screen.findByRole("table", { name: "Turmas deste curso" });
 
     expect(screen.queryByRole("button", { name: "+ Nova turma" })).not.toBeInTheDocument();

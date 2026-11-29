@@ -15,6 +15,7 @@ import {
   buildLessonPlanCopyDetail,
   buildLessonPlanDetail,
   buildMeUser,
+  buildMeUserWithClasses,
   CLASS_T1_ID,
   COURSE_SMARTPHONES,
   COURSE_SOCIAL_NETWORKS,
@@ -501,15 +502,6 @@ describe("LessonPlanDetailPage", () => {
   describe("classes that used the plan", () => {
     const CLASSES_CARD = "Turmas que já usaram este plano";
 
-    /**
-     * The coordinator of the catalog tests, who can also open the screen of a class
-     * (`classes.view`, which the back grants every profile). Without it, the names are text.
-     */
-    function userWithClasses(): MeResponseDto {
-      const user = buildMeUser();
-      return { ...user, permissions: { ...user.permissions, "classes.view": "all" } };
-    }
-
     /** The text of each cell of each row of the table of the classes, header row left out. */
     function classRows(): string[][] {
       const table = within(card(CLASSES_CARD)).getByRole("table", { name: CLASSES_CARD });
@@ -526,7 +518,7 @@ describe("LessonPlanDetailPage", () => {
     it("lists the classes that used the plan, linking each to its screen (PLA-04)", async () => {
       await renderDetail({
         plan: buildInUseLessonPlanDetail({ usedInClasses: [buildLessonPlanClass()] }),
-        user: userWithClasses(),
+        user: buildMeUserWithClasses(),
       });
 
       const classes = within(card(CLASSES_CARD));
@@ -561,7 +553,7 @@ describe("LessonPlanDetailPage", () => {
           // The screen of a class is the `classes` module's: a stand-in proves where the link goes.
           { path: "classes/:classId", element: <ClassScreenProbe /> },
         ],
-        { route: DETAIL_ROUTE, user: userWithClasses() },
+        { route: DETAIL_ROUTE, user: buildMeUserWithClasses() },
       );
       await screen.findByRole("heading", { name: CLASSES_CARD });
 
@@ -586,7 +578,7 @@ describe("LessonPlanDetailPage", () => {
             buildLessonPlanClass({ classId: classIdOf(2), classCode: "T2" }),
           ],
         }),
-        user: userWithClasses(),
+        user: buildMeUserWithClasses(),
       });
 
       const classes = within(card(CLASSES_CARD));
@@ -614,7 +606,7 @@ describe("LessonPlanDetailPage", () => {
             }),
           ],
         }),
-        user: userWithClasses(),
+        user: buildMeUserWithClasses(),
       });
 
       expect(classRows()).toEqual([
