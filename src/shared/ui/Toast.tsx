@@ -30,9 +30,15 @@ export interface SuccessToastOptions extends ToastOptions {
 const ACTION_CLASS =
   "min-h-11 shrink-0 self-center bg-tedi-action-success px-4 text-base text-foreground";
 
+/**
+ * The toasts show at the top, in the middle (`top`), not at the bottom, which is the default of
+ * HeroUI: at the bottom they covered the buttons of the footer of a modal (Duplicar plano opens the
+ * edit dialog, and the toast hid its Cancelar and Salvar). In the middle of the top they stay over
+ * the header of a modal, away from its close button at the corner.
+ */
 export function ToastProvider({ regionLabel, closeLabel }: ToastProviderProps): ReactElement {
   return (
-    <HeroToast.Provider aria-label={regionLabel} maxVisibleToasts={1}>
+    <HeroToast.Provider aria-label={regionLabel} maxVisibleToasts={1} placement="top">
       {({ toast: queued }) => {
         const { title, description, variant, actionProps } = queued.content;
 
