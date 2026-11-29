@@ -1,5 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useId, useRef, useState, type ReactElement } from "react";
+import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
 
 import {
@@ -19,6 +20,7 @@ import { lessonLabel, ASSIGNMENT_ROLE_LABEL_KEYS } from "../lib/assignment-label
 import { invalidateAfterReviewed, PENDING_APPLICATIONS_PARAMS } from "../lib/assignment-queries";
 import { formatCoverage } from "../lib/coverage";
 import { formatLessonDay, formatSentDate, META_SEPARATOR } from "../lib/format";
+import { RejectApplicationDialog } from "./RejectApplicationDialog";
 
 export interface PendingApplicationsDialogProps {
   onClose: () => void;
@@ -36,6 +38,12 @@ type OnAct = (
   application: LessonAssignmentResponseDto,
   lesson: AssignmentLessonResponseDto,
 ) => void;
+
+/** The application whose Recusar asks for the confirmation, with its lesson. */
+interface Rejection {
+  application: LessonAssignmentResponseDto;
+  lesson: AssignmentLessonResponseDto;
+}
 
 /**
  * The refusals after which what the dialog shows is out of date, so the queue and the coverage are
@@ -155,14 +163,22 @@ function ApplicationGroup({ group, idPrefix, acting, onAct }: ApplicationGroupPr
  * "Candidaturas pendentes (N)" (F5.5, RF-053): the queue of the applications that wait for the board
  * or the coordination, grouped by lesson (the soonest first, as the API sends them), each with who
  * asked, for which role, when, and the note, if there is one. The lesson shows its coverage, so the
- * person decides knowing what is missing. **Recusar** and **Confirmar** send `PATCH
- * /applications/:id/reject` and `/approve`; Fechar leaves. The warning at the end says what each
- * action does. The button that opens it (`PendingApplicationsButton`) and the lists of lessons
+ * person decides knowing what is missing. **Confirmar** sends `PATCH /applications/:id/approve`;
+ * **Recusar** first asks for the confirmation (`RejectApplicationDialog`, GUS-186) and only its
+ * Recusar sends `PATCH /applications/:id/reject`; Fechar leaves. The warning at the end says what
+ * each action does. The button that opens it (`PendingApplicationsButton`) and the lists of lessons
  * mount it; it is mounted only while open, so each opening starts clean.
  *
  * - **One query with the button.** The key is the same (`PENDING_APPLICATIONS_PARAMS`), so the number
  *   on the button is the `total` of this very list. It is read again when the dialog opens, since the
  *   person decides on what they see.
+ * - **Recusar asks first (GUS-186).** A decline cannot be undone, so Recusar of a row opens the
+ *   confirmation, with who, the role, the lesson, the day and the class, and sends nothing. Voltar,
+ *   the X and Esc close only the confirmation, and the focus goes back to Recusar of the row. Its
+ *   Recusar sends the request and loads until the answer: then the confirmation leaves, before the
+ *   focus goes to the list (while it is open its focus scope would pull that focus back into it),
+ *   and the rest is the same as for Confirmar. It is a modal over the modal, drawn inside this dialog as React
+ *   Aria expects: the queue is hidden behind it and gets the focus back when it closes.
  * - **Confirmar and Recusar.** While one is on its way, the others are turned off and the dialog
  *   cannot be closed. On success the toast says who, which role and which day, the cache is told
  *   (the queue, the agenda, the coverage of the lesson in the lists, the detail and the calendar)
@@ -175,8 +191,10 @@ function ApplicationGroup({ group, idPrefix, acting, onAct }: ApplicationGroupPr
  *   lists (C9). Whoever had the dialog open when the lesson was cancelled gets the refusal of
  *   the API (`notPending`, or `lessonCancelled` for a lesson cancelled before GUS-179), the queue is
  *   read again and the lesson leaves it.
- * - **The refusals of the API** show as an alert on top of the list, with the focus. After a refusal
- *   that says the screen is out of date (`STALE_QUEUE_ERRORS`) the queue and the coverage are read again.
+ * - **The refusals of the API** show as an alert on top of the list, with the focus, the ones of
+ *   Recusar too (the confirmation closes, since the application it shows may be gone). After a
+ *   refusal that says the screen is out of date (`STALE_QUEUE_ERRORS`) the queue and the coverage
+ *   are read again.
  * - **States.** Loading shows skeletons; a failed read with nothing to show says so with "Tentar de
  *   novo" (a failed re-read keeps the list); an empty queue says there is none.
  */
@@ -190,6 +208,7 @@ export function PendingApplicationsDialog({
   const errorRef = useRef<HTMLDivElement>(null);
   const inFlightRef = useRef(false);
   const [acting, setActing] = useState<Acting | null>(null);
+  const [rejection, setRejection] = useState<Rejection | null>(null);
   const [actionError, setActionError] = useState<ReviewErrorKind | null>(null);
   const [hasActed, setHasActed] = useState(false);
 
@@ -218,6 +237,16 @@ export function PendingApplicationsDialog({
     if (actionError !== null) errorRef.current?.focus();
   }, [actionError]);
 
+  /**
+   * Takes the confirmation of Recusar off the screen right away. While it is open its focus scope
+   * keeps the focus inside it, and on success the focus goes to the list in this same call: the
+   * confirmation has to be gone by then. (The focus of the message of the empty queue and of the
+   * alert comes from effects, which run after it is unmounted anyway.)
+   */
+  function closeRejection() {
+    flushSync(() => setRejection(null));
+  }
+
   function handleError(error: unknown, application: LessonAssignmentResponseDto) {
     const kind = toReviewError(error);
 
@@ -236,6 +265,7 @@ export function PendingApplicationsDialog({
       { id: application.id },
       {
         onSuccess: () => {
+          closeRejection();
           toast.success(
             t(
               kind === "approve"
@@ -253,13 +283,23 @@ export function PendingApplicationsDialog({
           setHasActed(true);
           contentRef.current?.focus();
         },
-        onError: (error) => handleError(error, application),
+        onError: (error) => {
+          closeRejection();
+          handleError(error, application);
+        },
         onSettled: () => {
           inFlightRef.current = false;
           setActing(null);
         },
       },
     );
+  };
+
+  /** What the buttons of a row do: Confirmar decides at once, Recusar asks for the confirmation first. */
+  const onRowAct: OnAct = (kind, application, lesson) => {
+    if (isActing || inFlightRef.current) return;
+    if (kind === "reject") setRejection({ application, lesson });
+    else act(kind, application, lesson);
   };
 
   function renderContent(): ReactElement | ReactElement[] {
@@ -300,7 +340,7 @@ export function PendingApplicationsDialog({
         group={group}
         idPrefix={idPrefix}
         acting={acting}
-        onAct={act}
+        onAct={onRowAct}
       />
     ));
   }
@@ -340,6 +380,18 @@ export function PendingApplicationsDialog({
         </div>
 
         {groups.length > 0 ? <Alert variant="info">{t("pendingApplications.info")}</Alert> : null}
+
+        {/* A modal over this modal is drawn inside it, as React Aria expects: its focus scope is a
+            child of this one, so when it closes the focus comes back to Recusar of the row. */}
+        {rejection !== null ? (
+          <RejectApplicationDialog
+            application={rejection.application}
+            lesson={rejection.lesson}
+            isRejecting={acting?.kind === "reject"}
+            onConfirm={() => act("reject", rejection.application, rejection.lesson)}
+            onBack={() => setRejection(null)}
+          />
+        ) : null}
       </div>
     </Dialog>
   );

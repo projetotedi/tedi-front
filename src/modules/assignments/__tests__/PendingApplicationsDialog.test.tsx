@@ -1,5 +1,5 @@
 import { screen, waitFor, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -17,6 +17,7 @@ import {
   APPLICATION_NOT_PENDING_ERROR,
   approveApplicationHandler,
   buildApplication,
+  buildCarlaApplication,
   buildCoverage,
   buildDefaultPendingGroups,
   buildMeUser,
@@ -58,6 +59,17 @@ const cornerClose = () => {
   if (corner === undefined) throw new Error("The X of the corner was not found.");
   return corner;
 };
+
+/** Recusar of the row of `name`, which only opens the confirmation (GUS-186). */
+const rowReject = (name: string) =>
+  screen.getByRole("button", { name: `Recusar a candidatura de ${name}` });
+
+/** Recusar of the row of `name`, then Recusar of the confirmation it opens: the whole decline. */
+async function rejectThroughConfirmation(user: UserEvent, name: string) {
+  await user.click(rowReject(name));
+  const confirmation = await screen.findByRole("dialog", { name: "Recusar candidatura" });
+  await user.click(within(confirmation).getByRole("button", { name: "Recusar" }));
+}
 
 /** The block of one lesson: a region named by its title. */
 const lessonBlock = (name: string) => screen.getByRole("region", { name });
@@ -298,9 +310,7 @@ describe("PendingApplicationsDialog", () => {
       const user = userEvent.setup();
       await renderDialog();
 
-      await user.click(
-        screen.getByRole("button", { name: "Recusar a candidatura de Carla Menezes" }),
-      );
+      await rejectThroughConfirmation(user, "Carla Menezes");
 
       await waitFor(() => expect(backend.calls.rejected).toEqual([APPLICATION_IDS.carla]));
       expect(backend.calls.approved).toEqual([]);
@@ -329,9 +339,7 @@ describe("PendingApplicationsDialog", () => {
       const user = userEvent.setup();
       await renderDialog();
 
-      await user.click(
-        screen.getByRole("button", { name: "Recusar a candidatura de Beatriz Nunes" }),
-      );
+      await rejectThroughConfirmation(user, "Beatriz Nunes");
 
       expect(await screen.findByText("Candidatura recusada")).toBeInTheDocument();
       expect(screen.getByText("Beatriz Nunes · Monitor(a) em 31/03 (ter)")).toBeInTheDocument();
@@ -413,9 +421,7 @@ describe("PendingApplicationsDialog", () => {
       const user = userEvent.setup();
       await renderDialog("Candidaturas pendentes (1)");
 
-      await user.click(
-        screen.getByRole("button", { name: "Recusar a candidatura de Beatriz Nunes" }),
-      );
+      await rejectThroughConfirmation(user, "Beatriz Nunes");
 
       const message = await screen.findByText("Nenhuma candidatura pendente.");
       await waitFor(() => expect(message).toHaveFocus());
@@ -471,6 +477,263 @@ describe("PendingApplicationsDialog", () => {
         ).toBeEnabled(),
       );
       expect(onCall).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe("the confirmation of Recusar", () => {
+    // A decline cannot be undone, so Recusar of a row asks first (GUS-186, CAN-04), in the pattern of
+    // "Arquivar turma".
+    const CONFIRMATION = "Recusar candidatura";
+    const confirmation = () => screen.getByRole("dialog", { name: CONFIRMATION });
+    const backButton = () => within(confirmation()).getByRole("button", { name: "Voltar" });
+    const confirmButton = () => within(confirmation()).getByRole("button", { name: "Recusar" });
+    const confirmationClose = () => within(confirmation()).getByRole("button", { name: "Fechar" });
+
+    const WARNING =
+      "A recusa não pode ser desfeita A candidatura sai da fila e o membro vê a recusa em Minhas aulas.";
+
+    async function openConfirmation(user: UserEvent, name = "Diego Almeida") {
+      await user.click(rowReject(name));
+      return screen.findByRole("dialog", { name: CONFIRMATION });
+    }
+
+    it("opens with who, the role, the lesson, the day, the class and the warning, read with the dialog, and sends nothing yet", async () => {
+      const onReject = vi.fn<(call: ReviewApplicationCall) => void>();
+      server.use(rejectApplicationHandler({ onCall: onReject }));
+      const user = userEvent.setup();
+      await renderDialog();
+
+      const dialog = await openConfirmation(user);
+
+      // The focus goes to Voltar, past the body: the warning is read only because it describes the dialog.
+      expect(dialog).toHaveAccessibleDescription(
+        `Você vai recusar a candidatura de Diego Almeida como professor(a) em “Aula 5 · E-mail do zero”, de 31/03 (ter), da turma Informática Básica — A. ${WARNING}`,
+      );
+      expect(within(dialog).getByText("A recusa não pode ser desfeita")).toBeInTheDocument();
+      expect(
+        within(dialog).getByText(
+          "A candidatura sai da fila e o membro vê a recusa em Minhas aulas.",
+        ),
+      ).toBeInTheDocument();
+      expect(onReject).not.toHaveBeenCalled();
+    });
+
+    it("says Pessoa removida when the person is gone", async () => {
+      server.use(
+        listPendingApplicationsHandler({
+          response: buildPendingApplications([
+            buildPendingGroup(4, [buildCarlaApplication({ person: null })]),
+          ]),
+        }),
+      );
+      const user = userEvent.setup();
+      await renderDialog("Candidaturas pendentes (1)");
+
+      const dialog = await openConfirmation(user, "Pessoa removida");
+
+      expect(dialog).toHaveAccessibleDescription(
+        `Você vai recusar a candidatura de Pessoa removida como monitor(a) em “Aula 6 · Golpes e segurança”, de 02/04 (qui), da turma Redes Sociais — C. ${WARNING}`,
+      );
+    });
+
+    it("has Voltar and Recusar as in Arquivar turma, with the focus on Voltar, the safe answer", async () => {
+      const user = userEvent.setup();
+      await renderDialog();
+
+      await openConfirmation(user);
+
+      expect(backButton()).toHaveClass("button--secondary", "min-h-11");
+      expect(confirmButton()).toHaveClass("button--danger-soft", "min-h-11");
+      expect(confirmationClose()).toBeInTheDocument();
+      await waitFor(() => expect(backButton()).toHaveFocus());
+    });
+
+    it("is a modal over the queue: the queue is hidden behind it while it is open", async () => {
+      const user = userEvent.setup();
+      await renderDialog();
+
+      await openConfirmation(user);
+
+      expect(screen.getAllByRole("dialog")).toEqual([confirmation()]);
+      expect(
+        screen.getByRole("dialog", { name: "Candidaturas pendentes (3)", hidden: true }),
+      ).toBeInTheDocument();
+    });
+
+    it("Voltar closes it without sending anything, keeps the queue as it was and gives the focus back to Recusar of the row", async () => {
+      const onReject = vi.fn<(call: ReviewApplicationCall) => void>();
+      const onQueue = vi.fn<(call: PendingApplicationsCall) => void>();
+      server.use(
+        listPendingApplicationsHandler({ onCall: onQueue }),
+        rejectApplicationHandler({ onCall: onReject }),
+      );
+      const user = userEvent.setup();
+      const { onClose } = await renderDialog();
+      await openConfirmation(user);
+
+      await user.click(backButton());
+
+      await waitFor(() =>
+        expect(screen.queryByRole("dialog", { name: CONFIRMATION })).not.toBeInTheDocument(),
+      );
+      expect(screen.getByRole("dialog", { name: "Candidaturas pendentes (3)" })).toBeVisible();
+      expect(screen.getByText("Diego Almeida · Professor(a)")).toBeInTheDocument();
+      await waitFor(() => expect(rowReject("Diego Almeida")).toHaveFocus());
+      expect(onReject).not.toHaveBeenCalled();
+      expect(onQueue).toHaveBeenCalledTimes(1);
+      expect(onClose).not.toHaveBeenCalled();
+      expect(screen.queryByText("Candidatura recusada")).not.toBeInTheDocument();
+    });
+
+    it.each([
+      ["Esc", (user: UserEvent) => user.keyboard("{Escape}")],
+      ["the X", (user: UserEvent) => user.click(confirmationClose())],
+    ])("%s closes it the same way, and the queue stays open", async (_label, dismiss) => {
+      const onReject = vi.fn<(call: ReviewApplicationCall) => void>();
+      server.use(rejectApplicationHandler({ onCall: onReject }));
+      const user = userEvent.setup();
+      const { onClose } = await renderDialog();
+      await openConfirmation(user);
+
+      await dismiss(user);
+
+      await waitFor(() =>
+        expect(screen.queryByRole("dialog", { name: CONFIRMATION })).not.toBeInTheDocument(),
+      );
+      expect(screen.getByRole("dialog", { name: "Candidaturas pendentes (3)" })).toBeVisible();
+      await waitFor(() => expect(rowReject("Diego Almeida")).toHaveFocus());
+      expect(onReject).not.toHaveBeenCalled();
+      expect(onClose).not.toHaveBeenCalled();
+    });
+
+    it("its Recusar declines that application once, then it leaves and the focus goes to the list", async () => {
+      // While the confirmation is open, React Aria hides the queue behind it. A browser does not move
+      // the focus into what is hidden like that, and jsdom does: the spy does as the browser does. So
+      // the list gets the focus only if the confirmation is already gone when the focus is sent
+      // there, which is what this test proves.
+      const focus = HTMLElement.prototype.focus;
+      const focusSpy = vi.spyOn(HTMLElement.prototype, "focus").mockImplementation(function (
+        this: HTMLElement,
+        options?: FocusOptions,
+      ) {
+        if (this.closest("[inert], [aria-hidden='true']")) return;
+        focus.call(this, options);
+      });
+
+      try {
+        const backend = createApplicationsBackend();
+        server.use(...backend.handlers);
+        const user = userEvent.setup();
+        await renderDialog();
+        await openConfirmation(user);
+
+        await user.click(confirmButton());
+
+        expect(await screen.findByText("Candidatura recusada")).toBeInTheDocument();
+        expect(group()).toHaveFocus();
+        expect(screen.getByText("Diego Almeida · Professor(a) em 31/03 (ter)")).toBeInTheDocument();
+        expect(screen.queryByRole("dialog", { name: CONFIRMATION })).not.toBeInTheDocument();
+        await screen.findByRole("dialog", { name: "Candidaturas pendentes (2)" });
+        expect(group()).toHaveFocus();
+        expect(backend.calls.rejected).toEqual([APPLICATION_IDS.diego]);
+        expect(backend.calls.approved).toEqual([]);
+      } finally {
+        focusSpy.mockRestore();
+      }
+    });
+
+    it("shows Recusando… with the loading, and cannot be closed nor pressed twice while the request is on its way", async () => {
+      const response = createDeferred();
+      const onReject = vi.fn<(call: ReviewApplicationCall) => void>();
+      server.use(rejectApplicationHandler({ delay: response.promise, onCall: onReject }));
+      const user = userEvent.setup();
+      const { onClose } = await renderDialog();
+      const dialog = await openConfirmation(user);
+
+      await user.click(confirmButton());
+      await waitFor(() => expect(onReject).toHaveBeenCalledTimes(1));
+
+      const confirming = within(dialog).getByRole("button", { name: "Recusando…" });
+      expect(confirming).toHaveAttribute("aria-disabled", "true");
+      expect(confirming.querySelector("[data-slot='spinner']")).toBeInTheDocument();
+      expect(backButton()).toBeDisabled();
+      expect(confirmationClose()).toBeDisabled();
+
+      await user.keyboard("{Escape}");
+      await user.click(confirmationClose());
+      await user.click(confirming);
+      expect(confirmation()).toBeInTheDocument();
+      expect(onReject).toHaveBeenCalledTimes(1);
+      expect(onClose).not.toHaveBeenCalled();
+
+      response.resolve();
+      expect(await screen.findByText("Candidatura recusada")).toBeInTheDocument();
+      expect(screen.queryByRole("dialog", { name: CONFIRMATION })).not.toBeInTheDocument();
+      expect(onReject).toHaveBeenCalledTimes(1);
+    });
+
+    it("a 409 APPLICATION_NOT_PENDING closes it, shows the alert of the queue with the focus and reads the queue again", async () => {
+      const onQueue = vi.fn<(call: PendingApplicationsCall) => void>();
+      server.use(
+        listPendingApplicationsHandler({ onCall: onQueue }),
+        rejectApplicationHandler({ error: APPLICATION_NOT_PENDING_ERROR }),
+      );
+      const user = userEvent.setup();
+      const { onClose } = await renderDialog();
+      await openConfirmation(user);
+
+      await user.click(confirmButton());
+
+      const alert = await screen.findByRole("alert");
+      expect(alert).toHaveTextContent(
+        "Esta candidatura já foi decidida ou expirou. A lista foi atualizada.",
+      );
+      expect(screen.queryByRole("dialog", { name: CONFIRMATION })).not.toBeInTheDocument();
+      expect(within(screen.getByRole("dialog")).getByRole("alert")).toBe(alert);
+      await waitFor(() => expect(alert.parentElement).toHaveFocus());
+      await waitFor(() => expect(onQueue).toHaveBeenCalledTimes(2));
+      expect(onClose).not.toHaveBeenCalled();
+    });
+
+    it("a network failure closes it and shows the alert, and the next Recusar asks again before sending", async () => {
+      const onReject = vi.fn<(call: ReviewApplicationCall) => void>();
+      server.use(rejectApplicationHandler({ networkError: true, onCall: onReject }));
+      const user = userEvent.setup();
+      await renderDialog();
+      await openConfirmation(user);
+
+      await user.click(confirmButton());
+
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "Não foi possível conectar. Verifique sua conexão e tente novamente.",
+      );
+      expect(screen.queryByRole("dialog", { name: CONFIRMATION })).not.toBeInTheDocument();
+
+      const backend = createApplicationsBackend();
+      server.use(...backend.handlers);
+      await openConfirmation(user);
+      expect(backend.calls.rejected).toEqual([]);
+
+      await user.click(confirmButton());
+
+      expect(await screen.findByText("Candidatura recusada")).toBeInTheDocument();
+      expect(onReject).toHaveBeenCalledTimes(1);
+      expect(backend.calls.rejected).toEqual([APPLICATION_IDS.diego]);
+    });
+
+    it("leaves Confirmar as it was: it decides at once, with no confirmation", async () => {
+      const backend = createApplicationsBackend();
+      server.use(...backend.handlers);
+      const user = userEvent.setup();
+      await renderDialog();
+
+      await user.click(
+        screen.getByRole("button", { name: "Confirmar a candidatura de Diego Almeida" }),
+      );
+
+      expect(screen.queryByRole("dialog", { name: CONFIRMATION })).not.toBeInTheDocument();
+      await waitFor(() => expect(backend.calls.approved).toEqual([APPLICATION_IDS.diego]));
+      expect(screen.queryByRole("dialog", { name: CONFIRMATION })).not.toBeInTheDocument();
     });
   });
 
@@ -640,9 +903,7 @@ describe("PendingApplicationsDialog", () => {
       const user = userEvent.setup();
       await renderDialog();
 
-      await user.click(
-        screen.getByRole("button", { name: "Recusar a candidatura de Carla Menezes" }),
-      );
+      await rejectThroughConfirmation(user, "Carla Menezes");
 
       expect(await screen.findByRole("alert")).toHaveTextContent(
         "Esta candidatura já foi decidida ou expirou. A lista foi atualizada.",

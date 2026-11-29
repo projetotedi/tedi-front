@@ -226,6 +226,15 @@
     "toastConfirmed": "Candidatura confirmada",
     "toastRejected": "Candidatura recusada",
     "toastDescription": "{{name}} · {{role}} em {{day}}",
+    "rejectDialog": {
+      "title": "Recusar candidatura",
+      "description": "Você vai recusar a candidatura de {{name}} como {{role}} em “{{lesson}}”, de {{day}}, da turma {{className}}.",
+      "warningTitle": "A recusa não pode ser desfeita",
+      "warningDescription": "A candidatura sai da fila e o membro vê a recusa em Minhas aulas.",
+      "back": "Voltar",
+      "confirm": "Recusar",
+      "confirming": "Recusando…"
+    },
     "errors": {
       "roleFull": "A vaga deste papel já foi preenchida. A lista foi atualizada: recuse a candidatura se ela não for mais necessária.",
       "notPending": "Esta candidatura já foi decidida ou expirou. A lista foi atualizada.",

@@ -226,6 +226,15 @@
     "toastConfirmed": "Application confirmed",
     "toastRejected": "Application declined",
     "toastDescription": "{{name}} · {{role}} on {{day}}",
+    "rejectDialog": {
+      "title": "Decline application",
+      "description": "You are about to decline the application of {{name}} as {{role}} in “{{lesson}}”, on {{day}}, in the class {{className}}.",
+      "warningTitle": "Declining cannot be undone",
+      "warningDescription": "The application leaves the queue and the member sees the decline in My lessons.",
+      "back": "Back",
+      "confirm": "Decline",
+      "confirming": "Declining…"
+    },
     "errors": {
       "roleFull": "The vacancy for this role was already filled. The list was updated: decline the application if it is no longer needed.",
       "notPending": "This application was already decided or has expired. The list was updated.",
