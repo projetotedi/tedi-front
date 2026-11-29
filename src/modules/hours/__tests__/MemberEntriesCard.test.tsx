@@ -10,9 +10,11 @@ import { MemberEntriesCard } from "../components/MemberEntriesCard";
 import {
   BEATRIZ_ID,
   buildEntry,
+  entryHistoryHandler,
   entryId,
   MEMBER_ENTRIES,
   memberHoursHandler,
+  type HistoryCall,
   type MemberHoursCall,
 } from "./entries-handlers";
 import {
@@ -64,14 +66,97 @@ describe("MemberEntriesCard", () => {
       within(table())
         .getAllByRole("columnheader")
         .map((header) => header.textContent),
-    ).toEqual(["Data", "Categoria", "Origem", "Declarado", "Validado", "Status"]);
+    ).toEqual(["Data", "Categoria", "Origem", "Declarado", "Validado", "Status", "Ações"]);
     expect(bodyRows()).toEqual([
-      ["10/03", "Aula", "Automático", "2h", "2h", "Aprovado"],
-      ["08/03", "Planejamento", "Manual", "3h", "2h", "Ajustado"],
-      ["03/03", "Aula", "Automático", "2h", "2h", "Aprovado"],
+      ["10/03", "Aula", "Automático", "2h", "2h", "Aprovado", ""],
+      ["08/03", "Planejamento", "Manual", "3h", "2h", "Ajustado", "Histórico"],
+      ["03/03", "Aula", "Automático", "2h", "2h", "Aprovado", ""],
     ]);
     // No Atividade, as in the Figma: the activity and the link of the entry are not shown.
     expect(within(table()).queryByText(/Teclado, mouse e janelas/)).not.toBeInTheDocument();
+  });
+
+  it("offers Histórico only on adjusted and rejected entries, named by the day and the activity", async () => {
+    const entries: HourEntriesPageDto = {
+      data: [
+        buildEntry({ id: entryId(41), date: "2026-03-12", status: "pending" }),
+        buildEntry({
+          id: entryId(42),
+          date: "2026-03-11",
+          activity: "Feira de ciências",
+          status: "rejected",
+          validatedMinutes: 0,
+        }),
+        buildEntry({
+          id: entryId(43),
+          date: "2026-03-10",
+          status: "approved",
+          validatedMinutes: 240,
+        }),
+        buildEntry({
+          id: entryId(44),
+          date: "2026-03-09",
+          activity: "Reunião de planejamento",
+          status: "adjusted",
+          validatedMinutes: 120,
+        }),
+      ],
+      page: 1,
+      limit: 5,
+      total: 4,
+    };
+    server.use(memberHoursHandler({ entries }));
+    await renderCard();
+
+    await screen.findByRole("table", { name: TITLE });
+
+    expect(
+      within(table())
+        .getAllByRole("button", { name: /^Histórico/ })
+        .map((button) => button.getAttribute("aria-label")),
+    ).toEqual([
+      "Histórico do lançamento de 11/03: Feira de ciências",
+      "Histórico do lançamento de 09/03: Reunião de planejamento",
+    ]);
+    expect(bodyRows().map((cells) => cells[6])).toEqual(["", "Histórico", "", "Histórico"]);
+  });
+
+  it("opens the history of the entry with the name of the member, and Fechar gives the focus back to Histórico", async () => {
+    const onHistory = vi.fn<(call: HistoryCall) => void>();
+    server.use(memberHoursHandler(), entryHistoryHandler({ onCall: onHistory }));
+    const user = userEvent.setup();
+    await renderCard();
+    await screen.findByRole("table", { name: TITLE });
+    const history = within(table()).getByRole("button", {
+      name: "Histórico do lançamento de 08/03: Planejamento da aula de redes sociais",
+    });
+
+    await user.click(history);
+
+    const dialog = await screen.findByRole("dialog", { name: "Histórico do lançamento" });
+    expect(
+      within(dialog).getByText("Beatriz Nunes Carvalho · Planejamento · 08/03"),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).getByText("Situação atual: Ajustado · declarado 3h · validado 2h"),
+    ).toBeInTheDocument();
+    expect(
+      await within(dialog).findByText("Juliana Prado ajustou de 3h para 2h"),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).getByText("Justificativa: “Planejamento revisado com a coordenação.”"),
+    ).toBeInTheDocument();
+    expect(onHistory).toHaveBeenCalledExactlyOnceWith({ id: entryId(22) });
+
+    const [, closeFooter] = within(dialog).getAllByRole("button", { name: "Fechar" });
+    await user.click(closeFooter);
+
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("dialog", { name: "Histórico do lançamento" }),
+      ).not.toBeInTheDocument(),
+    );
+    await waitFor(() => expect(history).toHaveFocus());
   });
 
   it("asks GET /members/:id/hours for the member, with limit 5 and no period", async () => {

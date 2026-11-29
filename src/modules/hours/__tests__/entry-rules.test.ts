@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { HourEntryOrigin, HourEntryStatus } from "@api/generated/model";
 
-import { canRemoveEntry } from "../lib/entry-rules";
+import { canRemoveEntry, hasReviewHistory } from "../lib/entry-rules";
 import { buildEntry } from "./entries-handlers";
 
 const CASES: { status: HourEntryStatus; origin: HourEntryOrigin; removable: boolean }[] = [
@@ -23,6 +23,20 @@ describe("canRemoveEntry", () => {
     "a $status entry with origin $origin is removable: $removable",
     ({ status, origin, removable }) => {
       expect(canRemoveEntry(buildEntry({ status, origin }))).toBe(removable);
+    },
+  );
+});
+
+describe("hasReviewHistory", () => {
+  it.each([
+    { status: "pending", expected: false },
+    { status: "approved", expected: false },
+    { status: "adjusted", expected: true },
+    { status: "rejected", expected: true },
+  ] satisfies { status: HourEntryStatus; expected: boolean }[])(
+    "a $status entry offers Histórico: $expected",
+    ({ status, expected }) => {
+      expect(hasReviewHistory(buildEntry({ status }))).toBe(expected);
     },
   );
 });

@@ -11,6 +11,7 @@ import { formatHours } from "@shared/lib/format";
 import { Alert, Button, Dialog, TextArea } from "@shared/ui";
 
 import { SUMMARY_SEPARATOR } from "../lib/bank-format";
+import { memberNameOf } from "../lib/bank-labels";
 import { invalidFields, STALE_QUEUE_ERRORS, toReviewError } from "../lib/review-errors";
 import { invalidateAfterReview, invalidateIfStale } from "../lib/review-queries";
 import {
@@ -136,6 +137,7 @@ export function RejectEntryDialog({
       >
         <EntrySummary
           entry={entry}
+          memberName={memberNameOf(entry, t)}
           detail={[
             loggedByText(entry, t, i18n.language),
             t("review.entrySummary.pendingSuffix"),

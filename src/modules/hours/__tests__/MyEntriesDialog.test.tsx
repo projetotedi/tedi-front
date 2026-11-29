@@ -7,12 +7,14 @@ import {
   ATTENDANCE_PENDING,
   buildEntry,
   createHoursStore,
+  entryHistoryHandler,
   entryId,
   filteredPageOf,
   myHourEntriesHandler,
   pageOf,
   removeMyHourEntryHandler,
   STATEMENT,
+  type HistoryCall,
   type ListCall,
 } from "./entries-handlers";
 import {
@@ -26,6 +28,8 @@ setupHoursEntriesTestServer();
 
 const SERVER_ERROR = { statusCode: 500, error: "INTERNAL_SERVER_ERROR" };
 const REMOVE_E4 = "Remover o lançamento de 08/03: Feira de tecnologia (evento externo)";
+const HISTORY_E2 = "Histórico do lançamento de 12/03: Planejamento de conteúdo do bimestre";
+const HISTORY_E6 = "Histórico do lançamento de 28/02: Material de apoio sem comprovação";
 
 const statement = () => screen.getByRole("dialog", { name: "Meus lançamentos" });
 const table = () => within(statement()).getByRole("table", { name: "Meus lançamentos" });
@@ -350,7 +354,9 @@ describe("MyEntriesDialog", () => {
       ).toBeInTheDocument();
     }
     for (const name of [/^14\/03/, /^12\/03/, /^05\/03/, /^28\/02/, /^20\/02/]) {
-      expect(within(actionsOf(name)[0]).queryByRole("button")).not.toBeInTheDocument();
+      expect(
+        within(actionsOf(name)[0]).queryByRole("button", { name: /^Remover/ }),
+      ).not.toBeInTheDocument();
     }
     // The two of 10/03 are lesson hours: the approved one and the pending one (e9).
     const lessons = actionsOf(/^10\/03/);
@@ -358,6 +364,91 @@ describe("MyEntriesDialog", () => {
     for (const row of lessons) expect(within(row).queryByRole("button")).not.toBeInTheDocument();
     expect(within(lessons[1]).getByText("Pendente")).toBeInTheDocument();
     expect(within(table()).getAllByRole("button", { name: /^Remover/ })).toHaveLength(2);
+  });
+
+  it("offers Histórico only on adjusted and rejected entries, named by the day and the activity", async () => {
+    server.use(myHourEntriesHandler());
+    await renderStatement();
+    await within(statement()).findByText("Reunião de coordenação");
+
+    const buttons = within(table()).getAllByRole("button", { name: /^Histórico/ });
+    expect(buttons.map((button) => button.getAttribute("aria-label"))).toEqual([
+      HISTORY_E2,
+      HISTORY_E6,
+    ]);
+    for (const button of buttons) expect(button).toHaveTextContent(/^Histórico$/);
+    expect(
+      within(within(table()).getByRole("row", { name: /^12\/03/ })).getByText("Ajustado"),
+    ).toBeInTheDocument();
+    expect(
+      within(within(table()).getByRole("row", { name: /^28\/02/ })).getByText("Rejeitado"),
+    ).toBeInTheDocument();
+    // Approved and pending entries have no history to offer: 14/03, 10/03, 05/03 and 20/02 are
+    // approved, 08/03 and 15/02 are pending.
+    for (const name of [/^14\/03/, /^10\/03/, /^08\/03/, /^05\/03/, /^20\/02/, /^15\/02/]) {
+      expect(
+        within(within(table()).getByRole("row", { name })).queryByRole("button", {
+          name: /^Histórico/,
+        }),
+      ).not.toBeInTheDocument();
+    }
+  });
+
+  it("opens the history of the entry over the statement, with the name of the person, and Esc gives the focus back to Histórico", async () => {
+    const onHistory = vi.fn<(call: HistoryCall) => void>();
+    server.use(myHourEntriesHandler(), entryHistoryHandler({ onCall: onHistory }));
+    const user = userEvent.setup();
+    const { onClose } = await renderStatement();
+    await within(statement()).findByText("Reunião de coordenação");
+    const history = within(table()).getByRole("button", { name: HISTORY_E2 });
+
+    await user.click(history);
+
+    const dialog = await screen.findByRole("dialog", { name: "Histórico do lançamento" });
+    expect(within(dialog).getByText("Ana Paula Torres · Planejamento · 12/03")).toBeInTheDocument();
+    expect(within(dialog).getByText("Planejamento de conteúdo do bimestre")).toBeInTheDocument();
+    expect(
+      within(dialog).getByText("Situação atual: Ajustado · declarado 3h · validado 2h"),
+    ).toBeInTheDocument();
+    expect(
+      await within(dialog).findByText("Juliana Prado ajustou de 3h para 2h"),
+    ).toBeInTheDocument();
+    expect(onHistory).toHaveBeenCalledExactlyOnceWith({ id: entryId(2) });
+    // The statement stays behind, hidden from the tree while the history is on top of it, and its
+    // X is turned off: it does not close under the history.
+    const behind = screen.getByRole("dialog", { name: "Meus lançamentos", hidden: true });
+    expect(screen.queryByRole("dialog", { name: "Meus lançamentos" })).not.toBeInTheDocument();
+    const [statementX] = within(behind).getAllByRole("button", { name: "Fechar", hidden: true });
+    expect(statementX).toBeDisabled();
+
+    await user.keyboard("{Escape}");
+
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("dialog", { name: "Histórico do lançamento" }),
+      ).not.toBeInTheDocument(),
+    );
+    expect(onClose).not.toHaveBeenCalled();
+    expect(statement()).toBeInTheDocument();
+    await waitFor(() => expect(history).toHaveFocus());
+  });
+
+  it("opens the history of a rejected entry with its reason", async () => {
+    server.use(myHourEntriesHandler(), entryHistoryHandler());
+    const user = userEvent.setup();
+    await renderStatement();
+    await within(statement()).findByText("Reunião de coordenação");
+
+    await user.click(within(table()).getByRole("button", { name: HISTORY_E6 }));
+
+    const dialog = await screen.findByRole("dialog", { name: "Histórico do lançamento" });
+    expect(within(dialog).getByText("Ana Paula Torres · Outros · 28/02")).toBeInTheDocument();
+    expect(
+      await within(dialog).findByText("Juliana Prado rejeitou o lançamento"),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).getByText("Motivo: “Sem link do material. Lance de novo com o link.”"),
+    ).toBeInTheDocument();
   });
 
   it("names each Remover by the day and the activity", async () => {

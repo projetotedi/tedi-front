@@ -8,7 +8,7 @@ import type {
   HourEntryResponseDto,
   HourEntryStatus,
 } from "@api/generated/model";
-import { useCan } from "@modules/auth";
+import { useAuth, useCan } from "@modules/auth";
 import { DataTable, type Column } from "@shared/components/DataTable";
 import { ListState } from "@shared/components/ListState";
 import { resolveListState, type ListStateVariant } from "@shared/lib/list-state";
@@ -18,8 +18,10 @@ import clockIcon from "../../../assets/icons/clock.svg";
 
 import { formatDayMonth } from "../lib/entry-format";
 import { MY_STATEMENT_PAGE_SIZE } from "../lib/entry-queries";
-import { canRemoveEntry } from "../lib/entry-rules";
+import { canRemoveEntry, hasReviewHistory } from "../lib/entry-rules";
 import { entryColumns, type EntryColumnWidths } from "./entry-columns";
+import { EntryHistoryButton } from "./EntryHistoryButton";
+import { EntryHistoryDialog } from "./EntryHistoryDialog";
 import { MyEntriesFilters } from "./MyEntriesFilters";
 import { RemoveEntryDialog } from "./RemoveEntryDialog";
 
@@ -61,6 +63,11 @@ export interface MyEntriesDialogProps {
  * statement has been read again. When the removed entry was the only one of the last page, the
  * statement goes back a page.
  *
+ * "Histórico" is on the adjusted and the rejected entries, in the same column (an entry is never
+ * removable and reviewed at once), named by the day and the activity (GUS-183). It opens
+ * `EntryHistoryDialog` over the statement, with the name of the person, and the statement does not
+ * close while it is open either; closing it gives the focus back to that Histórico.
+ *
  * The headers stay on the screen in every state: loading, empty (with how to log hours), and failed
  * (with "Tentar de novo"). The statement is read again every time it opens and leaves the cache when
  * it closes (`gcTime: 0`). Mount it only while it is open.
@@ -68,12 +75,14 @@ export interface MyEntriesDialogProps {
 export function MyEntriesDialog({ onClose }: MyEntriesDialogProps): ReactElement {
   const { t, i18n } = useTranslation("hours");
   const canManage = useCan("account.manageOwn");
+  const { user } = useAuth();
   const contentRef = useRef<HTMLDivElement>(null);
   const statusTriggerRef = useRef<HTMLButtonElement>(null);
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState<HourEntryStatus | null>(null);
   const [category, setCategory] = useState<HourEntryCategory | null>(null);
   const [removing, setRemoving] = useState<HourEntryResponseDto | null>(null);
+  const [historyOf, setHistoryOf] = useState<HourEntryResponseDto | null>(null);
   // The entry being removed changed in the API meanwhile: its button will not come back.
   const entryChangedRef = useRef(false);
   // The list takes the focus once the statement is read again; each request counts, even two in a row.
@@ -145,22 +154,29 @@ export function MyEntriesDialog({ onClose }: MyEntriesDialogProps): ReactElement
   const columns: Column<HourEntryResponseDto>[] = [
     ...entryColumns(t, i18n.language, { widths: STATEMENT_WIDTHS, withReviewNote: true }),
     {
-      header: t("myEntries.columns.actions"),
+      header: t("entries.columns.actions"),
       headerClassName: `uppercase ${ACTIONS_WIDTH}`,
-      render: (entry) =>
-        canManage && canRemoveEntry(entry) ? (
-          <Button
-            variant="ghost"
-            className="-my-2.5 -ms-4 font-medium text-tedi-status-danger-foreground"
-            aria-label={t("myEntries.removeLabel", {
-              date: formatDayMonth(entry.date, i18n.language),
-              activity: entry.activity,
-            })}
-            onPress={() => setRemoving(entry)}
-          >
-            {t("myEntries.remove")}
-          </Button>
-        ) : null,
+      render: (entry) => {
+        if (canManage && canRemoveEntry(entry)) {
+          return (
+            <Button
+              variant="ghost"
+              className="-my-2.5 -ms-4 font-medium text-tedi-status-danger-foreground"
+              aria-label={t("myEntries.removeLabel", {
+                date: formatDayMonth(entry.date, i18n.language),
+                activity: entry.activity,
+              })}
+              onPress={() => setRemoving(entry)}
+            >
+              {t("myEntries.remove")}
+            </Button>
+          );
+        }
+        if (user !== null && hasReviewHistory(entry)) {
+          return <EntryHistoryButton entry={entry} onPress={() => setHistoryOf(entry)} />;
+        }
+        return null;
+      },
     },
   ];
 
@@ -214,8 +230,8 @@ export function MyEntriesDialog({ onClose }: MyEntriesDialogProps): ReactElement
       }}
       title={t("myEntries.title")}
       closeLabel={t("entries.close")}
-      // Esc goes to the dialog on top first; this one does not close while Remover is open.
-      isDismissable={removing === null}
+      // Esc goes to the dialog on top first; this one does not close while Remover or Histórico is open.
+      isDismissable={removing === null && historyOf === null}
       size="table"
       footer={
         <Button variant="primary" onPress={onClose}>
@@ -271,6 +287,13 @@ export function MyEntriesDialog({ onClose }: MyEntriesDialogProps): ReactElement
           onStale={() => {
             entryChangedRef.current = true;
           }}
+        />
+      )}
+      {historyOf === null || user === null ? null : (
+        <EntryHistoryDialog
+          entry={historyOf}
+          memberName={user.name}
+          onClose={() => setHistoryOf(null)}
         />
       )}
     </Dialog>

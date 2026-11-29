@@ -5,7 +5,7 @@ import { useGetHourEntryHistory } from "@api/generated/hours/hours";
 import {
   HourEntryEventType,
   type HourEntryEventResponseDto,
-  type MemberHourEntryResponseDto,
+  type HourEntryResponseDto,
 } from "@api/generated/model";
 import { formatHours } from "@shared/lib/format";
 import { Alert, Button, Dialog, Skeleton } from "@shared/ui";
@@ -15,8 +15,13 @@ import { CATEGORY_LABEL_KEYS } from "../lib/bank-labels";
 import { EntrySummary } from "./EntrySummary";
 
 export interface EntryHistoryDialogProps {
-  /** The entry as it is now (the answer of a review over the row, or the row of the queue). */
-  entry: MemberHourEntryResponseDto;
+  /**
+   * The entry as it is now: the answer of a review over the row, the row of the queue, or a row of
+   * the statement or of the sheet of the member (GUS-183).
+   */
+  entry: HourEntryResponseDto;
+  /** The name of the member of the entry, the first thing the box at the top says. */
+  memberName: string;
   onClose: () => void;
 }
 
@@ -30,7 +35,11 @@ interface EventText {
  * API sends the oldest first), with who did what and when, and the justification or the reason. The
  * history cannot be edited nor deleted, which the dialog says. Mounted only while open.
  */
-export function EntryHistoryDialog({ entry, onClose }: EntryHistoryDialogProps): ReactElement {
+export function EntryHistoryDialog({
+  entry,
+  memberName,
+  onClose,
+}: EntryHistoryDialogProps): ReactElement {
   const { t, i18n } = useTranslation("hours");
   const history = useGetHourEntryHistory(entry.id);
   const events = history.data === undefined ? undefined : [...history.data].reverse();
@@ -164,6 +173,7 @@ export function EntryHistoryDialog({ entry, onClose }: EntryHistoryDialogProps):
       <div className="flex flex-col gap-4">
         <EntrySummary
           entry={entry}
+          memberName={memberName}
           detail={t(`history.current.${entry.status}`, {
             declared: formatHours(entry.declaredMinutes),
             // Approved and adjusted entries carry it; without it the line says it is not known.

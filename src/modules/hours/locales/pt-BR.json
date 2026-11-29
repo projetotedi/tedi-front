@@ -2,6 +2,8 @@
   "entries": {
     "close": "Fechar",
     "retry": "Tentar de novo",
+    "history": "Histórico",
+    "historyLabel": "Histórico do lançamento de {{date}}: {{activity}}",
     "loadError": "Não foi possível carregar as suas horas.",
     "notValidated": "Ainda não validado",
     "categories": {
@@ -26,7 +28,8 @@
       "origin": "Origem",
       "declared": "Declarado",
       "validated": "Validado",
-      "status": "Status"
+      "status": "Status",
+      "actions": "Ações"
     },
     "summary": {
       "title": "Resumo de horas",
@@ -146,9 +149,6 @@
         "allValue": "Categoria: todas",
         "value": "Categoria: {{value}}"
       }
-    },
-    "columns": {
-      "actions": "Ações"
     },
     "reviewNote": {
       "adjusted": "Ajustado pela coordenação: “{{note}}”",

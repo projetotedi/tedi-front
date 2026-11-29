@@ -72,9 +72,12 @@ function timeline(): string[][] {
 
 describe("EntryHistoryDialog", () => {
   it("shows the current status and the timeline, newest first", async () => {
-    await renderBankUi(<EntryHistoryDialog entry={ADJUSTED} onClose={vi.fn()} />, {
-      store: storeWithHistory([reviewEvent({})]),
-    });
+    await renderBankUi(
+      <EntryHistoryDialog entry={ADJUSTED} memberName="Beatriz Nunes" onClose={vi.fn()} />,
+      {
+        store: storeWithHistory([reviewEvent({})]),
+      },
+    );
 
     const dialog = await screen.findByRole("dialog", { name: "Histórico do lançamento" });
     await within(dialog).findByRole("list", { name: "Linha do tempo" });
@@ -93,9 +96,12 @@ describe("EntryHistoryDialog", () => {
   });
 
   it("says O histórico não pode ser editado nem apagado", async () => {
-    await renderBankUi(<EntryHistoryDialog entry={PENDING} onClose={vi.fn()} />, {
-      store: storeWithHistory([]),
-    });
+    await renderBankUi(
+      <EntryHistoryDialog entry={PENDING} memberName="Beatriz Nunes" onClose={vi.fn()} />,
+      {
+        store: storeWithHistory([]),
+      },
+    );
 
     const dialog = await screen.findByRole("dialog", { name: "Histórico do lançamento" });
     expect(
@@ -141,9 +147,12 @@ describe("EntryHistoryDialog", () => {
       ["Alguém ajustou de 4h para 2h", `Justificativa: “${JUSTIFICATION}”`],
     ],
   ])("writes the event %s", async (_type, event, lines) => {
-    await renderBankUi(<EntryHistoryDialog entry={ADJUSTED} onClose={vi.fn()} />, {
-      store: storeWithHistory([event]),
-    });
+    await renderBankUi(
+      <EntryHistoryDialog entry={ADJUSTED} memberName="Beatriz Nunes" onClose={vi.fn()} />,
+      {
+        store: storeWithHistory([event]),
+      },
+    );
 
     await screen.findByRole("list", { name: "Linha do tempo" });
     expect(timeline()[0]).toEqual(["16/03 · 10:15", ...lines]);
@@ -183,7 +192,10 @@ describe("EntryHistoryDialog", () => {
   ])("writes the event %s with what the entry knows", async (_case, entry, event, lines) => {
     const store = createBankStore();
     store.history.set(ENTRY_1403_ID, [event]);
-    await renderBankUi(<EntryHistoryDialog entry={entry} onClose={vi.fn()} />, { store });
+    await renderBankUi(
+      <EntryHistoryDialog entry={entry} memberName="Beatriz Nunes" onClose={vi.fn()} />,
+      { store },
+    );
 
     await screen.findByRole("list", { name: "Linha do tempo" });
     expect(timeline()).toEqual([lines]);
@@ -191,7 +203,11 @@ describe("EntryHistoryDialog", () => {
 
   it("says validado — when an adjusted entry carries no validated minutes", async () => {
     await renderBankUi(
-      <EntryHistoryDialog entry={{ ...ADJUSTED, validatedMinutes: null }} onClose={vi.fn()} />,
+      <EntryHistoryDialog
+        entry={{ ...ADJUSTED, validatedMinutes: null }}
+        memberName="Beatriz Nunes"
+        onClose={vi.fn()}
+      />,
       { store: storeWithHistory([reviewEvent({})]) },
     );
 
@@ -204,16 +220,19 @@ describe("EntryHistoryDialog", () => {
     const user = userEvent.setup();
     const gate = createDeferred();
     let calls = 0;
-    await renderBankUi(<EntryHistoryDialog entry={ADJUSTED} onClose={vi.fn()} />, {
-      store: storeWithHistory([reviewEvent({})]),
-      extraHandlers: [
-        http.get("*/hour-entries/:id/history", async () => {
-          calls += 1;
-          if (calls === 1) return apiError(500, "INTERNAL");
-          await gate.promise;
-        }),
-      ],
-    });
+    await renderBankUi(
+      <EntryHistoryDialog entry={ADJUSTED} memberName="Beatriz Nunes" onClose={vi.fn()} />,
+      {
+        store: storeWithHistory([reviewEvent({})]),
+        extraHandlers: [
+          http.get("*/hour-entries/:id/history", async () => {
+            calls += 1;
+            if (calls === 1) return apiError(500, "INTERNAL");
+            await gate.promise;
+          }),
+        ],
+      },
+    );
     const retry = await screen.findByRole("button", { name: "Tentar de novo" });
 
     await user.click(retry);
@@ -230,14 +249,17 @@ describe("EntryHistoryDialog", () => {
 
   it("shows the loading state and then the events", async () => {
     const gate = createDeferred();
-    await renderBankUi(<EntryHistoryDialog entry={ADJUSTED} onClose={vi.fn()} />, {
-      store: storeWithHistory([reviewEvent({})]),
-      extraHandlers: [
-        http.get("*/hour-entries/:id/history", async () => {
-          await gate.promise;
-        }),
-      ],
-    });
+    await renderBankUi(
+      <EntryHistoryDialog entry={ADJUSTED} memberName="Beatriz Nunes" onClose={vi.fn()} />,
+      {
+        store: storeWithHistory([reviewEvent({})]),
+        extraHandlers: [
+          http.get("*/hour-entries/:id/history", async () => {
+            await gate.promise;
+          }),
+        ],
+      },
+    );
 
     expect(await screen.findByText("Carregando o histórico…")).toBeInTheDocument();
     expect(screen.queryByRole("list", { name: "Linha do tempo" })).not.toBeInTheDocument();
@@ -250,12 +272,15 @@ describe("EntryHistoryDialog", () => {
 
   it("shows the error with Tentar de novo, which reads it again", async () => {
     const user = userEvent.setup();
-    await renderBankUi(<EntryHistoryDialog entry={ADJUSTED} onClose={vi.fn()} />, {
-      store: storeWithHistory([reviewEvent({})]),
-      extraHandlers: [
-        http.get("*/hour-entries/:id/history", () => apiError(500, "INTERNAL"), { once: true }),
-      ],
-    });
+    await renderBankUi(
+      <EntryHistoryDialog entry={ADJUSTED} memberName="Beatriz Nunes" onClose={vi.fn()} />,
+      {
+        store: storeWithHistory([reviewEvent({})]),
+        extraHandlers: [
+          http.get("*/hour-entries/:id/history", () => apiError(500, "INTERNAL"), { once: true }),
+        ],
+      },
+    );
 
     expect(await screen.findByText("Não foi possível carregar o histórico.")).toBeInTheDocument();
 
@@ -268,9 +293,12 @@ describe("EntryHistoryDialog", () => {
   it("Escape and the × close", async () => {
     const user = userEvent.setup();
     const onClose = vi.fn();
-    await renderBankUi(<EntryHistoryDialog entry={ADJUSTED} onClose={onClose} />, {
-      store: storeWithHistory([reviewEvent({})]),
-    });
+    await renderBankUi(
+      <EntryHistoryDialog entry={ADJUSTED} memberName="Beatriz Nunes" onClose={onClose} />,
+      {
+        store: storeWithHistory([reviewEvent({})]),
+      },
+    );
     const dialog = await screen.findByRole("dialog", { name: "Histórico do lançamento" });
 
     await user.keyboard("{Escape}");
@@ -283,9 +311,12 @@ describe("EntryHistoryDialog", () => {
   it("Fechar closes", async () => {
     const user = userEvent.setup();
     const onClose = vi.fn();
-    await renderBankUi(<EntryHistoryDialog entry={ADJUSTED} onClose={onClose} />, {
-      store: storeWithHistory([reviewEvent({})]),
-    });
+    await renderBankUi(
+      <EntryHistoryDialog entry={ADJUSTED} memberName="Beatriz Nunes" onClose={onClose} />,
+      {
+        store: storeWithHistory([reviewEvent({})]),
+      },
+    );
     const dialog = await screen.findByRole("dialog", { name: "Histórico do lançamento" });
 
     const buttons = within(dialog).getAllByRole("button", { name: "Fechar" });

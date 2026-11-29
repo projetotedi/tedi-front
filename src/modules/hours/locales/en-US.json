@@ -2,6 +2,8 @@
   "entries": {
     "close": "Close",
     "retry": "Try again",
+    "history": "History",
+    "historyLabel": "History of the entry of {{date}}: {{activity}}",
     "loadError": "We could not load your hours.",
     "notValidated": "Not validated yet",
     "categories": {
@@ -26,7 +28,8 @@
       "origin": "Origin",
       "declared": "Declared",
       "validated": "Validated",
-      "status": "Status"
+      "status": "Status",
+      "actions": "Actions"
     },
     "summary": {
       "title": "Hours summary",
@@ -142,9 +145,6 @@
         "allValue": "Category: all",
         "value": "Category: {{value}}"
       }
-    },
-    "columns": {
-      "actions": "Actions"
     },
     "reviewNote": {
       "adjusted": "Adjusted by the coordination: “{{note}}”",

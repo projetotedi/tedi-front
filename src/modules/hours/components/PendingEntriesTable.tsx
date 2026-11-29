@@ -380,7 +380,11 @@ export function PendingEntriesTable({ filter }: PendingEntriesTableProps): React
         />
       ) : null}
       {dialog?.kind === "history" ? (
-        <EntryHistoryDialog entry={dialog.entry} onClose={() => setDialog(null)} />
+        <EntryHistoryDialog
+          entry={dialog.entry}
+          memberName={memberNameOf(dialog.entry, t)}
+          onClose={() => setDialog(null)}
+        />
       ) : null}
     </section>
   );

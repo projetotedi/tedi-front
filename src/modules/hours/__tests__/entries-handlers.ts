@@ -1,13 +1,16 @@
 import { http, HttpResponse } from "msw";
 
-import type {
-  ApiFieldErrorDto,
-  CreateHourEntryDto,
-  HourEntriesPageDto,
-  HourEntryResponseDto,
-  HoursSummaryResponseDto,
-  ListMyHourEntries200,
-  MemberRefDto,
+import {
+  HourEntryEventType,
+  HourEntryStatus,
+  type ApiFieldErrorDto,
+  type CreateHourEntryDto,
+  type HourEntriesPageDto,
+  type HourEntryEventResponseDto,
+  type HourEntryResponseDto,
+  type HoursSummaryResponseDto,
+  type ListMyHourEntries200,
+  type MemberRefDto,
 } from "@api/generated/model";
 import { LogMyHoursBody } from "@api/generated/zod/hours/hours";
 
@@ -23,6 +26,7 @@ import { LogMyHoursBody } from "@api/generated/zod/hours/hours";
 export const ANA_ID = "6a1f0c2e-1111-4a11-8a11-111111111111";
 /** The coordinator who reviewed the entries. */
 export const COORD_ID = "6a1f0c2e-2222-4a22-8a22-222222222222";
+export const COORD_NAME = "Juliana Prado";
 /** The director who logs hours on behalf of a member. */
 export const DIRECTOR_ID = "6a1f0c2e-3333-4a33-8a33-333333333333";
 /** Beatriz Nunes Carvalho, a member. */
@@ -720,6 +724,86 @@ export const MEMBER_ENTRIES: HourEntryResponseDto[] = [
     status: "approved",
   }),
 ];
+
+/** The events of a review, by the status the entry ended in. */
+const REVIEW_EVENT_TYPES = {
+  [HourEntryStatus.approved]: HourEntryEventType.approved,
+  [HourEntryStatus.adjusted]: HourEntryEventType.adjusted,
+  [HourEntryStatus.rejected]: HourEntryEventType.rejected,
+} as const;
+
+/**
+ * The history of `entry`, the oldest first as the API sends it: the member logged it and, once
+ * reviewed, the coordinator approved, adjusted or rejected it, with the note of the review.
+ */
+export function entryHistoryOf(entry: HourEntryResponseDto): HourEntryEventResponseDto[] {
+  const names: Record<string, string> = {
+    [ANA_ID]: "Ana Paula Torres",
+    [BEATRIZ_ID]: BEATRIZ_NAME,
+  };
+  const created: HourEntryEventResponseDto = {
+    id: `${entry.id.slice(0, -3)}v01`,
+    hourEntryId: entry.id,
+    type: HourEntryEventType.created,
+    actor: { id: entry.personId, name: names[entry.personId] ?? "Membro" },
+    createdAt: entry.createdAt,
+    fromMinutes: null,
+    toMinutes: entry.declaredMinutes,
+    fromStatus: null,
+    toStatus: HourEntryStatus.pending,
+    note: null,
+  };
+  if (entry.status === HourEntryStatus.pending) return [created];
+
+  return [
+    created,
+    {
+      id: `${entry.id.slice(0, -3)}v02`,
+      hourEntryId: entry.id,
+      type: REVIEW_EVENT_TYPES[entry.status],
+      actor: { id: COORD_ID, name: COORD_NAME },
+      createdAt: entry.reviewedAt ?? entry.updatedAt,
+      fromMinutes: entry.declaredMinutes,
+      toMinutes: entry.validatedMinutes,
+      fromStatus: HourEntryStatus.pending,
+      toStatus: entry.status,
+      note: entry.reviewNote,
+    },
+  ];
+}
+
+/** The entry whose history was asked for. */
+export interface HistoryCall {
+  id: string;
+}
+
+interface HistoryHandlerOptions extends HandlerOptions<HistoryCall> {
+  /** The entries with a history: the statement of Ana and the sheet of Beatriz by default. */
+  entries?: readonly HourEntryResponseDto[];
+}
+
+/** `GET /hour-entries/:id/history`: the history of each entry of `entries`; any other id is a 404. */
+export function entryHistoryHandler({
+  entries = [...STATEMENT, ...MEMBER_ENTRIES],
+  error,
+  networkError = false,
+  delay,
+  onCall,
+}: HistoryHandlerOptions = {}) {
+  return http.get("*/hour-entries/:id/history", async ({ params }) => {
+    const id = String(params.id);
+    onCall?.({ id });
+    if (delay) await delay;
+
+    if (networkError) return HttpResponse.error();
+    if (error) return apiErrorResponse(error);
+    const entry = entries.find((item) => item.id === id);
+    if (entry === undefined) {
+      return apiErrorResponse({ statusCode: 404, error: "HOUR_ENTRY_NOT_FOUND" });
+    }
+    return HttpResponse.json(entryHistoryOf(entry));
+  });
+}
 
 /** The page of the sheet: the three entries of the Figma, out of 23 (so "Ver extrato ›" shows). */
 export const MEMBER_RECENT_ENTRIES: HourEntriesPageDto = {
