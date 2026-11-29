@@ -123,6 +123,8 @@ describe("EditMyProfileDialog", () => {
       }
       // The asterisk of a required field is drawn by the field itself: none of its own in the text.
       expect(screen.getByRole("dialog").textContent).not.toContain("*");
+      // The range stays in the error message, not in the hint (QA of 28/11).
+      expect(field("Período")).toHaveAccessibleDescription("O número do período.");
     });
 
     it("checks the form first and puts the focus on the first field with a problem", async () => {

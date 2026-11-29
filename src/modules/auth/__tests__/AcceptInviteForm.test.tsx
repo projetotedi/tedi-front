@@ -190,11 +190,12 @@ describe("AcceptInviteForm academic step", () => {
     expect(screen.queryByLabelText("Período")).not.toBeInTheDocument();
   });
 
-  it("explains the range of the semester and asks for a number", async () => {
+  it("asks for the number of the semester, without the range in the hint", async () => {
     server.use(meHandler({ user: null }), getInviteHandler());
     await openAccessInvite();
 
-    expect(semesterField()).toHaveAccessibleDescription("Use um número de 1 a 20.");
+    expect(semesterField()).toHaveAccessibleDescription("Use o número do período.");
+    expect(screen.queryByText(/1 a 20/)).not.toBeInTheDocument();
     expect(semesterField()).toHaveAttribute("inputmode", "numeric");
   });
 
@@ -1761,7 +1762,7 @@ describe("AcceptInviteForm accessibility", () => {
     await openAccessInvite();
 
     expect(screen.getByText("Você vai entrar no sistema com este RA.")).toHaveClass("text-sm");
-    expect(screen.getByText("Use um número de 1 a 20.")).toHaveClass("text-sm");
+    expect(screen.getByText("Use o número do período.")).toHaveClass("text-sm");
   });
 
   it("is operable by keyboard only, from step 1 to the registration-sent screen", async () => {

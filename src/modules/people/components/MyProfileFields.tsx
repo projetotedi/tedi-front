@@ -117,7 +117,7 @@ export function MyProfileFields({ control }: MyProfileFieldsProps): ReactElement
           {textField("course", t("member.edit.fields.course"), { isRequired: true })}
           {textField("semester", t("member.edit.fields.semester"), {
             inputMode: "numeric",
-            description: t("member.edit.fields.semesterHint", MEMBER_LIMITS),
+            description: t("member.edit.fields.semesterHint"),
             isRequired: true,
           })}
           {textField("className", t("member.edit.fields.className"), { isRequired: true })}

@@ -321,7 +321,7 @@
         "institutionalEmail": "Institutional email",
         "course": "University course",
         "semester": "Semester",
-        "semesterHint": "A number from {{semesterMin}} to {{semesterMax}}.",
+        "semesterHint": "The number of the semester.",
         "className": "University class",
         "department": "Department",
         "departmentPlaceholder": "Select the department",

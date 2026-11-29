@@ -124,6 +124,7 @@ describe("EditMemberDialog", () => {
       expect(field("RA")).toBeRequired();
       expect(screen.getByText("RA", { selector: "label" }).textContent).toBe("RA");
       expect(field("Período")).toHaveValue("5");
+      expect(field("Período")).toHaveAccessibleDescription("O número do período.");
       expect(field("Link do termo de voluntariado")).toHaveValue(
         "https://drive.google.com/file/d/termo-beatriz/view",
       );

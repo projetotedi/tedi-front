@@ -214,7 +214,7 @@ export function MemberDataFields({
           <Field name="semester">
             {textField("semester", t("member.edit.fields.semester"), {
               inputMode: "numeric",
-              description: t("member.edit.fields.semesterHint", MEMBER_LIMITS),
+              description: t("member.edit.fields.semesterHint"),
               isRequired: true,
             })}
           </Field>

@@ -101,7 +101,7 @@
       },
       "semester": {
         "label": "Período",
-        "hint": "Use um número de {{semesterMin}} a {{semesterMax}}."
+        "hint": "Use o número do período."
       },
       "className": {
         "label": "Turma da faculdade"

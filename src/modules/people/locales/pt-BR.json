@@ -321,7 +321,7 @@
         "institutionalEmail": "E-mail institucional",
         "course": "Curso da faculdade",
         "semester": "Período",
-        "semesterHint": "Um número de {{semesterMin}} a {{semesterMax}}.",
+        "semesterHint": "O número do período.",
         "className": "Turma da faculdade",
         "department": "Departamento",
         "departmentPlaceholder": "Selecione o departamento",

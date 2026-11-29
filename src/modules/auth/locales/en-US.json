@@ -101,7 +101,7 @@
       },
       "semester": {
         "label": "Semester",
-        "hint": "Use a number from {{semesterMin}} to {{semesterMax}}."
+        "hint": "Use the number of your semester."
       },
       "className": {
         "label": "Class"
