@@ -11,6 +11,24 @@
     "actions": {
       "editData": "Editar meus dados"
     },
+    "edit": {
+      "title": "Editar meus dados",
+      "description": "Só a coordenação altera nome, RA, CPF, data de nascimento, departamento, função principal, entrada no projeto e termo de voluntariado.",
+      "close": "Fechar",
+      "cancel": "Cancelar",
+      "save": "Salvar alterações",
+      "saving": "Salvando…",
+      "saved": "Seus dados foram atualizados.",
+      "actionErrors": {
+        "forbidden": "Você não tem permissão para editar os seus dados.",
+        "noMemberProfile": "Sua conta não tem cadastro de membro, então não há dados para editar aqui.",
+        "registrationNotApproved": "Seu cadastro ainda não foi aprovado pela coordenação.",
+        "memberInactive": "Sua participação no projeto foi encerrada, e os seus dados não podem mais ser editados. Fale com a coordenação.",
+        "invalidData": "Algum dado não foi aceito. Confira os campos e tente de novo.",
+        "network": "Não foi possível conectar. Tente de novo.",
+        "unknown": "Não foi possível salvar. Tente de novo."
+      }
+    },
     "personal": {
       "title": "Informações pessoais",
       "fullName": "Nome completo",

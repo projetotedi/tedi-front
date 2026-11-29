@@ -1,6 +1,10 @@
 import type { ApiFieldErrorDto } from "@api/generated/model";
 
-import type { DeactivateMemberFieldName, MemberFormFieldName } from "../schemas/member.schema";
+import type {
+  DeactivateMemberFieldName,
+  MemberFormFieldName,
+  MyProfileFormFieldName,
+} from "../schemas/member.schema";
 
 const GATEWAY_STATUS_CODES: ReadonlySet<number> = new Set([502, 503, 504]);
 
@@ -34,6 +38,16 @@ export type DeactivateMemberErrorKind =
   | "network"
   | "unknown";
 
+/** What a refused Editar meus dados tells the person, above the form (`profile.edit.actionErrors`). */
+export type UpdateMyProfileErrorKind =
+  | "forbidden"
+  | "noMemberProfile"
+  | "registrationNotApproved"
+  | "memberInactive"
+  | "invalidData"
+  | "network"
+  | "unknown";
+
 type ServerFieldErrors<Name extends string> = { name: Name; message: string }[];
 
 export type UpdateMemberError =
@@ -43,6 +57,10 @@ export type UpdateMemberError =
 export type DeactivateMemberError =
   | { kind: "fields"; fields: ServerFieldErrors<DeactivateMemberFieldName> }
   | { kind: DeactivateMemberErrorKind };
+
+export type UpdateMyProfileError =
+  | { kind: "fields"; fields: ServerFieldErrors<MyProfileFormFieldName> }
+  | { kind: UpdateMyProfileErrorKind };
 
 /** The fields of `UpdateMemberDto` and the message each one shows when the API refuses it. */
 const UPDATE_FIELD_MESSAGES: Readonly<Record<MemberFormFieldName, string>> = {
@@ -63,6 +81,22 @@ const UPDATE_FIELD_MESSAGES: Readonly<Record<MemberFormFieldName, string>> = {
   mainFunction: "mainFunctionInvalid",
   joinedAt: "joinedAtInvalid",
   volunteerTermUrl: "volunteerTermUrlInvalid",
+};
+
+/**
+ * The fields of `UpdateMyProfileDto` in the order of the form, with the message of the same field
+ * of Editar membro (`member.edit.errors`).
+ */
+const MY_PROFILE_FIELD_MESSAGES: Readonly<Record<MyProfileFormFieldName, string>> = {
+  phone: UPDATE_FIELD_MESSAGES.phone,
+  personalEmail: UPDATE_FIELD_MESSAGES.email,
+  address: UPDATE_FIELD_MESSAGES.address,
+  city: UPDATE_FIELD_MESSAGES.city,
+  state: UPDATE_FIELD_MESSAGES.state,
+  institutionalEmail: UPDATE_FIELD_MESSAGES.institutionalEmail,
+  course: UPDATE_FIELD_MESSAGES.course,
+  semester: UPDATE_FIELD_MESSAGES.semester,
+  className: UPDATE_FIELD_MESSAGES.className,
 };
 
 const DEACTIVATE_FIELD_MESSAGES: Readonly<Record<DeactivateMemberFieldName, string>> = {
@@ -126,6 +160,32 @@ export function toUpdateMemberError(error: unknown): UpdateMemberError {
     return { kind: "forbidden" };
   }
   if (statusCode === 404 && code === "MEMBER_NOT_FOUND") return { kind: "notFound" };
+  if (statusCode === 409 && code === "NO_MEMBER_PROFILE") return { kind: "noMemberProfile" };
+  if (statusCode === 409 && code === "REGISTRATION_NOT_APPROVED") {
+    return { kind: "registrationNotApproved" };
+  }
+  if (statusCode === 409 && code === "MEMBER_INACTIVE") return { kind: "memberInactive" };
+  if (isNetworkError(error, statusCode)) return { kind: "network" };
+  return { kind: "unknown" };
+}
+
+/**
+ * The error of `PATCH /members/me` as Editar meus dados shows it (GUS-176): the personal e-mail of
+ * another person (409, with `details` on `personalEmail`) and the fields a 400 names go to the
+ * field; the rest is a message above the form. A 401 is not here: the session handler takes the
+ * person to the sign in screen.
+ */
+export function toUpdateMyProfileError(error: unknown): UpdateMyProfileError {
+  const { statusCode, error: code, details } = readApiError(error);
+
+  if (statusCode === 409 && code === "EMAIL_ALREADY_IN_USE") {
+    return { kind: "fields", fields: [{ name: "personalEmail", message: "emailInUse" }] };
+  }
+  if (statusCode === 400 && code === "VALIDATION_FAILED") {
+    const fields = toFieldErrors(details, MY_PROFILE_FIELD_MESSAGES);
+    return fields.length > 0 ? { kind: "fields", fields } : { kind: "invalidData" };
+  }
+  if (statusCode === 403 && code === "FORBIDDEN") return { kind: "forbidden" };
   if (statusCode === 409 && code === "NO_MEMBER_PROFILE") return { kind: "noMemberProfile" };
   if (statusCode === 409 && code === "REGISTRATION_NOT_APPROVED") {
     return { kind: "registrationNotApproved" };

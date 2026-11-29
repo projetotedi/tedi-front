@@ -1,14 +1,16 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useGetMyProfile } from "@api/generated/people/people";
-import { SignOutButton } from "@modules/auth";
+import { SignOutButton, useCan } from "@modules/auth";
 import { Alert, Button, Skeleton } from "@shared/ui";
 
 import { DetailsCard } from "../components/DetailsCard";
+import { EditMyProfileDialog } from "../components/EditMyProfileDialog";
 import { ProfileHeaderCard } from "../components/ProfileHeaderCard";
 import { VolunteerTermValue } from "../components/VolunteerTermValue";
 import { formatDate, formatInstant, formatPhone } from "../lib/format";
+import { hasMemberProfile } from "../lib/member";
 import { accountStatusOf } from "../lib/status-colors";
 
 const TWO_COLUMNS = "grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_27.5rem]";
@@ -46,9 +48,12 @@ export interface ProfilePageProps {
 /**
  * "My profile" (Figma "Telas · Conta"), where everyone lands after signing in. Name, role, RA and
  * the whole registration come from `GET /members/me` (GUS-122); a field with no value shows a dash.
- * The hours belong to the `hours` module and arrive through the slots (GUS-163): "+ Lançar horas" in
- * the header, the numbers under it and the cards on top of the main column. The slots are drawn only
- * once the registration is there. The title of the page is on the topbar.
+ * "Editar meus dados" (GUS-182) opens the modal for whoever has `account.manageOwn` and a member
+ * profile, the only one whose data `PATCH /members/me` changes; what it saves replaces the cached
+ * profile, so the page shows it at once. The hours belong to the `hours` module and arrive through
+ * the slots (GUS-163): "+ Lançar horas" in the header, the numbers under it and the cards on top of
+ * the main column. The slots are drawn only once the registration is there. The title of the page
+ * is on the topbar.
  */
 export function ProfilePage({
   renderActions,
@@ -57,6 +62,8 @@ export function ProfilePage({
 }: ProfilePageProps) {
   const { t, i18n } = useTranslation("people");
   const { t: tCommon } = useTranslation();
+  const canEditOwnData = useCan("account.manageOwn");
+  const [isEditingData, setIsEditingData] = useState(false);
   // `gcTime: 0` drops the registration from the cache as soon as the page unmounts, which is what
   // happens when the person signs out or the session expires. Without it, whoever signs in on this
   // tab within the global `staleTime` (30 s) would see the previous person's registration.
@@ -97,8 +104,14 @@ export function ProfilePage({
         status={status}
         department={department}
         joinedAt={joinedAt}
+        onEditData={
+          canEditOwnData && hasMemberProfile(profile) ? () => setIsEditingData(true) : undefined
+        }
         actions={renderActions()}
       />
+      {isEditingData ? (
+        <EditMyProfileDialog profile={profile} onClose={() => setIsEditingData(false)} />
+      ) : null}
 
       {renderHoursSummary()}
 
