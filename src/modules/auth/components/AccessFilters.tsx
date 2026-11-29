@@ -1,6 +1,7 @@
 import type { ReactElement, Ref } from "react";
 import { useTranslation } from "react-i18next";
 
+import type { DepartmentResponseDto } from "@api/generated/model";
 import { Select, TextField, type SelectOption } from "@shared/ui";
 
 import type { MemberFilterKey, MemberRoleFilter, MemberStatusFilter } from "../lib/member-filters";
@@ -11,22 +12,36 @@ export interface AccessFiltersProps {
   search: string;
   onSearchChange: (value: string) => void;
   role: MemberRoleFilter;
+  /** The id of the department; the empty string is "Todos". */
+  departmentId: string;
+  /**
+   * The options of Departamento (`GET /departments`). `null` is for who does not filter by
+   * department, and then the filter is not there; while they load, or if they fail, it offers only
+   * "Todos".
+   */
+  departments: readonly DepartmentResponseDto[] | null;
   status: MemberStatusFilter;
   /** The empty string is "Todos". */
-  onFilterChange: (key: Extract<MemberFilterKey, "role" | "status">, value: string) => void;
+  onFilterChange: (
+    key: Extract<MemberFilterKey, "role" | "departmentId" | "status">,
+    value: string,
+  ) => void;
   searchInputRef?: Ref<HTMLInputElement>;
 }
 
 /**
- * The row of filters of the list of members: the search (name or RA), Papel and Status. The Figma
- * also has Turma and Data da aula, which this list does not offer. Status has "A validar", the
- * registrations waiting for validation. Each select says its name and its value in the trigger, so
- * the label is only for the screen reader.
+ * The row of filters of the list of members: the search (name or RA), Papel, Departamento and
+ * Status. The Figma has Turma and Data da aula, which this list does not offer, and no Departamento,
+ * which only who sees every department gets (GUS-193). Status has "A validar", the registrations
+ * waiting for validation. Each select says its name and its value in the trigger, so the label is
+ * only for the screen reader.
  */
 export function AccessFilters({
   search,
   onSearchChange,
   role,
+  departmentId,
+  departments,
   status,
   onFilterChange,
   searchInputRef,
@@ -40,6 +55,13 @@ export function AccessFilters({
       label: t(`roles.${value}`, { ns: "common" }),
     })),
   ];
+  const departmentOptions: SelectOption[] | null =
+    departments === null
+      ? null
+      : [
+          { id: "", label: t("access.people.filters.department.all") },
+          ...departments.map(({ id, name }) => ({ id, label: name })),
+        ];
   const statusOptions: SelectOption[] = [
     { id: "", label: t("access.people.filters.status.all") },
     { id: "active", label: t("access.people.status.active") },
@@ -79,6 +101,22 @@ export function AccessFilters({
           onChange={(value) => onFilterChange("role", value)}
         />
       </div>
+      {departmentOptions !== null ? (
+        <div className="w-55">
+          <Select
+            isLabelHidden
+            label={t("access.people.filters.department.label")}
+            options={departmentOptions}
+            value={departmentId}
+            formatValue={(selected) =>
+              selected && selected.id !== ""
+                ? t("access.people.filters.department.value", { value: selected.label })
+                : t("access.people.filters.department.allValue")
+            }
+            onChange={(value) => onFilterChange("departmentId", value)}
+          />
+        </div>
+      ) : null}
       <div className="w-[190px]">
         <Select
           isLabelHidden

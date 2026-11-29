@@ -283,6 +283,12 @@
           "allValue": "Role: all",
           "value": "Role: {{value}}"
         },
+        "department": {
+          "label": "Department",
+          "all": "All",
+          "allValue": "Department: all",
+          "value": "Department: {{value}}"
+        },
         "status": {
           "label": "Status",
           "all": "All",
