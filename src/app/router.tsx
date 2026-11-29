@@ -29,7 +29,8 @@ import { prototypeRoutes } from "./prototype-routes";
  * um exporta uma fábrica (`createCatalogRoutes`, `createClassesRoutes`, `createLessonsRoutes`, `createPeopleRoutes`,
  * `createAuthProtectedRoutes`) que recebe os slots com o que as telas dele pedem a outros módulos (`catalog-slots.tsx`,
  * hoje o card "Turmas deste curso" do `classes`; `classes-slots.tsx`, hoje o "+ Nova aula" do `lessons`;
- * `lessons-slots.tsx`, hoje a chamada do `attendance`;
+ * `lessons-slots.tsx`, hoje a chamada e o registro do `attendance` e a cobertura e o professor(a) do
+ * `assignments`;
  * `people-slots.tsx`, hoje as horas do Meu perfil, do `hours`, e os blocos da ficha do membro, do `hours`,
  * do `assignments` e do `attendance`; `auth-slots.tsx`, hoje Editar membro e
  * Inativar membro, do `people`, na lista de Membros).

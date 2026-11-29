@@ -7,6 +7,7 @@ import { getGetLessonQueryKey } from "@api/generated/lessons/lessons";
 import type { LessonResponseDto } from "@api/generated/model";
 import { Role } from "@shared/lib/role";
 
+import { createLessonsRoutes, type LessonsRouteSlots } from "../routes";
 import {
   buildCancelledLesson,
   buildLesson,
@@ -30,6 +31,7 @@ import {
   renderRoutes,
   server,
   setupLessonsTestServer,
+  testLessonsRouteSlots,
 } from "./test-utils";
 
 setupLessonsTestServer();
@@ -44,15 +46,22 @@ interface RenderOptions {
   lesson?: LessonResponseDto;
   role?: Role;
   onGet?: (call: { id: string }) => void;
+  /** Slots that replace the ones the tests of the module use by default. */
+  slots?: Partial<LessonsRouteSlots>;
 }
 
 async function renderPage({
   lesson = buildLesson(),
   role = Role.coordinator,
   onGet,
+  slots,
 }: RenderOptions = {}) {
   server.use(getLessonHandler({ response: lesson, onCall: onGet }));
-  const view = await renderRoutes(lessonsRoutes, { route: LESSON_ROUTE, user: buildMeUser(role) });
+  const routes =
+    slots === undefined
+      ? lessonsRoutes
+      : createLessonsRoutes({ ...testLessonsRouteSlots, ...slots });
+  const view = await renderRoutes(routes, { route: LESSON_ROUTE, user: buildMeUser(role) });
   await screen.findByRole("heading", { level: 2, name: lesson.title });
   return view;
 }
@@ -337,18 +346,13 @@ describe("LessonDetailPage", () => {
     });
   });
 
-  describe("what the lesson does not have yet", () => {
-    it("keeps Cobertura da aula and Registro as Em breve", async () => {
+  describe("what other modules put on the screen", () => {
+    it("draws Registro and Cobertura da aula from the slots, with no Em breve", async () => {
       await renderPage();
 
-      for (const title of ["Cobertura da aula", "Registro"]) {
-        const soon = card(title);
-        expect(within(soon).getByText("Em breve")).toBeInTheDocument();
-        expect(within(soon).queryByRole("table")).not.toBeInTheDocument();
-        expect(within(soon).queryByRole("link")).not.toBeInTheDocument();
-        expect(within(soon).queryByRole("button")).not.toBeInTheDocument();
-      }
-      expect(screen.getAllByText("Em breve")).toHaveLength(2);
+      expect(screen.getByText("Registro (slot)")).toBeInTheDocument();
+      expect(screen.getByText("Cobertura da aula (slot)")).toBeInTheDocument();
+      expect(screen.queryByText("Em breve")).not.toBeInTheDocument();
     });
 
     it("puts Chamada and Registro under the data, and Cobertura da aula after the links", async () => {
@@ -357,12 +361,35 @@ describe("LessonDetailPage", () => {
       const follows = (first: HTMLElement, second: HTMLElement) =>
         Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING);
       expect(follows(card("Dados da aula"), screen.getByText("Chamada (slot)"))).toBe(true);
-      expect(follows(screen.getByText("Chamada (slot)"), card("Registro"))).toBe(true);
+      expect(follows(screen.getByText("Chamada (slot)"), screen.getByText("Registro (slot)"))).toBe(
+        true,
+      );
       expect(follows(card("Vínculos"), card("Cancelamento"))).toBe(true);
-      expect(follows(card("Cancelamento"), card("Cobertura da aula"))).toBe(true);
+      expect(follows(card("Cancelamento"), screen.getByText("Cobertura da aula (slot)"))).toBe(
+        true,
+      );
+    });
+
+    it("hands the record, the coverage and the teacher slots the lesson of the screen", async () => {
+      const lesson = buildLesson();
+      const renderRecord = vi.fn(() => null);
+      const renderCoverage = vi.fn(() => null);
+      const renderTeacher = vi.fn(() => null);
+      await renderPage({ lesson, slots: { renderRecord, renderCoverage, renderTeacher } });
+
+      for (const slot of [renderRecord, renderCoverage, renderTeacher]) {
+        expect(slot).toHaveBeenLastCalledWith(lesson);
+      }
+    });
+
+    it("puts what the teacher slot gives in Professor(a) of Dados da aula", async () => {
+      await renderPage({ slots: { renderTeacher: () => "Beatriz Nunes" } });
+
+      expect(valueOf(card("Dados da aula"), "Professor(a)")).toHaveTextContent(/^Beatriz Nunes$/);
     });
 
     it("shows a dash for teacher, material and fields the lesson does not have", async () => {
+      // The slots of the module give no teacher, as the allocation does for a lesson without one.
       await renderPage({
         lesson: buildStandaloneLesson({
           location: null,

@@ -326,7 +326,6 @@
     "notFoundTitle": "Aula não encontrada",
     "notFoundDescription": "Esta aula não existe ou foi removida. Volte para a lista e escolha outra.",
     "backToList": "Voltar para aulas",
-    "comingSoon": "Em breve",
     "breadcrumb": {
       "label": "Trilha de navegação",
       "lessons": "Aulas",
@@ -379,12 +378,6 @@
         "rescheduleNote": "Observação da remarcação",
         "cancelReason": "Motivo do cancelamento"
       }
-    },
-    "coverage": {
-      "title": "Cobertura da aula"
-    },
-    "record": {
-      "title": "Registro"
     }
   }
 }
