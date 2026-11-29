@@ -283,6 +283,12 @@
           "allValue": "Papel: todos",
           "value": "Papel: {{value}}"
         },
+        "department": {
+          "label": "Departamento",
+          "all": "Todos",
+          "allValue": "Departamento: todos",
+          "value": "Departamento: {{value}}"
+        },
         "status": {
           "label": "Status",
           "all": "Todos",

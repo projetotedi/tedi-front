@@ -4,10 +4,11 @@ import { useTranslation } from "react-i18next";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
 import type { MemberListItemResponseDto } from "@api/generated/model";
-import { useListMembers } from "@api/generated/people/people";
+import { useListDepartments, useListMembers } from "@api/generated/people/people";
 import { ListState } from "@shared/components/ListState";
 import { useDebounce } from "@shared/hooks/useDebounce";
 import { resolveListState } from "@shared/lib/list-state";
+import { scopeOf } from "@shared/lib/permissions";
 import { Card, Pagination } from "@shared/ui";
 
 import personsIcon from "../../../assets/icons/persons.svg";
@@ -16,6 +17,7 @@ import { AccessTable } from "../components/AccessTable";
 import { CreateInviteDialog } from "../components/CreateInviteDialog";
 import { PendingInvitesButton } from "../components/PendingInvitesButton";
 import { ValidateRegistrationDialog } from "../components/ValidateRegistrationDialog";
+import { useAuth } from "../hooks/useAuth";
 import { useCan } from "../hooks/useCan";
 import {
   hasActiveMemberFilters,
@@ -23,6 +25,7 @@ import {
   MEMBERS_PAGE_SIZE,
   readMemberFilters,
   toListMembersParams,
+  withKnownDepartment,
   withMemberFilter,
   withoutMemberFilters,
 } from "../lib/member-filters";
@@ -46,9 +49,14 @@ export interface AccessPageProps {
 /**
  * Membros (GUS-87, GUS-150): the members of the project from `listMembers`, with their department,
  * main function and status ("A validar" for a registration waiting for validation). The search, the
- * Papel and Status filters and the page live in the URL, so a link or a reload brings the same list
- * back. Any filter sends the list back to page 1, and the page on the screen stays while the next
- * one loads (`keepPreviousData`).
+ * Papel, Departamento and Status filters and the page live in the URL, so a link or a reload brings
+ * the same list back. Any filter sends the list back to page 1, and the page on the screen stays
+ * while the next one loads (`keepPreviousData`).
+ *
+ * Departamento (GUS-193) is only for who sees every department (`members.view` "all"; for anyone
+ * else `GET /departments` is not even asked): its options are `GET /departments`, and a department
+ * of the URL counts only once it is one of them (the list waits for them, so a hand-typed id never
+ * shows the wrong list for a moment).
  *
  * Whoever has `members.list` sees the list (the route asks for it); the invite buttons and Validar
  * are only for who manages invites (`invites.manage`). Validar, on a registration waiting for
@@ -105,8 +113,17 @@ export function AccessPage({
     if (!isRowDialogOpen && hasRemovedTrigger) titleRef.current?.focus();
   }, [isRowDialogOpen, hasRemovedTrigger]);
 
+  const { user } = useAuth();
+  const canFilterByDepartment = scopeOf(user, "members.view") === "all";
+  const departmentsQuery = useListDepartments({ query: { enabled: canFilterByDepartment } });
+  const departments = canFilterByDepartment ? (departmentsQuery.data ?? []) : [];
   const [params, setParams] = useSearchParams();
-  const filters = readMemberFilters(params);
+  const urlFilters = readMemberFilters(params);
+  const isWaitingForDepartments =
+    canFilterByDepartment && urlFilters.departmentId !== "" && departmentsQuery.isPending;
+  const filters = isWaitingForDepartments
+    ? urlFilters
+    : withKnownDepartment(urlFilters, departments);
 
   // The box keeps what is typed; the URL gets it once the typing stops. An emptied box applies at
   // once: waiting would keep the old term in the applied filters.
@@ -140,10 +157,10 @@ export function AccessPage({
   }, [filters.search, debouncedSearch, typedSearch, setParams]);
 
   const query = useListMembers(toListMembersParams(filters, MEMBERS_PAGE_SIZE), {
-    query: { placeholderData: keepPreviousData },
+    query: { placeholderData: keepPreviousData, enabled: !isWaitingForDepartments },
   });
 
-  function setFilter(key: "role" | "status" | "page", value: string) {
+  function setFilter(key: "role" | "departmentId" | "status" | "page", value: string) {
     setParams((current) => withMemberFilter(current, key, value));
   }
 
@@ -274,6 +291,8 @@ export function AccessPage({
           search={searchText}
           onSearchChange={setSearchText}
           role={filters.role}
+          departmentId={filters.departmentId}
+          departments={canFilterByDepartment ? departments : null}
           status={filters.status}
           onFilterChange={setFilter}
           searchInputRef={searchInputRef}

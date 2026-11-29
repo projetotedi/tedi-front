@@ -1,30 +1,40 @@
 import { createRef, useState } from "react";
-import { fireEvent, screen } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
+import type { DepartmentResponseDto } from "@api/generated/model";
+
 import { AccessFilters } from "../components/AccessFilters";
 import type { MemberRoleFilter, MemberStatusFilter } from "../lib/member-filters";
+import { REVIEW_DEPARTMENTS } from "./member-registration-handlers";
 import { renderWithProviders } from "./test-utils";
+
+const [PEDAGOGY, TECHNOLOGY] = REVIEW_DEPARTMENTS;
 
 interface HarnessProps {
   initialSearch?: string;
   initialRole?: MemberRoleFilter;
+  initialDepartmentId?: string;
   initialStatus?: MemberStatusFilter;
+  departments?: readonly DepartmentResponseDto[] | null;
   onSearchChange?: (value: string) => void;
-  onFilterChange?: (key: "role" | "status", value: string) => void;
+  onFilterChange?: (key: "role" | "departmentId" | "status", value: string) => void;
 }
 
 /** Keeps the state the page keeps, so the controls show what was chosen. */
 function Harness({
   initialSearch = "",
   initialRole = "",
+  initialDepartmentId = "",
   initialStatus = "",
+  departments = null,
   onSearchChange,
   onFilterChange,
 }: HarnessProps) {
   const [search, setSearch] = useState(initialSearch);
   const [role, setRole] = useState(initialRole);
+  const [departmentId, setDepartmentId] = useState(initialDepartmentId);
   const [status, setStatus] = useState(initialStatus);
 
   return (
@@ -35,9 +45,12 @@ function Harness({
         onSearchChange?.(value);
       }}
       role={role}
+      departmentId={departmentId}
+      departments={departments}
       status={status}
       onFilterChange={(key, value) => {
         if (key === "role") setRole(value as MemberRoleFilter);
+        else if (key === "departmentId") setDepartmentId(value);
         else setStatus(value as MemberStatusFilter);
         onFilterChange?.(key, value);
       }}
@@ -55,12 +68,14 @@ describe("AccessFilters", () => {
     expect(screen.getByRole("button", { name: /Status/ })).toBeInTheDocument();
   });
 
-  it("offers only search, Papel and Status", async () => {
+  it("offers only search, Papel and Status when it is given no departments", async () => {
     await renderWithProviders(<Harness />);
 
     expect(screen.getAllByRole("textbox")).toHaveLength(1);
     expect(screen.getByRole("button", { name: /Papel/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Status/ })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Departamento/ })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Departamento/)).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Turma/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Data da aula/ })).not.toBeInTheDocument();
     expect(screen.queryByText(/Turma/)).not.toBeInTheDocument();
@@ -95,6 +110,81 @@ describe("AccessFilters", () => {
     expect(screen.getByRole("textbox", { name: "Buscar por nome ou RA" })).toHaveValue("Ana");
     expect(screen.getByRole("button", { name: /Papel: Diretor/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Status: A validar/ })).toBeInTheDocument();
+  });
+
+  it("places Departamento between Papel and Status, with Todos and the departments it is given", async () => {
+    const user = userEvent.setup();
+    await renderWithProviders(<Harness departments={REVIEW_DEPARTMENTS} />);
+
+    const triggers = within(screen.getByRole("search")).getAllByRole("button");
+    expect(triggers.map((trigger) => trigger.textContent)).toEqual([
+      "Papel: todos",
+      "Departamento: todos",
+      "Status: todos",
+    ]);
+
+    await user.click(screen.getByRole("button", { name: /Departamento: todos/ }));
+
+    const options = await screen.findAllByRole("option");
+    expect(options.map((option) => option.textContent)).toEqual([
+      "Todos",
+      "Pedagogia",
+      "Tecnologia",
+    ]);
+  });
+
+  it("shows the department it is given", async () => {
+    await renderWithProviders(
+      <Harness departments={REVIEW_DEPARTMENTS} initialDepartmentId={PEDAGOGY.id} />,
+    );
+
+    expect(screen.getByRole("button", { name: /Departamento: Pedagogia/ })).toHaveTextContent(
+      "Departamento: Pedagogia",
+    );
+  });
+
+  it("reports departmentId when a department is chosen, and the empty value for Todos", async () => {
+    const onFilterChange = vi.fn();
+    const user = userEvent.setup();
+    await renderWithProviders(
+      <Harness departments={REVIEW_DEPARTMENTS} onFilterChange={onFilterChange} />,
+    );
+
+    await user.click(screen.getByRole("button", { name: /Departamento: todos/ }));
+    await user.click(await screen.findByRole("option", { name: "Tecnologia" }));
+
+    expect(onFilterChange).toHaveBeenLastCalledWith("departmentId", TECHNOLOGY.id);
+    expect(screen.getByRole("button", { name: /Departamento: Tecnologia/ })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /Departamento: Tecnologia/ }));
+    await user.click(await screen.findByRole("option", { name: "Todos" }));
+
+    expect(onFilterChange).toHaveBeenLastCalledWith("departmentId", "");
+    expect(screen.getByRole("button", { name: /Departamento: todos/ })).toBeInTheDocument();
+  });
+
+  it("offers only Todos, and stays enabled, while there are no departments (loading or failed)", async () => {
+    const user = userEvent.setup();
+    await renderWithProviders(<Harness departments={[]} />);
+
+    const trigger = screen.getByRole("button", { name: /Departamento: todos/ });
+    expect(trigger).toBeEnabled();
+
+    await user.click(trigger);
+
+    const options = await screen.findAllByRole("option");
+    expect(options.map((option) => option.textContent)).toEqual(["Todos"]);
+  });
+
+  it("names the Departamento select, with the label only for the screen reader", async () => {
+    await renderWithProviders(<Harness departments={REVIEW_DEPARTMENTS} />);
+
+    const label = screen.getByText("Departamento");
+    const trigger = screen.getByRole("button", { name: /Departamento: todos/ });
+    expect(label).toHaveClass("sr-only");
+    expect(label.id).not.toBe("");
+    expect(trigger.getAttribute("aria-labelledby")?.split(" ")).toContain(label.id);
+    expect(trigger).toHaveAccessibleName("Departamento: todos Departamento");
   });
 
   it("reports the search as the user types", async () => {
@@ -216,6 +306,8 @@ describe("AccessFilters", () => {
         search=""
         onSearchChange={vi.fn()}
         role=""
+        departmentId=""
+        departments={null}
         status=""
         onFilterChange={vi.fn()}
         searchInputRef={searchInputRef}

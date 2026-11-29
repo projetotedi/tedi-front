@@ -13,6 +13,7 @@ import {
   listMembersHandler,
   meHandler,
 } from "@modules/auth/__tests__/handlers";
+import { listDepartmentsHandler } from "@modules/auth/__tests__/member-registration-handlers";
 import { server, setupAuthTestServer } from "@modules/auth/__tests__/test-utils";
 import { authProtectedRoutes } from "@modules/auth/__tests__/test-routes";
 import { getMemberHandler, MEMBER_ID, MEMBER_NAME } from "@modules/people/__tests__/handlers";
@@ -48,6 +49,7 @@ async function renderApp(
     getMemberHandler({ member, delay }),
     listMembersHandler({ data: [buildMember({ id: MEMBER_ID, name: MEMBER_NAME })] }),
     listInvitesHandler(),
+    listDepartmentsHandler(),
   );
 
   const router = createMemoryRouter(
