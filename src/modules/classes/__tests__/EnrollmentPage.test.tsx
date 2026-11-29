@@ -96,7 +96,12 @@ function useEnrollmentHandlers({
     http.post("*/classes/:id/enrollments", async ({ request }) => {
       calls.enrollBodies.push(await request.json());
       if (enroll) return enroll();
-      const result: EnrollStudentsResponseDto = { enrolled: [], skipped: [], warnings: [] };
+      const result: EnrollStudentsResponseDto = {
+        enrolled: [],
+        skipped: [],
+        warnings: [],
+        scheduleConflicts: [],
+      };
       return HttpResponse.json(result, { status: 201 });
     }),
     http.delete("*/enrollments/:id", ({ params }) => {
@@ -159,6 +164,7 @@ describe("EnrollmentPage", () => {
                 courseName: "Informática Básica I",
               },
             ],
+            scheduleConflicts: [],
           } satisfies EnrollStudentsResponseDto,
           { status: 201 },
         ),

@@ -2360,6 +2360,13 @@
             },
             "type": "array"
           },
+          "scheduleConflicts": {
+            "description": "A warning, not a refusal (RN-19): one item per enrolled student and other active class of hers (active enrollment; class not archived, planned or in_progress) with a non-cancelled lesson on the same day and at an overlapping time as a lesson of this class, from today on in America/Sao_Paulo. Lessons that only touch (one ends when the other starts) do not conflict. In the order of the body, then of the edition (most recent first), the code of the class ignoring case and its id.",
+            "items": {
+              "$ref": "#/components/schemas/EnrollmentScheduleConflictResponseDto"
+            },
+            "type": "array"
+          },
           "skipped": {
             "description": "The students left out because they already have an enrollment in the class.",
             "items": {
@@ -2375,7 +2382,7 @@
             "type": "array"
           }
         },
-        "required": ["enrolled", "skipped", "warnings"],
+        "required": ["enrolled", "skipped", "warnings", "scheduleConflicts"],
         "type": "object"
       },
       "EnrollmentClassRefResponseDto": {
@@ -2458,6 +2465,26 @@
           "statusChangedAt",
           "statusReason"
         ],
+        "type": "object"
+      },
+      "EnrollmentScheduleConflictResponseDto": {
+        "properties": {
+          "class": {
+            "$ref": "#/components/schemas/EnrollmentClassRefResponseDto"
+          },
+          "firstConflictDate": {
+            "description": "The first day, from today on in America/Sao_Paulo, on which a lesson of that class overlaps a lesson of the class of the enrollment, YYYY-MM-DD.",
+            "example": "2026-04-22",
+            "format": "date",
+            "type": "string"
+          },
+          "studentId": {
+            "example": "01999a3e-7c1b-7000-8000-000000000001",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": ["studentId", "class", "firstConflictDate"],
         "type": "object"
       },
       "EnrollmentSkipReason": {
@@ -12022,6 +12049,15 @@
             }
           },
           {
+            "description": "Only the entries of this category. One value, lesson included. Omit for every category.",
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/HourEntryCategory"
+            }
+          },
+          {
             "description": "Only the entries with this status. One value; pending when omitted.",
             "in": "query",
             "name": "status",
@@ -12549,7 +12585,7 @@
                 }
               }
             },
-            "description": "CSV in UTF-8 with BOM, separated by ; with CRLF: a header and one line per entry of the period, in the order date, id. The name of the file comes in Content-Disposition."
+            "description": "CSV in UTF-8 with BOM, separated by ; with CRLF: a header and one line per entry of the period, in the order date, id. The name of the file comes in Content-Disposition. It has no category filter: a category sent is ignored and every category comes (GUS-177, C1)."
           },
           "400": {
             "content": {
@@ -12650,6 +12686,15 @@
               "maximum": 100,
               "minimum": 1,
               "type": "number"
+            }
+          },
+          {
+            "description": "Only the entries of this category. One value, lesson included. Omit for every category.",
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/HourEntryCategory"
             }
           },
           {
@@ -17180,6 +17225,15 @@
               "maximum": 100,
               "minimum": 1,
               "type": "number"
+            }
+          },
+          {
+            "description": "Only the entries of this category. One value, lesson included. Omit for every category.",
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/HourEntryCategory"
             }
           }
         ],
