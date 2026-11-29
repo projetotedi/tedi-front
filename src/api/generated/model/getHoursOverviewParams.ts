@@ -5,6 +5,7 @@
  * Documentação da API do projeto TEDI
  * OpenAPI spec version: 0.1.0
  */
+import type { HourEntryCategory } from "./hourEntryCategory.ts";
 
 export type GetHoursOverviewParams = {
   /**
@@ -24,6 +25,10 @@ export type GetHoursOverviewParams = {
    * @maximum 100
    */
   limit?: number;
+  /**
+   * Only the entries of this category. One value, lesson included. Omit for every category.
+   */
+  category?: HourEntryCategory;
   /**
    * Name or RA of the member, ignoring case and accents. It narrows the members and the totals alike.
    * @maxLength 100
