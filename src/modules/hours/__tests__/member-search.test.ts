@@ -19,9 +19,13 @@ describe("memberSearchTerm", () => {
 });
 
 describe("memberSearchParams", () => {
-  it("asks nothing for a blank text", () => {
-    expect(memberSearchParams("   ", { kind: "all" })).toBeNull();
-    expect(memberSearchParams("", { kind: "department", departmentId: TECNOLOGIA_ID })).toBeNull();
+  it("asks for the first members, with no search, for a blank text", () => {
+    expect(memberSearchParams("   ", { kind: "all" })).toEqual({ limit: MEMBER_SEARCH_LIMIT });
+    expect(memberSearchParams("", { kind: "department", departmentId: TECNOLOGIA_ID })).toEqual({
+      limit: MEMBER_SEARCH_LIMIT,
+      departmentId: TECNOLOGIA_ID,
+      registrationStatus: "approved",
+    });
   });
 
   it("searches everyone for the coordination", () => {
@@ -40,7 +44,8 @@ describe("memberSearchParams", () => {
     });
   });
 
-  it("asks nothing for a director without department", () => {
+  it("asks nothing for a director without department, typed or not", () => {
     expect(memberSearchParams("Bea", { kind: "department", departmentId: null })).toBeNull();
+    expect(memberSearchParams("", { kind: "department", departmentId: null })).toBeNull();
   });
 });
