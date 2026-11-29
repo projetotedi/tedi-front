@@ -77,6 +77,15 @@ describe("CourseFormDialog", () => {
       expect(within(dialog).getByRole("button", { name: "Salvar curso" })).toBeInTheDocument();
     });
 
+    it("marks Nome do curso and Descrição as required, with no asterisk of its own: a required field draws its own", async () => {
+      await renderDialog();
+
+      const dialog = await screen.findByRole("dialog", { name: "Novo curso" });
+      expect(nameField()).toBeRequired();
+      expect(descriptionField()).toBeRequired();
+      expect(dialog.textContent).not.toContain("*");
+    });
+
     it("offers as prerequisites only the active courses, from listCourses?status=active", async () => {
       const onList = vi.fn();
       const user = userEvent.setup();
