@@ -29,9 +29,10 @@ export interface LessonPlansTableProps {
 /**
  * The table of the list of lesson plans, with the columns of the Figma: Plano de aula (a link to the
  * detail, for the keyboard and the screen reader), Conteúdos, Duração, Cursos que usam, Turmas que
- * já usaram ("—": the lessons are another module's, see GUS-95), Material ("Abrir ›"), Situação and
- * Ações. Clicking anywhere else on a row opens the detail too; the buttons and links of the row do
- * not (`DataTable` leaves them alone). The actions are only for who manages lesson plans: the
+ * já usaram (`classCount`, GUS-181: the classes with a lesson of the plan that was not cancelled,
+ * archived ones included, the same that the detail lists), Material ("Abrir ›"), Situação and
+ * Ações. A count of zero is "—", as in Cursos que usam. Clicking anywhere else on a row opens the
+ * detail too; the buttons and links of the row do not (`DataTable` leaves them alone). The actions are only for who manages lesson plans: the
  * pencil and the bin on a plan in use or unused, Reativar on an archived one.
  */
 export function LessonPlansTable({
@@ -84,8 +85,8 @@ export function LessonPlansTable({
     {
       header: t("classesUsed").toLocaleUpperCase(),
       headerClassName: "w-[12%]",
-      cellClassName: "w-[12%]",
-      render: () => <span aria-label={t("classesCountUnavailable")}>—</span>,
+      cellClassName: "w-[12%] whitespace-nowrap",
+      render: (plan) => (plan.classCount > 0 ? t("classCount", { count: plan.classCount }) : "—"),
     },
     {
       header: t("material").toLocaleUpperCase(),

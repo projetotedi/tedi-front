@@ -74,6 +74,13 @@ const table = () => screen.findByRole("table", { name: /Planos de aula/ });
 const rowOf = async (title: string) =>
   within(await table()).getByRole("row", { name: new RegExp(title) });
 
+/** The text of the column Turmas que já usaram in the row of the plan `title`. */
+async function classCountOf(title: string): Promise<string | null> {
+  const headers = within(await table()).getAllByRole("columnheader");
+  const column = headers.findIndex((header) => header.textContent === "TURMAS QUE JÁ USARAM");
+  return within(await rowOf(title)).getAllByRole("cell")[column]?.textContent ?? null;
+}
+
 describe("LessonPlansPage", () => {
   describe("reading the API", () => {
     it("shows the plans of listLessonPlans with the columns of the Figma", async () => {
@@ -91,12 +98,21 @@ describe("LessonPlansPage", () => {
         within(row).getByRole("link", { name: "Enviar um áudio no WhatsApp" }),
       ).toHaveAttribute("href", `/lesson-plans/${WHATSAPP.id}`);
       expect(within(row).getByText(WHATSAPP.contents.join(", "))).toBeInTheDocument();
-      expect(
-        within(row).getByLabelText(
-          "Contagem de turmas disponível quando o módulo de aulas existir",
-        ),
-      ).toBeInTheDocument();
       expect(screen.getByText("Mostrando 2 de 14 planos de aula")).toBeInTheDocument();
+    });
+
+    it("shows how many classes already used each plan, and a dash when none did (PLA-04)", async () => {
+      await renderPage({
+        page: buildLessonPlansPage([
+          { ...COMPUTER, classCount: 1 },
+          { ...WHATSAPP, classCount: 3 },
+          toLessonPlanListItem(plan("lesson-plan-07"), { classCount: 0 }),
+        ]),
+      });
+
+      expect(await classCountOf("Conhecendo o computador")).toBe("1 turma");
+      expect(await classCountOf("Enviar um áudio no WhatsApp")).toBe("3 turmas");
+      expect(await classCountOf(plan("lesson-plan-07").title)).toBe("—");
     });
 
     it("asks the first page by title, with no filter", async () => {
