@@ -284,6 +284,9 @@ describe("PendingApplicationsButton", () => {
       await user.click(
         screen.getByRole("button", { name: "Recusar a candidatura de Carla Menezes" }),
       );
+      // Recusar asks first (GUS-186): the decline goes with Recusar of the confirmation.
+      const confirmation = await screen.findByRole("dialog", { name: "Recusar candidatura" });
+      await user.click(within(confirmation).getByRole("button", { name: "Recusar" }));
 
       await screen.findByRole("dialog", { name: "Candidaturas pendentes (2)" });
       // The button is outside the dialog, so it is out of the accessibility tree while it is open.

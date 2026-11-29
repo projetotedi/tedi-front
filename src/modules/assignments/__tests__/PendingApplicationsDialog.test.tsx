@@ -1,5 +1,5 @@
 import { screen, waitFor, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -58,6 +58,17 @@ const cornerClose = () => {
   if (corner === undefined) throw new Error("The X of the corner was not found.");
   return corner;
 };
+
+/** Recusar of the row of `name`, which only opens the confirmation (GUS-186). */
+const rowReject = (name: string) =>
+  screen.getByRole("button", { name: `Recusar a candidatura de ${name}` });
+
+/** Recusar of the row of `name`, then Recusar of the confirmation it opens: the whole decline. */
+async function rejectThroughConfirmation(user: UserEvent, name: string) {
+  await user.click(rowReject(name));
+  const confirmation = await screen.findByRole("dialog", { name: "Recusar candidatura" });
+  await user.click(within(confirmation).getByRole("button", { name: "Recusar" }));
+}
 
 /** The block of one lesson: a region named by its title. */
 const lessonBlock = (name: string) => screen.getByRole("region", { name });
@@ -298,9 +309,7 @@ describe("PendingApplicationsDialog", () => {
       const user = userEvent.setup();
       await renderDialog();
 
-      await user.click(
-        screen.getByRole("button", { name: "Recusar a candidatura de Carla Menezes" }),
-      );
+      await rejectThroughConfirmation(user, "Carla Menezes");
 
       await waitFor(() => expect(backend.calls.rejected).toEqual([APPLICATION_IDS.carla]));
       expect(backend.calls.approved).toEqual([]);
@@ -329,9 +338,7 @@ describe("PendingApplicationsDialog", () => {
       const user = userEvent.setup();
       await renderDialog();
 
-      await user.click(
-        screen.getByRole("button", { name: "Recusar a candidatura de Beatriz Nunes" }),
-      );
+      await rejectThroughConfirmation(user, "Beatriz Nunes");
 
       expect(await screen.findByText("Candidatura recusada")).toBeInTheDocument();
       expect(screen.getByText("Beatriz Nunes · Monitor(a) em 31/03 (ter)")).toBeInTheDocument();
@@ -413,9 +420,7 @@ describe("PendingApplicationsDialog", () => {
       const user = userEvent.setup();
       await renderDialog("Candidaturas pendentes (1)");
 
-      await user.click(
-        screen.getByRole("button", { name: "Recusar a candidatura de Beatriz Nunes" }),
-      );
+      await rejectThroughConfirmation(user, "Beatriz Nunes");
 
       const message = await screen.findByText("Nenhuma candidatura pendente.");
       await waitFor(() => expect(message).toHaveFocus());
@@ -640,9 +645,7 @@ describe("PendingApplicationsDialog", () => {
       const user = userEvent.setup();
       await renderDialog();
 
-      await user.click(
-        screen.getByRole("button", { name: "Recusar a candidatura de Carla Menezes" }),
-      );
+      await rejectThroughConfirmation(user, "Carla Menezes");
 
       expect(await screen.findByRole("alert")).toHaveTextContent(
         "Esta candidatura já foi decidida ou expirou. A lista foi atualizada.",
