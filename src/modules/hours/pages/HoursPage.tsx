@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useGetHoursOverview, useGetMemberHours } from "@api/generated/hours/hours";
+import type { HourEntryCategory } from "@api/generated/model";
 import { ListState } from "@shared/components/ListState";
 import { Card } from "@shared/ui";
 
@@ -22,10 +23,15 @@ const MEMBERS_PAGE_SIZE = 20;
 
 /**
  * "Banco de horas" (`/hours`, `hours.viewOthers`): the hours of the period of everyone the person
- * can see (the director, her department: the API cuts it), or of one member. The month and the
- * member live in the URL (`?period=AAAA-MM&member=<personId>`). "Buscar membro" lists the members as
- * the person types and only picking one opens her view; typing narrows nothing on the screen. The
- * title (h1) comes from the route (`handle.title`).
+ * can see (the director, her department: the API cuts it), or of one member. The month, the member
+ * and the category live in the URL (`?period=AAAA-MM&member=<personId>&category=<category>`).
+ * "Buscar membro" lists the members as the person types and only picking one opens her view; typing
+ * narrows nothing on the screen. The title (h1) comes from the route (`handle.title`).
+ *
+ * Categoria (GUS-183) narrows the totals, "Horas por membro", the view of the member and the queue to
+ * the entries of that category (`category` of each read). With Todas no read sends it, so the read
+ * of the member keeps sharing its cache with the sheet of the member. The options of the Período and
+ * the export do not take it (C1 of GUS-177: the CSV has every category).
  *
  * In the view of a member, "+ Lançar horas" (GUS-192, `LogHoursForMemberButton`) comes before the
  * export, on the right of the row of the filters, only while the last read of the member succeeded:
@@ -36,8 +42,10 @@ const MEMBERS_PAGE_SIZE = 20;
  */
 export function HoursPage(): ReactElement {
   const { t } = useTranslation("hours");
-  const { period, memberId, setPeriod, openMember, closeMember } = useBankParams();
+  const { period, memberId, category, setPeriod, setCategory, openMember, closeMember } =
+    useBankParams();
   const { from, to } = periodRange(period);
+  const categoryParam = category === null ? {} : { category };
   const periodOptions = usePeriodOptions(period);
   const titleRef = useRef<HTMLSpanElement>(null);
   const focusTitleRef = useRef(false);
@@ -50,13 +58,14 @@ export function HoursPage(): ReactElement {
       to,
       page: showAll ? membersPage : 1,
       limit: showAll ? MEMBERS_PAGE_SIZE : MEMBERS_PREVIEW_LIMIT,
+      ...categoryParam,
     },
     { query: { enabled: memberId === null, placeholderData: keepPreviousData } },
   );
   // Only the summary is drawn: one entry is enough.
   const member = useGetMemberHours(
     memberId ?? "",
-    { from, to, page: 1, limit: 1 },
+    { from, to, page: 1, limit: 1, ...categoryParam },
     { query: { enabled: memberId !== null } },
   );
   const loadedMember = memberId !== null && member.isSuccess ? member.data.member : undefined;
@@ -71,6 +80,11 @@ export function HoursPage(): ReactElement {
 
   function onPeriodChange(next: string) {
     setPeriod(next);
+    setMembersPage(1);
+  }
+
+  function onCategoryChange(next: HourEntryCategory | null) {
+    setCategory(next);
     setMembersPage(1);
   }
 
@@ -107,8 +121,12 @@ export function HoursPage(): ReactElement {
           titleRef={titleRef}
           memberId={personId}
           memberName={member.data?.member.name}
+          category={category}
         />
-        <PendingEntriesTable key={`${from}|${to}|${personId}`} filter={{ from, to, personId }} />
+        <PendingEntriesTable
+          key={`${from}|${to}|${personId}|${category ?? ""}`}
+          filter={{ from, to, personId, ...categoryParam }}
+        />
       </>
     );
   }
@@ -123,6 +141,8 @@ export function HoursPage(): ReactElement {
           period={period}
           periodOptions={periodOptions}
           onPeriodChange={onPeriodChange}
+          category={category}
+          onCategoryChange={onCategoryChange}
           isMemberView={memberId !== null}
           memberName={member.data?.member.name}
           onShowAll={showEveryone}
@@ -148,8 +168,12 @@ export function HoursPage(): ReactElement {
             onPageChange={setMembersPage}
             onOpenMember={showMember}
             titleRef={titleRef}
+            category={category}
           />
-          <PendingEntriesTable key={`${from}|${to}`} filter={{ from, to }} />
+          <PendingEntriesTable
+            key={`${from}|${to}|${category ?? ""}`}
+            filter={{ from, to, ...categoryParam }}
+          />
         </>
       ) : (
         renderMemberView(memberId)

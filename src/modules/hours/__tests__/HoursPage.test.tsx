@@ -1,7 +1,7 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { http } from "msw";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getGetMemberHoursQueryKey } from "@api/generated/hours/hours";
 import type { HoursMemberTotalDto, MemberRefDto } from "@api/generated/model";
@@ -1020,6 +1020,328 @@ describe("HoursPage", () => {
       await screen.findByRole("button", { name: "Exportar relatório de todos" }),
     ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Exportar relatório" })).not.toBeInTheDocument();
+  });
+});
+
+describe("HoursPage: the filter Categoria", () => {
+  const MARCH_PLANNING = `${MARCH}&category=planning`;
+  const categoryFilter = () => screen.getByRole("button", { name: /Categoria/ });
+
+  async function chooseCategory(user: UserEvent, option: string) {
+    await user.click(categoryFilter());
+    await user.click(await screen.findByRole("option", { name: option }));
+  }
+
+  /** The text of each of the four totals. */
+  function totalsText(): (string | null)[] {
+    return within(screen.getByRole("list", { name: "Totais do período" }))
+      .getAllByRole("listitem")
+      .map((item) => item.textContent);
+  }
+
+  /** The value of `category` in each request: `null` when it was not sent. */
+  function categoriesSent(requests: { url: URL }[]): (string | null)[] {
+    return requests.map((request) => request.url.searchParams.get("category"));
+  }
+
+  const PLANNING_TOTALS = [
+    "Total de horas lançadas8h",
+    "Horas validadas0h",
+    "Pendentes de validação8h",
+    "Ajustadas / rejeitadas0h",
+  ];
+
+  it("shows Categoria with Todas between Período and Visão, and sends no category", async () => {
+    const spies = createBankSpies();
+    await renderHoursPage({ spies });
+    await within(await membersTable()).findByText("Beatriz Nunes");
+    await screen.findByText("Lançamentos pendentes de validação (3)");
+
+    expect(categoryFilter()).toHaveTextContent("Todas");
+    const period = screen.getByRole("button", { name: /Período/ });
+    expect(
+      period.compareDocumentPosition(categoryFilter()) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      categoryFilter().compareDocumentPosition(viewGroup()) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    for (const request of [
+      ...requestsTo(spies, "GET", "/hours/overview"),
+      ...requestsTo(spies, "GET", "/hour-entries"),
+    ]) {
+      expect(request.url.searchParams.has("category")).toBe(false);
+    }
+  });
+
+  it("offers Todas and every category of the contract, Aula included, in the order of the contract", async () => {
+    const user = userEvent.setup();
+    await renderHoursPage();
+    await within(await membersTable()).findByText("Beatriz Nunes");
+
+    await user.click(categoryFilter());
+
+    expect((await screen.findAllByRole("option")).map((option) => option.textContent)).toEqual([
+      "Todas",
+      "Aula",
+      "Planejamento",
+      "Evento",
+      "Gestão",
+      "Reunião",
+      "Atendimento",
+      "Outros",
+    ]);
+  });
+
+  it("filters the totals, Horas por membro and the queue by the category picked, and keeps it in the URL by replace", async () => {
+    const user = userEvent.setup();
+    const spies = createBankSpies();
+    const { router } = await renderHoursPage({ spies });
+    await within(await membersTable()).findByText("Rafael Souza");
+    await screen.findByText("Lançamentos pendentes de validação (3)");
+
+    await chooseCategory(user, "Planejamento");
+
+    await waitFor(() => expect(totalsText()).toEqual(PLANNING_TOTALS));
+    await waitFor(async () =>
+      expect(bodyRows(await membersTable()).map((cells) => cells.slice(0, 4))).toEqual([
+        ["Beatriz Nunes", "Tecnologia", "8h", "8h"],
+      ]),
+    );
+    expect(await screen.findByText("Lançamentos pendentes de validação (2)")).toBeInTheDocument();
+    const queue = screen.getByRole("table", { name: /^Lançamentos pendentes de validação, com/ });
+    expect(within(queue).getByText("05/03")).toBeInTheDocument();
+    expect(within(queue).getByText("14/03")).toBeInTheDocument();
+    expect(within(queue).queryByText("12/03")).not.toBeInTheDocument();
+    expect(categoryFilter()).toHaveTextContent("Planejamento");
+    expect(searchOf(router.state.location).get("category")).toBe("planning");
+    expect(searchOf(router.state.location).get("period")).toBe("2026-03");
+    expect(router.state.historyAction).toBe("REPLACE");
+    const overview = requestsTo(spies, "GET", "/hours/overview").at(-1);
+    expect(overview?.url.searchParams.get("category")).toBe("planning");
+    expect(overview?.url.searchParams.get("page")).toBe("1");
+    expect(queueRequests(spies).at(-1)?.url.searchParams.get("category")).toBe("planning");
+  });
+
+  it("goes back to the first page of Horas por membro when the category changes", async () => {
+    const user = userEvent.setup();
+    const store = createBankStore();
+    store.members.push(...extraMembers());
+    const spies = createBankSpies();
+    await renderHoursPage({ store, spies });
+    await within(await membersTable()).findByText("Beatriz Nunes");
+    await user.click(screen.getByRole("button", { name: "Ver todos" }));
+    const pages = await screen.findByRole("navigation", { name: "Páginas dos membros" });
+    await user.click(within(pages).getByRole("button", { name: "Página 2" }));
+    await screen.findByText("Mostrando 5 de 25 membros, com pendências primeiro");
+
+    await chooseCategory(user, "Planejamento");
+
+    await waitFor(() => {
+      const overview = requestsTo(spies, "GET", "/hours/overview").at(-1);
+      expect(overview?.url.searchParams.get("category")).toBe("planning");
+      expect(overview?.url.searchParams.get("page")).toBe("1");
+    });
+    expect(
+      await screen.findByText("Mostrando 1 de 1 membros, com pendências primeiro"),
+    ).toBeInTheDocument();
+  });
+
+  it("opens with the category of the URL in the filter and in every request", async () => {
+    const spies = createBankSpies();
+    await renderHoursPage({ route: MARCH_PLANNING, spies });
+
+    await waitFor(() => expect(totalsText()).toEqual(PLANNING_TOTALS));
+    expect(await screen.findByText("Lançamentos pendentes de validação (2)")).toBeInTheDocument();
+    expect(categoryFilter()).toHaveTextContent("Planejamento");
+    const overviews = requestsTo(spies, "GET", "/hours/overview");
+    expect(overviews.length).toBeGreaterThan(0);
+    expect(new Set(categoriesSent(overviews))).toEqual(new Set(["planning"]));
+    expect(new Set(categoriesSent(queueRequests(spies)))).toEqual(new Set(["planning"]));
+  });
+
+  it("Todas takes the category out of the URL and of the requests", async () => {
+    const user = userEvent.setup();
+    const spies = createBankSpies();
+    const { router } = await renderHoursPage({ route: MARCH_PLANNING, spies });
+    await waitFor(() => expect(totalsText()).toEqual(PLANNING_TOTALS));
+
+    await chooseCategory(user, "Todas");
+
+    await waitFor(() => expect(totalsText()[0]).toBe("Total de horas lançadas312h"));
+    expect(await screen.findByText("Lançamentos pendentes de validação (3)")).toBeInTheDocument();
+    expect(categoryFilter()).toHaveTextContent("Todas");
+    expect(searchOf(router.state.location).has("category")).toBe(false);
+    expect(searchOf(router.state.location).get("period")).toBe("2026-03");
+    expect(
+      requestsTo(spies, "GET", "/hours/overview").at(-1)?.url.searchParams.has("category"),
+    ).toBe(false);
+    expect(queueRequests(spies).at(-1)?.url.searchParams.has("category")).toBe(false);
+  });
+
+  it("reads a category that is not one of the contract as Todas, and sends none", async () => {
+    const spies = createBankSpies();
+    await renderHoursPage({ route: `${MARCH}&category=xyz`, spies });
+
+    await waitFor(() => expect(totalsText()[0]).toBe("Total de horas lançadas312h"));
+    expect(await screen.findByText("Lançamentos pendentes de validação (3)")).toBeInTheDocument();
+    expect(categoryFilter()).toHaveTextContent("Todas");
+    for (const request of [
+      ...requestsTo(spies, "GET", "/hours/overview"),
+      ...requestsTo(spies, "GET", "/hour-entries"),
+    ]) {
+      expect(request.url.searchParams.has("category")).toBe(false);
+    }
+  });
+
+  it("keeps the category when the view of a member opens, and filters her totals, her categories and her queue", async () => {
+    const user = userEvent.setup();
+    const spies = createBankSpies();
+    const { router } = await renderHoursPage({ route: MARCH_PLANNING, spies });
+    const members = await membersTable();
+    await within(members).findByText("Beatriz Nunes");
+
+    await user.click(within(members).getByRole("button", { name: "Ver membro Beatriz Nunes" }));
+
+    expect(searchOf(router.state.location).get("member")).toBe(BEATRIZ_ID);
+    expect(searchOf(router.state.location).get("category")).toBe("planning");
+    const table = await categoriesTable();
+    await waitFor(() =>
+      expect(bodyRows(table).map((cells) => cells.slice(0, 3))).toEqual([
+        ["Planejamento", "8h", "8h"],
+      ]),
+    );
+    expect(totalsText()).toEqual(PLANNING_TOTALS);
+    expect(await screen.findByText("Lançamentos pendentes de validação (2)")).toBeInTheDocument();
+    expect(
+      requestsTo(spies, "GET", `/members/${BEATRIZ_ID}/hours`)
+        .at(-1)
+        ?.url.searchParams.get("category"),
+    ).toBe("planning");
+    const queue = queueRequests(spies).at(-1);
+    expect(queue?.url.searchParams.get("personId")).toBe(BEATRIZ_ID);
+    expect(queue?.url.searchParams.get("category")).toBe("planning");
+    expect(categoryFilter()).toHaveTextContent("Planejamento");
+  });
+
+  it("keeps the category when the member view closes and when the period changes", async () => {
+    const user = userEvent.setup();
+    const spies = createBankSpies();
+    const { router } = await renderHoursPage({
+      route: `${BEATRIZ_VIEW}&category=planning`,
+      spies,
+    });
+    await within(viewGroup()).findByText("Beatriz Nunes");
+
+    await user.click(within(viewGroup()).getByRole("button", { name: "Todos" }));
+
+    expect(searchOf(router.state.location).has("member")).toBe(false);
+    expect(searchOf(router.state.location).get("category")).toBe("planning");
+    await waitFor(() => expect(totalsText()).toEqual(PLANNING_TOTALS));
+
+    await user.click(screen.getByRole("button", { name: /Período/ }));
+    await user.click(await screen.findByRole("option", { name: "Fevereiro/2026" }));
+
+    expect(searchOf(router.state.location).get("period")).toBe("2026-02");
+    expect(searchOf(router.state.location).get("category")).toBe("planning");
+    await waitFor(() => {
+      const overview = requestsTo(spies, "GET", "/hours/overview").at(-1);
+      expect(overview?.url.searchParams.get("from")).toBe("2026-02-01");
+      expect(overview?.url.searchParams.get("category")).toBe("planning");
+    });
+  });
+
+  it("shows in Horas por categoria do membro only the row of the category, even when another category has a note", async () => {
+    const store = withNote(
+      createBankStore(),
+      BEATRIZ_ID,
+      "meeting",
+      "Reuniões do semestre lançadas na planilha",
+    );
+    await renderHoursPage({ route: `${BEATRIZ_VIEW}&category=planning`, store });
+
+    const table = await categoriesTable();
+    await within(table).findByText("Planejamento");
+
+    expect(bodyRows(table).map((cells) => cells.slice(0, 3))).toEqual([
+      ["Planejamento", "8h", "8h"],
+    ]);
+    expect(within(table).queryByRole("row", { name: /^Reunião/ })).not.toBeInTheDocument();
+    expect(screen.queryByText("Reuniões do semestre lançadas na planilha")).not.toBeInTheDocument();
+  });
+
+  it("names the category when the member has no entries of it in the period", async () => {
+    await renderHoursPage({ route: `${BEATRIZ_VIEW}&category=meeting` });
+
+    expect(
+      await screen.findByText("Nenhum lançamento de Reunião deste membro no período"),
+    ).toBeInTheDocument();
+    expect(within(await categoriesTable()).getAllByRole("row")).toHaveLength(1);
+    expect(screen.queryByText("Nenhum lançamento deste membro no período")).not.toBeInTheDocument();
+  });
+
+  it("says Nenhum lançamento de Aula neste período when nobody has entries of the category", async () => {
+    await renderHoursPage({ route: `${MARCH}&category=lesson` });
+
+    expect(
+      await screen.findByRole("heading", { name: "Nenhum lançamento de Aula neste período" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Escolha outra categoria, ou Todas, no filtro Categoria."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Nenhum lançamento neste período")).not.toBeInTheDocument();
+    expect(screen.queryByText(/^Mostrando/)).not.toBeInTheDocument();
+    expect(totalsText()).toEqual([
+      "Total de horas lançadas0h",
+      "Horas validadas0h",
+      "Pendentes de validação0h",
+      "Ajustadas / rejeitadas0h",
+    ]);
+  });
+
+  it("asks the options of Período with no category", async () => {
+    const spies = createBankSpies();
+    await renderHoursPage({ route: MARCH_PLANNING, spies });
+    await screen.findByText("Lançamentos pendentes de validação (2)");
+
+    const probes = () =>
+      requestsTo(spies, "GET", "/hour-entries").filter((request) =>
+        request.url.searchParams.has("status"),
+      );
+    await waitFor(() => expect(probes()).toHaveLength(4));
+    expect(categoriesSent(probes())).toEqual([null, null, null, null]);
+  });
+
+  describe("export", () => {
+    beforeEach(() => {
+      // jsdom has no object URLs and does not follow a download link.
+      Object.defineProperty(URL, "createObjectURL", {
+        value: vi.fn(() => "blob:hours"),
+        configurable: true,
+      });
+      Object.defineProperty(URL, "revokeObjectURL", { value: vi.fn(), configurable: true });
+      vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    });
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it("exports with no category, whatever the filter", async () => {
+      const user = userEvent.setup();
+      const spies = createBankSpies();
+      await renderHoursPage({ route: MARCH_PLANNING, spies });
+      await waitFor(() => expect(totalsText()).toEqual(PLANNING_TOTALS));
+
+      await user.click(screen.getByRole("button", { name: "Exportar relatório" }));
+
+      await waitFor(() => expect(requestsTo(spies, "GET", "/hours/export")).toHaveLength(1));
+      const [request] = requestsTo(spies, "GET", "/hours/export");
+      expect(Object.fromEntries(request.url.searchParams)).toEqual({
+        from: "2026-03-01",
+        to: "2026-03-31",
+        format: "csv",
+      });
+    });
   });
 });
 

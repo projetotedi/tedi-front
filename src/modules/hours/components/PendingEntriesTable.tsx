@@ -3,7 +3,7 @@ import { useEffect, useId, useRef, useState, type ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useListPendingHourEntries, useValidateHourEntries } from "@api/generated/hours/hours";
-import type { MemberHourEntryResponseDto } from "@api/generated/model";
+import type { HourEntryCategory, MemberHourEntryResponseDto } from "@api/generated/model";
 import { DataTable } from "@shared/components/DataTable";
 import { ListState } from "@shared/components/ListState";
 import { formatHours } from "@shared/lib/format";
@@ -39,8 +39,11 @@ const VALIDATE_ERROR_KEYS: Record<ReviewErrorKind, string> = {
 };
 
 export interface PendingEntriesTableProps {
-  /** The period and the member of the queue; empty is the whole queue. The parent changes the `key` when it changes. */
-  filter: { from?: string; to?: string; personId?: string };
+  /**
+   * The period, the member and the category of the queue; empty is the whole queue. The parent
+   * changes the `key` when it changes.
+   */
+  filter: { from?: string; to?: string; personId?: string; category?: HourEntryCategory };
 }
 
 /**

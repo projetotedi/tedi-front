@@ -198,6 +198,8 @@
       "searchPlaceholder": "Buscar membro por nome…",
       "period": "Período",
       "periodValue": "{{month}}/{{year}}",
+      "category": "Categoria",
+      "allCategories": "Todas",
       "view": "Visão",
       "all": "Todos",
       "clearMember": "Voltar para Todos"
@@ -241,6 +243,8 @@
       "loading": "Carregando membros…",
       "empty": "Nenhum lançamento neste período",
       "emptyDescription": "Quando os membros lançarem horas, elas aparecem aqui.",
+      "noResults": "Nenhum lançamento de {{category}} neste período",
+      "noResultsDescription": "Escolha outra categoria, ou Todas, no filtro Categoria.",
       "pagination": {
         "nav": "Páginas dos membros",
         "previous": "Página anterior",
@@ -261,6 +265,7 @@
       "editNoteLabel": "Editar a observação de {{category}}",
       "loading": "Carregando categorias…",
       "empty": "Nenhum lançamento deste membro no período",
+      "emptyCategory": "Nenhum lançamento de {{category}} deste membro no período",
       "labels": {
         "lesson": "Aula",
         "planning": "Planejamento",

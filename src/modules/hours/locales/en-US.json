@@ -194,6 +194,8 @@
       "searchPlaceholder": "Search member by name…",
       "period": "Period",
       "periodValue": "{{month}}/{{year}}",
+      "category": "Category",
+      "allCategories": "All",
       "view": "View",
       "all": "Everyone",
       "clearMember": "Back to Everyone"
@@ -236,6 +238,8 @@
       "loading": "Loading members…",
       "empty": "No entries in this period",
       "emptyDescription": "When members log hours, they show up here.",
+      "noResults": "No {{category}} entries in this period",
+      "noResultsDescription": "Pick another category, or All, in the Category filter.",
       "pagination": {
         "nav": "Pages of members",
         "previous": "Previous page",
@@ -256,6 +260,7 @@
       "editNoteLabel": "Edit the note of {{category}}",
       "loading": "Loading categories…",
       "empty": "No entries of this member in the period",
+      "emptyCategory": "No {{category}} entries of this member in the period",
       "labels": {
         "lesson": "Lesson",
         "planning": "Planning",
