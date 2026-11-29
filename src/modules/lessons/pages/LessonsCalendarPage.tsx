@@ -217,7 +217,7 @@ export function LessonsCalendarPage(): ReactElement {
               ) : null}
             </p>
             {isEmptyPeriod && hasActiveFilters ? (
-              <Button variant="secondary" onPress={clearFilters}>
+              <Button variant="outline" onPress={clearFilters}>
                 {t("list.clearFilters")}
               </Button>
             ) : null}

@@ -666,6 +666,8 @@ describe("LessonsCalendarPage", () => {
       await screen.findByText("Nenhuma aula neste período");
 
       server.use(listLessonsCalendarHandler({ response: [KEYBOARD] }));
+      // In outline, apart from the secondary buttons of the bar (‹, ›, Hoje, Lista, Semana).
+      expect(screen.getByRole("button", { name: "Limpar filtros" })).toHaveClass("button--outline");
       await user.click(screen.getByRole("button", { name: "Limpar filtros" }));
 
       expect(
