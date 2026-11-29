@@ -83,7 +83,9 @@
     "ageValue_one": "{{count}} year old",
     "ageValue_other": "{{count}} years old",
     "header": {
-      "accessibility": "Accessibility: {{needs}}"
+      "accessibility": "Accessibility: {{needs}}",
+      "activeClasses_one": "{{count}} active class",
+      "activeClasses_other": "{{count}} active classes"
     },
     "archived": {
       "notice": "Registration archived on {{date}}.",

@@ -83,7 +83,9 @@
     "ageValue_one": "{{count}} ano",
     "ageValue_other": "{{count}} anos",
     "header": {
-      "accessibility": "Acessibilidade: {{needs}}"
+      "accessibility": "Acessibilidade: {{needs}}",
+      "activeClasses_one": "{{count}} turma ativa",
+      "activeClasses_other": "{{count}} turmas ativas"
     },
     "archived": {
       "notice": "Cadastro arquivado em {{date}}.",

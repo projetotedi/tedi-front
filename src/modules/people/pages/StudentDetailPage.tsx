@@ -10,6 +10,7 @@ import { Alert, Button, Card, Skeleton } from "@shared/ui";
 import { ArchiveStudentDialog } from "../components/ArchiveStudentDialog";
 import { CourseHistoryCard } from "../components/CourseHistoryCard";
 import { StudentAccessibilityCard } from "../components/StudentAccessibilityCard";
+import { StudentActiveClassesTag } from "../components/StudentActiveClassesTag";
 import { StudentDetailHeader } from "../components/StudentDetailHeader";
 import { StudentEnrollmentsCard } from "../components/StudentEnrollmentsCard";
 import { StudentFormDialog } from "../components/StudentFormDialog";
@@ -109,6 +110,7 @@ function StudentDetailView({ student }: { student: StudentDetailDto }): ReactEle
     <div className="flex flex-col gap-5">
       <StudentDetailHeader
         student={student}
+        activeClassesTag={<StudentActiveClassesTag studentId={student.id} />}
         actions={
           hasActions ? (
             <>
@@ -213,9 +215,10 @@ function StudentDetail({ studentId }: { studentId: string }): ReactElement {
  * The screen of a student (GUS-124, Figma "Aluno · detalhe"). The page asks the API for one thing,
  * `getStudent` (`students.view`), and the header and the cards of the registration come from that
  * answer. Matrículas, Resumo and Histórico de cursos (GUS-189) ask for `listStudentEnrollments`
- * inside themselves, once the student is on the screen: it is the same key of the cache, so one
- * request serves the three, and a failure of that read shows only in those cards, each with its own
- * "Tentar de novo", while the rest of the screen keeps its data.
+ * inside themselves, once the student is on the screen, and so does the tag of active classes of the
+ * header: it is the same key of the cache, so one request serves the four, and a failure of that read
+ * shows only in those cards, each with its own "Tentar de novo", while the rest of the screen keeps
+ * its data.
  *
  * The title of the page is on the topbar (`handle.title` of the route) and it is static, "Aluno":
  * neither the name nor the accessibility of the student (health data, LGPD) go to the title of the

@@ -190,14 +190,37 @@ describe("StudentDetailPage", () => {
       await waitFor(() => expect(screen.queryByRole("status")).not.toBeInTheDocument());
     });
 
-    it("shows the name and the tags: status, age and accessibility", async () => {
+    it("shows the name and the tags: status, age, active classes and accessibility", async () => {
       await renderPage();
 
       expect(
         within(header()).getByRole("heading", { level: 2, name: STUDENT_NAME }),
       ).toBeInTheDocument();
-      expect(tags(header())).toEqual(["Ativa", "67 anos", "Acessibilidade: visual"]);
+      expect(tags(header())).toEqual([
+        "Ativa",
+        "67 anos",
+        "2 turmas ativas",
+        "Acessibilidade: visual",
+      ]);
     });
+
+    it("counts a single active class in the singular", async () => {
+      await renderPage({ enrollments: buildStudentEnrollments([ENROLLMENT_INFO_A]) });
+
+      expect(tags(header())).toContain("1 turma ativa");
+    });
+
+    it.each([
+      ["only a completed enrollment", [ENROLLMENT_REDES_C]],
+      ["no enrollment", []],
+    ])(
+      "has no tag of active classes when the student has none: %s",
+      async (_label, enrollments) => {
+        await renderPage({ enrollments: buildStudentEnrollments(enrollments) });
+
+        expect(tags(header())).toEqual(["Ativa", "67 anos", "Acessibilidade: visual"]);
+      },
+    );
 
     it.each([
       [AccessibilityNeed.hearing, "Acessibilidade: auditiva"],
@@ -219,7 +242,7 @@ describe("StudentDetailPage", () => {
         }),
       });
 
-      expect(tags(header())).toEqual(["Ativa", "67 anos"]);
+      expect(tags(header())).toEqual(["Ativa", "67 anos", "2 turmas ativas"]);
     });
 
     it("counts a single year in the singular", async () => {
@@ -393,7 +416,7 @@ describe("StudentDetailPage", () => {
       expect(cellsOf(rows[1])[1]).toHaveTextContent("Prefere ficar perto da porta");
       expect(within(table).queryByText(ACCESSIBILITY_EMPTY)).not.toBeInTheDocument();
       // No category, so no tag of accessibility in the header.
-      expect(tags(header())).toEqual(["Ativa", "67 anos"]);
+      expect(tags(header())).toEqual(["Ativa", "67 anos", "2 turmas ativas"]);
     });
 
     it("shows one tag per category in the row, in the order of the contract", async () => {
@@ -447,7 +470,7 @@ describe("StudentDetailPage", () => {
   });
 
   describe("the enrollments read", () => {
-    it("asks GET /students/:id once and then GET /students/:id/enrollments once, shared by the three cards", async () => {
+    it("asks GET /students/:id once and then GET /students/:id/enrollments once, shared by the three cards and the tag of active classes", async () => {
       const onGet = vi.fn();
       const onEnrollments = vi.fn();
       const requests = trackRequests();
@@ -461,12 +484,13 @@ describe("StudentDetailPage", () => {
           `GET /students/${STUDENT_ID}`,
           `GET /students/${STUDENT_ID}/enrollments`,
         ]);
+        expect(tags(header())).toContain("2 turmas ativas");
       } finally {
         requests.stop();
       }
     });
 
-    it("shows the rest of the page while the enrollments are on their way, with a loading state in each of the three cards", async () => {
+    it("shows the rest of the page while the enrollments are on their way, with a loading state in each of the three cards and no tag of active classes", async () => {
       const deferred = createDeferred();
       await renderPage({ enrollmentsDelay: deferred.promise, waitForEnrollments: false });
 
@@ -481,10 +505,12 @@ describe("StudentDetailPage", () => {
       expect(screen.queryByRole("table", { name: "Matrículas" })).not.toBeInTheDocument();
       expect(valueOf(card("Dados pessoais"), "Nome completo")).toHaveTextContent(STUDENT_NAME);
       expect(accessibilityTable()).toBeInTheDocument();
+      expect(tags(header())).toEqual(["Ativa", "67 anos", "Acessibilidade: visual"]);
 
       deferred.resolve();
       await waitFor(() => expect(screen.queryByRole("status")).not.toBeInTheDocument());
       expect(screen.getByRole("table", { name: "Matrículas" })).toBeInTheDocument();
+      expect(tags(header())).toContain("2 turmas ativas");
     });
 
     it("shows an error with Tentar de novo in each of the three cards when the enrollments fail, keeps the rest of the page, and Tentar de novo asks again only for the enrollments", async () => {
@@ -510,6 +536,7 @@ describe("StudentDetailPage", () => {
         expect(valueOf(card("Dados pessoais"), "Nome completo")).toHaveTextContent(STUDENT_NAME);
         expect(rowsOf(ACCESSIBILITY_TITLE)).toHaveLength(1);
         expect(valueOf(card("Registro"), "Cadastrada por")).toHaveTextContent(STUDENT_CREATOR_NAME);
+        expect(tags(header())).toEqual(["Ativa", "67 anos", "Acessibilidade: visual"]);
         expect(screen.queryByText(/em breve/i)).not.toBeInTheDocument();
 
         const before = requests.withoutSession().length;
@@ -524,6 +551,7 @@ describe("StudentDetailPage", () => {
         expect(screen.queryByRole("alert")).not.toBeInTheDocument();
         expect(screen.getByRole("table", { name: "Matrículas" })).toBeInTheDocument();
         expect(labels(card("Resumo"))).toHaveLength(4);
+        expect(tags(header())).toContain("2 turmas ativas");
         expect(requests.withoutSession().slice(before)).toEqual([
           `GET /students/${STUDENT_ID}/enrollments`,
         ]);
@@ -593,6 +621,7 @@ describe("StudentDetailPage", () => {
         ["Smartphones no dia a dia — B", "Smartphones no dia a dia", "2026.1", "Desistente", "88%"],
       ]);
       expect(rowsOf("Histórico de cursos")).toEqual([["Nenhum curso ainda."]]);
+      expect(tags(header())).toEqual(["Ativa", "67 anos", "Acessibilidade: visual"]);
     });
 
     it("shows the code of a class that has no name", async () => {
@@ -706,6 +735,7 @@ describe("StudentDetailPage", () => {
 
       expect(rowsOf("Histórico de cursos")).toEqual([["Informática Básica", "Concluído"]]);
       expect(rowsOf("Matrículas").map((row) => row[3])).toEqual(["Ativa", "Concluída"]);
+      expect(tags(header())).toContain("1 turma ativa");
     });
 
     it("leaves out a course that only has a dropped enrollment", async () => {
@@ -796,7 +826,10 @@ describe("StudentDetailPage", () => {
     };
 
     it("shows Arquivada in the tags, no Ativa, and a notice with the date and the reason", async () => {
-      await renderPage({ student: buildStudentDetail(archived) });
+      await renderPage({
+        student: buildStudentDetail(archived),
+        enrollments: buildStudentEnrollments([ENROLLMENT_REDES_C]),
+      });
 
       expect(tags(header())).toEqual(["Arquivada", "67 anos", "Acessibilidade: visual"]);
       expect(screen.getByText("Cadastro arquivado em 10/10/2026.")).toBeInTheDocument();
