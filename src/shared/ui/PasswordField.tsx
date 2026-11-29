@@ -8,6 +8,16 @@ export interface PasswordFieldProps extends Omit<TextFieldProps, "type" | "endCo
   hideLabel: string;
 }
 
+/**
+ * The button keeps the 44px of the touch target, the whole height of the field, but draws nothing of
+ * its own: the gray of hover and press and the ring of the keyboard focus go on a 32px circle inside
+ * it, 6px away from the border of the field.
+ */
+const TOGGLE_CLASS =
+  "group [--button-bg-hover:transparent] [--button-bg-pressed:transparent] focus-visible:[box-shadow:none] data-[focus-visible=true]:[box-shadow:none]";
+const TOGGLE_VISUAL_CLASS =
+  "flex size-8 items-center justify-center rounded-full transition-colors group-data-[hovered=true]:bg-default group-data-[pressed=true]:bg-default group-data-[focus-visible=true]:ring-2 group-data-[focus-visible=true]:ring-focus";
+
 export function PasswordField({ showLabel, hideLabel, ...fieldProps }: PasswordFieldProps) {
   const [isVisible, setIsVisible] = useState(false);
 
@@ -20,11 +30,14 @@ export function PasswordField({ showLabel, hideLabel, ...fieldProps }: PasswordF
           type="button"
           isIconOnly
           variant="ghost"
+          className={TOGGLE_CLASS}
           aria-label={isVisible ? hideLabel : showLabel}
           isDisabled={fieldProps.isDisabled}
           onPress={() => setIsVisible((visible) => !visible)}
         >
-          {isVisible ? <EyeOffIcon /> : <EyeIcon />}
+          <span data-slot="toggle-visual" className={TOGGLE_VISUAL_CLASS}>
+            {isVisible ? <EyeOffIcon /> : <EyeIcon />}
+          </span>
         </Button>
       }
     />
@@ -40,8 +53,8 @@ const ICON_PROPS = {
   strokeWidth: 2,
   strokeLinecap: "round",
   strokeLinejoin: "round",
-  // 24px dentro do alvo de 44px (o HeroUI reduz svgs de botão para 16px).
-  className: "size-6",
+  // 20px dentro do círculo de 32px (o HeroUI reduz svgs de botão para 16px).
+  className: "size-5",
 } as const;
 
 function EyeIcon() {
