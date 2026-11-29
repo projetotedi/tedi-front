@@ -725,6 +725,29 @@ export const EnrollStudentsResponse = zod.object({
       }),
     )
     .describe("The enrollments made now, in the order of the body."),
+  scheduleConflicts: zod
+    .array(
+      zod.object({
+        class: zod.object({
+          code: zod.string(),
+          edition: zod.object({
+            id: zod.uuid(),
+            name: zod.string().describe('Year and term, "<year>.<term>".'),
+          }),
+          id: zod.uuid(),
+          name: zod.string().nullable(),
+        }),
+        firstConflictDate: zod.iso
+          .date()
+          .describe(
+            "The first day, from today on in America/Sao_Paulo, on which a lesson of that class overlaps a lesson of the class of the enrollment, YYYY-MM-DD.",
+          ),
+        studentId: zod.uuid(),
+      }),
+    )
+    .describe(
+      "A warning, not a refusal (RN-19): one item per enrolled student and other active class of hers (active enrollment; class not archived, planned or in_progress) with a non-cancelled lesson on the same day and at an overlapping time as a lesson of this class, from today on in America/Sao_Paulo. Lessons that only touch (one ends when the other starts) do not conflict. In the order of the body, then of the edition (most recent first), the code of the class ignoring case and its id.",
+    ),
   skipped: zod
     .array(
       zod.object({

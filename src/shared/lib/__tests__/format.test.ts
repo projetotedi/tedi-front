@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 
-import { formatCalendarDate, formatHours, formatPercent } from "../format";
+import { formatCalendarDate, formatCalendarDayMonth, formatHours, formatPercent } from "../format";
 
 const ORIGINAL_TZ = process.env.TZ;
 
@@ -82,6 +82,39 @@ describe("formatCalendarDate", () => {
     ["a day that does not exist", "2026-02-31"],
   ])("returns %s as it came, instead of failing", (_label, value) => {
     expect(formatCalendarDate(value, "pt-BR")).toBe(value);
+  });
+});
+
+describe("formatCalendarDayMonth", () => {
+  it("formats the day and the month of a date of the API in the order of the locale", () => {
+    expect(formatCalendarDayMonth("2026-03-17", "pt-BR")).toBe("17/03");
+    expect(formatCalendarDayMonth("2026-03-17", "en-US")).toBe("03/17");
+  });
+
+  it("keeps the zero of the day and of the month", () => {
+    expect(formatCalendarDayMonth("2026-06-07", "pt-BR")).toBe("07/06");
+  });
+
+  it("keeps the day when the browser is behind UTC, where a date read as UTC would be the day before", () => {
+    process.env.TZ = "America/Sao_Paulo";
+
+    expect(formatCalendarDayMonth("2026-01-01", "pt-BR")).toBe("01/01");
+  });
+
+  it("keeps the day when the browser is ahead of UTC too", () => {
+    process.env.TZ = "Pacific/Auckland";
+
+    expect(formatCalendarDayMonth("2026-03-17", "pt-BR")).toBe("17/03");
+  });
+
+  it.each([
+    ["an empty value", ""],
+    ["a word", "soon"],
+    ["an instant, which is not a date of the calendar", "2026-03-10T10:00:00.000Z"],
+    ["a month that does not exist", "2026-13-40"],
+    ["a day that does not exist", "2026-02-31"],
+  ])("returns %s as it came, instead of failing", (_label, value) => {
+    expect(formatCalendarDayMonth(value, "pt-BR")).toBe(value);
   });
 });
 

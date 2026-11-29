@@ -75,6 +75,7 @@ export * from "./editionResponseDto.ts";
 export * from "./emergencyContactDto.ts";
 export * from "./enrollmentClassRefResponseDto.ts";
 export * from "./enrollmentResponseDto.ts";
+export * from "./enrollmentScheduleConflictResponseDto.ts";
 export * from "./enrollmentSkippedResponseDto.ts";
 export * from "./enrollmentSkipReason.ts";
 export * from "./enrollmentStatus.ts";

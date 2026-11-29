@@ -11,6 +11,8 @@ import {
   type AvailableStudentItemResponseDto,
   type ClassDetailDto,
   type ClassEnrollmentItemResponseDto,
+  type EnrollmentClassRefResponseDto,
+  type EnrollmentResponseDto,
   type EnrollStudentsResponseDto,
 } from "@api/generated/model";
 import { Role } from "@shared/lib/role";
@@ -96,7 +98,12 @@ function useEnrollmentHandlers({
     http.post("*/classes/:id/enrollments", async ({ request }) => {
       calls.enrollBodies.push(await request.json());
       if (enroll) return enroll();
-      const result: EnrollStudentsResponseDto = { enrolled: [], skipped: [], warnings: [] };
+      const result: EnrollStudentsResponseDto = {
+        enrolled: [],
+        skipped: [],
+        warnings: [],
+        scheduleConflicts: [],
+      };
       return HttpResponse.json(result, { status: 201 });
     }),
     http.delete("*/enrollments/:id", ({ params }) => {
@@ -109,6 +116,59 @@ function useEnrollmentHandlers({
 
 function availableCard(): HTMLElement {
   return screen.getByRole("list", { name: "Alunos disponíveis" });
+}
+
+const EDITION_2026_1 = { id: "01999a3e-7c1b-7000-8000-000000000801", name: "2026.1" };
+
+const INFO_B: EnrollmentClassRefResponseDto = {
+  id: "01999a3e-7c1b-7000-8000-0000000003f2",
+  code: "INFO-B",
+  name: "Informática Básica — Turma B",
+  edition: EDITION_2026_1,
+};
+
+const ING_A: EnrollmentClassRefResponseDto = {
+  id: "01999a3e-7c1b-7000-8000-0000000003f3",
+  code: "ING-A",
+  name: "Inglês para iniciantes",
+  edition: EDITION_2026_1,
+};
+
+const INFO_C_UNNAMED: EnrollmentClassRefResponseDto = {
+  id: "01999a3e-7c1b-7000-8000-0000000003f4",
+  code: "INFO-C",
+  name: null,
+  edition: { id: "01999a3e-7c1b-7000-8000-000000000802", name: "2025.2" },
+};
+
+function enrolledNow(studentId: string, name: string, id: string): EnrollmentResponseDto {
+  return {
+    id,
+    classId: CLASS_ID,
+    student: { id: studentId, name },
+    status: EnrollmentStatus.active,
+    enrolledAt: "2026-03-10T12:00:00.000Z",
+    statusChangedAt: "2026-03-10",
+    statusReason: null,
+  };
+}
+
+/** The 201 of the enrollment: the lists `result` does not give come empty, as the API sends them. */
+function answerEnroll(result: Partial<EnrollStudentsResponseDto>): Response {
+  return HttpResponse.json(
+    {
+      enrolled: [],
+      skipped: [],
+      warnings: [],
+      scheduleConflicts: [],
+      ...result,
+    } satisfies EnrollStudentsResponseDto,
+    { status: 201 },
+  );
+}
+
+function toasts(): HTMLElement {
+  return screen.getByRole("region", { name: "Notificações" });
 }
 
 describe("EnrollmentPage", () => {
@@ -159,6 +219,7 @@ describe("EnrollmentPage", () => {
                 courseName: "Informática Básica I",
               },
             ],
+            scheduleConflicts: [],
           } satisfies EnrollStudentsResponseDto,
           { status: 201 },
         ),
@@ -178,6 +239,215 @@ describe("EnrollmentPage", () => {
     ).toBeInTheDocument();
     expect(calls.enrollBodies).toEqual([{ studentIds: [HELENA, JOSE] }]);
     await waitFor(() => expect(screen.getByText("Nenhum aluno selecionado")).toBeInTheDocument());
+  });
+
+  it("warns in the success toast that the student enrolled from her file already has a lesson at the same time in another class", async () => {
+    const user = userEvent.setup();
+    const calls = useEnrollmentHandlers({
+      enroll: () =>
+        answerEnroll({
+          enrolled: [
+            enrolledNow(HELENA, "Helena Martins Duarte", "01999a3e-7c1b-7000-8000-000000000611"),
+          ],
+          scheduleConflicts: [
+            { studentId: HELENA, class: INFO_B, firstConflictDate: "2026-03-17" },
+          ],
+        }),
+    });
+    await renderRoutes(classesRoutes, { route: `${ROUTE}?studentId=${HELENA}` });
+
+    expect(await screen.findByRole("checkbox", { name: /Helena Martins Duarte/ })).toBeChecked();
+    await user.click(screen.getByRole("button", { name: "Matricular selecionado (1)" }));
+
+    expect(await screen.findByText("1 aluno matriculado")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Helena Martins Duarte já tem aula no mesmo horário em Informática Básica — Turma B (2026.1) a partir de 17/03.",
+      ),
+    ).toBeInTheDocument();
+    expect(calls.enrollBodies).toEqual([{ studentIds: [HELENA] }]);
+    await waitFor(() => expect(screen.getByText("Nenhum aluno selecionado")).toBeInTheDocument());
+  });
+
+  it("names, from the answer of the enrollment, a student opened from her file who is not on the loaded page", async () => {
+    const user = userEvent.setup();
+    const outsider = "01999a3e-7c1b-7000-8000-0000000003ff";
+    useEnrollmentHandlers({
+      enroll: () =>
+        answerEnroll({
+          enrolled: [
+            enrolledNow(outsider, "Zilda Nascimento Reis", "01999a3e-7c1b-7000-8000-000000000619"),
+          ],
+          warnings: [
+            {
+              code: EnrollmentWarningCode.PREREQUISITE_NOT_COMPLETED,
+              studentId: outsider,
+              courseId: "01999a3e-7c1b-7000-8000-0000000007a1",
+              courseName: "Informática Básica I",
+            },
+          ],
+          scheduleConflicts: [
+            { studentId: outsider, class: INFO_B, firstConflictDate: "2026-03-17" },
+          ],
+        }),
+    });
+    await renderRoutes(classesRoutes, { route: `${ROUTE}?studentId=${outsider}` });
+
+    await user.click(await screen.findByRole("button", { name: "Matricular selecionado (1)" }));
+
+    expect(await screen.findByText("1 aluno matriculado")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Zilda Nascimento Reis ainda não concluiu o pré-requisito Informática Básica I. Zilda Nascimento Reis já tem aula no mesmo horário em Informática Básica — Turma B (2026.1) a partir de 17/03.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("says one sentence per student and class in conflict, in the order of the API", async () => {
+    const user = userEvent.setup();
+    useEnrollmentHandlers({
+      enroll: () =>
+        answerEnroll({
+          enrolled: [
+            enrolledNow(HELENA, "Helena Martins Duarte", "01999a3e-7c1b-7000-8000-000000000611"),
+            enrolledNow(JOSE, "José Almeida Ribeiro", "01999a3e-7c1b-7000-8000-000000000612"),
+          ],
+          scheduleConflicts: [
+            { studentId: HELENA, class: INFO_B, firstConflictDate: "2026-03-17" },
+            { studentId: HELENA, class: ING_A, firstConflictDate: "2026-03-19" },
+            { studentId: JOSE, class: INFO_B, firstConflictDate: "2026-03-17" },
+          ],
+        }),
+    });
+    await renderRoutes(classesRoutes, { route: ROUTE });
+
+    await user.click(await screen.findByRole("checkbox", { name: /Helena Martins Duarte/ }));
+    await user.click(screen.getByRole("checkbox", { name: /José Almeida Ribeiro/ }));
+    await user.click(screen.getByRole("button", { name: "Matricular selecionados (2)" }));
+
+    expect(await screen.findByText("2 alunos matriculados")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Helena Martins Duarte já tem aula no mesmo horário em Informática Básica — Turma B (2026.1) a partir de 17/03. " +
+          "Helena Martins Duarte já tem aula no mesmo horário em Inglês para iniciantes (2026.1) a partir de 19/03. " +
+          "José Almeida Ribeiro já tem aula no mesmo horário em Informática Básica — Turma B (2026.1) a partir de 17/03.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("names a class without a name by its code in the schedule warning", async () => {
+    const user = userEvent.setup();
+    useEnrollmentHandlers({
+      enroll: () =>
+        answerEnroll({
+          enrolled: [
+            enrolledNow(HELENA, "Helena Martins Duarte", "01999a3e-7c1b-7000-8000-000000000611"),
+          ],
+          scheduleConflicts: [
+            { studentId: HELENA, class: INFO_C_UNNAMED, firstConflictDate: "2026-04-07" },
+          ],
+        }),
+    });
+    await renderRoutes(classesRoutes, { route: ROUTE });
+
+    await user.click(await screen.findByRole("checkbox", { name: /Helena Martins Duarte/ }));
+    await user.click(screen.getByRole("button", { name: "Matricular selecionado (1)" }));
+
+    expect(await screen.findByText("1 aluno matriculado")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Helena Martins Duarte já tem aula no mesmo horário em INFO-C (2025.2) a partir de 07/04.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("puts the schedule warnings after who was skipped and who lacks a prerequisite", async () => {
+    const user = userEvent.setup();
+    useEnrollmentHandlers({
+      enroll: () =>
+        answerEnroll({
+          enrolled: [
+            enrolledNow(HELENA, "Helena Martins Duarte", "01999a3e-7c1b-7000-8000-000000000611"),
+          ],
+          skipped: [
+            {
+              studentId: JOSE,
+              reason: EnrollmentSkipReason.ALREADY_ENROLLED,
+              enrollmentId: "01999a3e-7c1b-7000-8000-000000000602",
+              status: EnrollmentStatus.active,
+            },
+          ],
+          warnings: [
+            {
+              studentId: HELENA,
+              code: EnrollmentWarningCode.PREREQUISITE_NOT_COMPLETED,
+              courseId: "01999a3e-7c1b-7000-8000-000000000701",
+              courseName: "Informática Básica I",
+            },
+          ],
+          scheduleConflicts: [
+            { studentId: HELENA, class: INFO_B, firstConflictDate: "2026-03-17" },
+          ],
+        }),
+    });
+    await renderRoutes(classesRoutes, { route: ROUTE });
+
+    await user.click(await screen.findByRole("checkbox", { name: /Helena Martins Duarte/ }));
+    await user.click(screen.getByRole("checkbox", { name: /José Almeida Ribeiro/ }));
+    await user.click(screen.getByRole("button", { name: "Matricular selecionados (2)" }));
+
+    expect(await screen.findByText("1 aluno matriculado")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "José Almeida Ribeiro já estava matriculado. " +
+          "Helena Martins Duarte ainda não concluiu o pré-requisito Informática Básica I. " +
+          "Helena Martins Duarte já tem aula no mesmo horário em Informática Básica — Turma B (2026.1) a partir de 17/03.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("shows no schedule warning when nobody new was enrolled", async () => {
+    const user = userEvent.setup();
+    useEnrollmentHandlers({
+      enroll: () =>
+        answerEnroll({
+          skipped: [
+            {
+              studentId: JOSE,
+              reason: EnrollmentSkipReason.ALREADY_ENROLLED,
+              enrollmentId: "01999a3e-7c1b-7000-8000-000000000602",
+              status: EnrollmentStatus.active,
+            },
+          ],
+        }),
+    });
+    await renderRoutes(classesRoutes, { route: ROUTE });
+
+    await user.click(await screen.findByRole("checkbox", { name: /José Almeida Ribeiro/ }));
+    await user.click(screen.getByRole("button", { name: "Matricular selecionado (1)" }));
+
+    expect(await screen.findByText("Nenhum aluno novo foi matriculado")).toBeInTheDocument();
+    expect(screen.getByText("José Almeida Ribeiro já estava matriculado.")).toBeInTheDocument();
+    expect(screen.queryByText(/já tem aula no mesmo horário/)).toBeNull();
+  });
+
+  it("shows only the success, with no warning, when the enrollment has no schedule conflict", async () => {
+    const user = userEvent.setup();
+    useEnrollmentHandlers({
+      enroll: () =>
+        answerEnroll({
+          enrolled: [
+            enrolledNow(HELENA, "Helena Martins Duarte", "01999a3e-7c1b-7000-8000-000000000611"),
+          ],
+        }),
+    });
+    await renderRoutes(classesRoutes, { route: ROUTE });
+
+    await user.click(await screen.findByRole("checkbox", { name: /Helena Martins Duarte/ }));
+    await user.click(screen.getByRole("button", { name: "Matricular selecionado (1)" }));
+
+    expect(await screen.findByText("1 aluno matriculado")).toBeInTheDocument();
+    expect(within(toasts()).getByRole("alert")).toHaveTextContent(/^1 aluno matriculado$/);
   });
 
   it("selects with the keyboard: space marks the box and the count is announced", async () => {

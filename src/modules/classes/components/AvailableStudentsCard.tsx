@@ -6,9 +6,11 @@ import { useEnrollStudents, useListAvailableStudents } from "@api/generated/clas
 import type {
   AvailableStudentItemResponseDto,
   EnrollStudentsResponseDto,
+  EnrollmentResponseDto,
 } from "@api/generated/model";
 import { ListState } from "@shared/components/ListState";
 import { useDebounce } from "@shared/hooks/useDebounce";
+import { formatCalendarDayMonth } from "@shared/lib/format";
 import { resolveListState } from "@shared/lib/list-state";
 import { Alert, Button, Card, Checkbox, Pagination, TextField, toast } from "@shared/ui";
 
@@ -35,9 +37,10 @@ export interface AvailableStudentsCardProps {
  * than the seats left warns before sending and turns Matricular selecionados off; the API still
  * answers 409 `CLASS_FULL` if the seats ran out meanwhile, and then nobody is enrolled.
  *
- * After a batch, a toast says how many entered, who was already enrolled (`skipped`) and who lacks
- * a prerequisite (`warnings`, which do not block), and the lists, the seats and the class are read
- * again.
+ * After a batch, a toast says how many entered, who was already enrolled (`skipped`), who lacks a
+ * prerequisite (`warnings`) and who already has a lesson at the same time in another active class
+ * (`scheduleConflicts`, RN-19), and the lists, the seats and the class are read again. None of the
+ * warnings blocks the enrollment.
  */
 export function AvailableStudentsCard({
   classId,
@@ -95,17 +98,23 @@ export function AvailableStudentsCard({
     });
   }
 
-  function nameOf(studentId: string): string {
+  /**
+   * The name of a student for the toast: the one chosen on the screen, then the one on the loaded
+   * page, then the one the 201 brings for whoever was enrolled now (a student opened by
+   * `?studentId=` who is not on the loaded page), and only then the generic "aluno selecionado".
+   */
+  function nameOf(studentId: string, enrolled: readonly EnrollmentResponseDto[] = []): string {
     return (
       selected.get(studentId) ||
       rows.find((student) => student.id === studentId)?.name ||
+      enrolled.find((enrollment) => enrollment.student.id === studentId)?.student.name ||
       t("enrollment.available.unknownStudent")
     );
   }
 
   function listNames(ids: string[]): string {
     return new Intl.ListFormat(i18n.language, { style: "long", type: "conjunction" }).format(
-      ids.map(nameOf),
+      ids.map((id) => nameOf(id)),
     );
   }
 
@@ -122,8 +131,18 @@ export function AvailableStudentsCard({
     for (const warning of result.warnings) {
       lines.push(
         t("enrollment.available.prerequisiteWarning", {
-          name: nameOf(warning.studentId),
+          name: nameOf(warning.studentId, result.enrolled),
           course: warning.courseName,
+        }),
+      );
+    }
+    for (const conflict of result.scheduleConflicts) {
+      lines.push(
+        t("enrollment.available.scheduleConflict", {
+          name: nameOf(conflict.studentId, result.enrolled),
+          class: conflict.class.name ?? conflict.class.code,
+          edition: conflict.class.edition.name,
+          date: formatCalendarDayMonth(conflict.firstConflictDate, i18n.language),
         }),
       );
     }
