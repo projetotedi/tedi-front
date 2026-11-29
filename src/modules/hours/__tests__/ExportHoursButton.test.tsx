@@ -41,7 +41,9 @@ describe("ExportHoursButton", () => {
 
     await user.click(screen.getByRole("button", { name: "Exportar relatório" }));
 
-    await waitFor(() => expect(downloads).toEqual(["hours_2026-03-01_2026-03-31.csv"]));
+    await waitFor(() =>
+      expect(downloads).toEqual(["planilha_de_horas_membros_2026-03-01_2026-03-31.csv"]),
+    );
     const [request] = requestsTo(spies, "GET", "/hours/export");
     expect(Object.fromEntries(request.url.searchParams)).toEqual({
       from: "2026-03-01",
@@ -73,7 +75,7 @@ describe("ExportHoursButton", () => {
     await waitFor(() => expect(button).not.toHaveAttribute("aria-disabled"));
   });
 
-  it("falls back to banco-de-horas-2026-03.csv when the API sends no name", async () => {
+  it("falls back to the name of the API, planilha_de_horas_membros_2026-03-01_2026-03-31.csv, when the API sends none", async () => {
     const user = userEvent.setup();
     await renderBankUi(<ExportHoursButton period="2026-03" scope="view" />, {
       extraHandlers: [
@@ -89,7 +91,9 @@ describe("ExportHoursButton", () => {
 
     await user.click(screen.getByRole("button", { name: "Exportar relatório" }));
 
-    await waitFor(() => expect(downloads).toEqual(["banco-de-horas-2026-03.csv"]));
+    await waitFor(() =>
+      expect(downloads).toEqual(["planilha_de_horas_membros_2026-03-01_2026-03-31.csv"]),
+    );
   });
 
   it("tells the person when the export fails", async () => {

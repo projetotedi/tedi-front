@@ -183,7 +183,7 @@
     "export": "Export report",
     "exportAll": "Export report of everyone",
     "exportError": "The report could not be exported.",
-    "exportFileName": "hours-bank-{{period}}.csv",
+    "exportFileName": "planilha_de_horas_membros_{{from}}_{{to}}.csv",
     "totals": {
       "label": "Totals of the period",
       "declared": "Total hours logged",

@@ -590,7 +590,7 @@ Vitest + Testing Library, `__tests__/` dentro do módulo (ou de `shared/<x>/`), 
     - **D8 (auto-revisão).** `hours.review` nunca vale sobre a própria pessoa em `can`; a linha fica desligada e fora do "selecionar todos".
     - **D9 (seleção).** Por página, derivada das linhas atuais, zerada ao trocar de página, depois de validar e depois de fila desatualizada; o lote nunca passa de 20 ids.
     - **D10 (histórico).** Só pelo "Ver histórico" do toast de ajuste, como no Figma (ficha D9); a linha da fila tem só Validar, Ajustar e Rejeitar.
-    - **D11 (exportar).** `useMutation` com a função gerada; nome do `Content-Disposition`; "Exportar relatório de todos" na visão do membro e com a busca ativa.
+    - **D11 (exportar).** `useMutation` com a função gerada; nome do `Content-Disposition` (sem ele, o mesmo padrão do back, `planilha_de_horas_membros_<from>_<to>.csv`); "Exportar relatório de todos" na visão do membro e com a busca ativa.
     - **D12 (totais).** "Ajustadas / rejeitadas" mostra 0 quando a conta dá negativa (ajuste acima do declarado).
     - **D13 (checkbox).** O preenchimento `tedi-action-primary` vale para o `Checkbox` do app inteiro (o filtro de status de Turmas muda de #0466d9 para #2563eb).
     - **D14 (cores).** Os tokens novos onde a ficha tinha provisório; a tag de pendentes continua o `Badge warning` (#92400e, o Figma tem #854d0e).

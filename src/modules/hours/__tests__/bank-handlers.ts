@@ -424,7 +424,7 @@ export function bankHandlers(store: BankStore, spies: BankSpies = createBankSpie
           status: 200,
           headers: {
             "Content-Type": "text/csv; charset=utf-8",
-            "Content-Disposition": `attachment; filename="hours_${from}_${to}.csv"`,
+            "Content-Disposition": `attachment; filename="planilha_de_horas_membros_${from}_${to}.csv"`,
           },
         },
       );

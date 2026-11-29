@@ -22,8 +22,10 @@ export interface ExportHoursButtonProps {
 
 /**
  * "Exportar relatório": the CSV of the period (`GET /hours/export`), saved with the name the API
- * gives it. It is an action on demand, so the generated function runs in a mutation: the generated
- * hook is a query, which would ask on mount and keep the file in the cache. Only with `hours.export`.
+ * gives it or, when it gives none, with the same pattern, the first and last day of the month in
+ * `planilha_de_horas_membros_<from>_<to>.csv`. It is an action on demand, so the generated function
+ * runs in a mutation: the generated hook is a query, which would ask on mount and keep the file in
+ * the cache. Only with `hours.export`.
  */
 export function ExportHoursButton({ period, scope }: ExportHoursButtonProps): ReactElement | null {
   const { t } = useTranslation("hours");
@@ -44,7 +46,7 @@ export function ExportHoursButton({ period, scope }: ExportHoursButtonProps): Re
             file,
             file instanceof File && file.name !== ""
               ? file.name
-              : t("bank.exportFileName", { period }),
+              : t("bank.exportFileName", { from, to }),
           ),
         onError: () => {
           toast.error(t("bank.exportError"));
