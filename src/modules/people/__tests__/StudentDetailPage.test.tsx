@@ -1,8 +1,15 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import type { QueryClient } from "@tanstack/react-query";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { AccessibilityNeed, type StudentDetailDto } from "@api/generated/model";
+import { getListStudentEnrollmentsQueryKey } from "@api/generated/classes/classes";
+import {
+  AccessibilityNeed,
+  EnrollmentStatus,
+  type StudentDetailDto,
+  type StudentEnrollmentsResponseDto,
+} from "@api/generated/model";
 import { getGetStudentQueryKey } from "@api/generated/people/people";
 import { buildMeUser, meHandler } from "@modules/auth/__tests__/handlers";
 import { renderRoutes, server, setupAuthTestServer } from "@modules/auth/__tests__/test-utils";
@@ -12,11 +19,18 @@ import { Role } from "@shared/lib/role";
 import "../index";
 import {
   buildStudentDetail,
+  buildStudentEnrollment,
+  buildStudentEnrollments,
+  ENROLLMENT_INFO_A,
+  ENROLLMENT_REDES_C,
+  ENROLLMENT_SMART_B,
   getStudentHandler,
+  listStudentEnrollmentsHandler,
   STUDENT_CREATOR_NAME,
   STUDENT_ID,
   STUDENT_NAME,
   STUDENT_NOT_FOUND_ERROR,
+  type ApiErrorOptions,
 } from "./handlers";
 import { peopleRoutes } from "./test-routes";
 
@@ -25,25 +39,50 @@ setupAuthTestServer();
 const STUDENT_ROUTE = `/students/${STUDENT_ID}`;
 const ACCESSIBILITY_TITLE = "Necessidades de acessibilidade";
 const ACCESSIBILITY_EMPTY = "Nenhuma necessidade de acessibilidade registrada.";
+const ENROLLMENTS_ERROR: ApiErrorOptions = { statusCode: 500, error: "INTERNAL_SERVER_ERROR" };
 
 interface RenderOptions {
   student?: StudentDetailDto;
   role?: Role;
   onGet?: (call: { id: string }) => void;
+  /** The answer of GET /students/:id/enrollments: the enrollments of the Figma by default. */
+  enrollments?: StudentEnrollmentsResponseDto;
+  enrollmentsError?: ApiErrorOptions;
+  enrollmentsDelay?: Promise<void>;
+  onEnrollments?: (call: { id: string }) => void;
+  /** Waits for the read of the enrollments to settle (data, empty or error); off to see it loading. */
+  waitForEnrollments?: boolean;
 }
 
-/** Renders the route of the student and waits for the header, whose `<h2>` is the name. */
+/**
+ * Renders the route of the student and waits for the header, whose `<h2>` is the name, and then for
+ * the cards of the enrollments to leave their loading state.
+ */
 async function renderPage({
   student = buildStudentDetail(),
   role = Role.coordinator,
   onGet,
+  enrollments,
+  enrollmentsError,
+  enrollmentsDelay,
+  onEnrollments,
+  waitForEnrollments = true,
 }: RenderOptions = {}) {
   server.use(
     meHandler({ user: buildMeUser({ role }) }),
     getStudentHandler({ student, onCall: onGet }),
+    listStudentEnrollmentsHandler({
+      enrollments,
+      error: enrollmentsError,
+      delay: enrollmentsDelay,
+      onCall: onEnrollments,
+    }),
   );
   const view = await renderRoutes(peopleRoutes, { route: STUDENT_ROUTE });
   await screen.findByRole("heading", { level: 2, name: student.name });
+  if (waitForEnrollments) {
+    await waitFor(() => expect(screen.queryByRole("status")).not.toBeInTheDocument());
+  }
   return view;
 }
 
@@ -76,12 +115,45 @@ const header = () => card(STUDENT_NAME);
 const accessibilityTable = () => screen.getByRole("table", { name: ACCESSIBILITY_TITLE });
 const cellsOf = (row: HTMLElement) => within(row).getAllByRole("cell");
 
+/** The headers of the table named `name` (by its caption), in the order they are read. */
+const columnsOf = (name: string) =>
+  within(screen.getByRole("table", { name }))
+    .getAllByRole("columnheader")
+    .map((column) => column.textContent);
+
+/** The rows of the body of the table named `name`, without the row of the headers. */
+const bodyRowsOf = (name: string) =>
+  within(screen.getByRole("table", { name })).getAllByRole("row").slice(1);
+
+/** The texts of the cells of each row of the body of the table named `name`. */
+const rowsOf = (name: string) =>
+  bodyRowsOf(name).map((row) => cellsOf(row).map((cell) => cell.textContent));
+
+/** The `EmptyValue` inside `scope`: a dash hidden from screen readers, read as "Não informado". */
+function expectEmptyValue(scope: HTMLElement) {
+  expect(within(scope).getByText("—")).toHaveAttribute("aria-hidden", "true");
+  expect(within(scope).getByText("Não informado")).toHaveClass("sr-only");
+}
+
 function createDeferred() {
   let resolve!: () => void;
   const promise = new Promise<void>((done) => {
     resolve = done;
   });
   return { promise, resolve };
+}
+
+/**
+ * Asks for the enrollments again, as a change made elsewhere does, and waits for the screen: the cache
+ * tells its observers in a timer of its own, so the render comes one tick after the answer.
+ */
+async function refetchEnrollments(queryClient: QueryClient) {
+  await act(async () => {
+    await queryClient.invalidateQueries({
+      queryKey: getListStudentEnrollmentsQueryKey(STUDENT_ID),
+    });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
 }
 
 /** Lists the requests the page makes, without the one of the session. */
@@ -100,7 +172,11 @@ describe("StudentDetailPage", () => {
   describe("loading the student", () => {
     it("shows a loading state while the student is on its way", async () => {
       const deferred = createDeferred();
-      server.use(meHandler(), getStudentHandler({ delay: deferred.promise }));
+      server.use(
+        meHandler(),
+        getStudentHandler({ delay: deferred.promise }),
+        listStudentEnrollmentsHandler(),
+      );
       await renderRoutes(peopleRoutes, { route: STUDENT_ROUTE });
 
       // The session loads first ("Carregando sua sessão..."), then the student.
@@ -111,39 +187,41 @@ describe("StudentDetailPage", () => {
 
       deferred.resolve();
       expect(await screen.findByRole("heading", { name: STUDENT_NAME })).toBeInTheDocument();
-      expect(screen.queryByRole("status")).not.toBeInTheDocument();
       expect(screen.queryByText("Carregando o aluno…")).not.toBeInTheDocument();
+      await waitFor(() => expect(screen.queryByRole("status")).not.toBeInTheDocument());
     });
 
-    it("asks GET /students/:id once, by the id of the route, and nothing else", async () => {
-      const onGet = vi.fn();
-      const requests = trackRequests();
-
-      try {
-        await renderPage({ onGet });
-
-        expect(onGet).toHaveBeenCalledExactlyOnceWith({ id: STUDENT_ID });
-        expect(requests.withoutSession()).toEqual([`GET /students/${STUDENT_ID}`]);
-      } finally {
-        requests.stop();
-      }
-    });
-
-    it("shows the name and the tags: status, age and accessibility", async () => {
+    it("shows the name and the tags: status, age, active classes and accessibility", async () => {
       await renderPage();
 
       expect(
         within(header()).getByRole("heading", { level: 2, name: STUDENT_NAME }),
       ).toBeInTheDocument();
-      expect(tags(header())).toEqual(["Ativa", "67 anos", "Acessibilidade: visual"]);
+      expect(tags(header())).toEqual([
+        "Ativa",
+        "67 anos",
+        "2 turmas ativas",
+        "Acessibilidade: visual",
+      ]);
     });
 
-    it("has no tag of active classes: the enrollments are not in the contract yet", async () => {
-      await renderPage();
+    it("counts a single active class in the singular", async () => {
+      await renderPage({ enrollments: buildStudentEnrollments([ENROLLMENT_INFO_A]) });
 
-      expect(tags(header()).join(" ")).not.toMatch(/turma/i);
-      expect(screen.queryByText(/turmas ativas/i)).not.toBeInTheDocument();
+      expect(tags(header())).toContain("1 turma ativa");
     });
+
+    it.each([
+      ["only a completed enrollment", [ENROLLMENT_REDES_C]],
+      ["no enrollment", []],
+    ])(
+      "has no tag of active classes when the student has none: %s",
+      async (_label, enrollments) => {
+        await renderPage({ enrollments: buildStudentEnrollments(enrollments) });
+
+        expect(tags(header())).toEqual(["Ativa", "67 anos", "Acessibilidade: visual"]);
+      },
+    );
 
     it.each([
       [AccessibilityNeed.hearing, "Acessibilidade: auditiva"],
@@ -165,7 +243,7 @@ describe("StudentDetailPage", () => {
         }),
       });
 
-      expect(tags(header())).toEqual(["Ativa", "67 anos"]);
+      expect(tags(header())).toEqual(["Ativa", "67 anos", "2 turmas ativas"]);
     });
 
     it("counts a single year in the singular", async () => {
@@ -339,7 +417,7 @@ describe("StudentDetailPage", () => {
       expect(cellsOf(rows[1])[1]).toHaveTextContent("Prefere ficar perto da porta");
       expect(within(table).queryByText(ACCESSIBILITY_EMPTY)).not.toBeInTheDocument();
       // No category, so no tag of accessibility in the header.
-      expect(tags(header())).toEqual(["Ativa", "67 anos"]);
+      expect(tags(header())).toEqual(["Ativa", "67 anos", "2 turmas ativas"]);
     });
 
     it("shows one tag per category in the row, in the order of the contract", async () => {
@@ -392,45 +470,325 @@ describe("StudentDetailPage", () => {
     });
   });
 
-  describe("what is not in the contract yet", () => {
-    it.each([
-      ["Matrículas", "As matrículas do aluno vão aparecer aqui em breve."],
-      ["Resumo", "O resumo do aluno vai aparecer aqui em breve."],
-      ["Histórico de cursos", "O histórico de cursos do aluno vai aparecer aqui em breve."],
-    ])("says in the card %s that it is coming soon, with no data", async (title, message) => {
-      await renderPage();
-
-      const unavailable = card(title);
-      expect(within(unavailable).getByText(message)).toBeInTheDocument();
-      expect(within(unavailable).queryByRole("table")).not.toBeInTheDocument();
-      expect(within(unavailable).queryByRole("link")).not.toBeInTheDocument();
-      expect(within(unavailable).queryByRole("button")).not.toBeInTheDocument();
-      expect(within(unavailable).queryByText(/\d/)).not.toBeInTheDocument();
-    });
-
-    it("has a single table, the one of accessibility", async () => {
-      await renderPage();
-
-      expect(screen.getAllByRole("table")).toEqual([accessibilityTable()]);
-    });
-
-    it("has no level column in the course history", async () => {
-      await renderPage();
-
-      expect(screen.queryByRole("columnheader", { name: /nível/i })).not.toBeInTheDocument();
-      expect(screen.queryByText(/nível/i)).not.toBeInTheDocument();
-    });
-
-    it("does not ask for the enrollments", async () => {
+  describe("the enrollments read", () => {
+    it("asks GET /students/:id once and then GET /students/:id/enrollments once, shared by the three cards and the tag of active classes", async () => {
+      const onGet = vi.fn();
+      const onEnrollments = vi.fn();
       const requests = trackRequests();
 
       try {
-        await renderPage();
+        await renderPage({ onGet, onEnrollments });
 
-        expect(requests.withoutSession().join(" ")).not.toMatch(/enrollments/);
+        expect(onGet).toHaveBeenCalledExactlyOnceWith({ id: STUDENT_ID });
+        expect(onEnrollments).toHaveBeenCalledExactlyOnceWith({ id: STUDENT_ID });
+        expect(requests.withoutSession()).toEqual([
+          `GET /students/${STUDENT_ID}`,
+          `GET /students/${STUDENT_ID}/enrollments`,
+        ]);
+        expect(tags(header())).toContain("2 turmas ativas");
       } finally {
         requests.stop();
       }
+    });
+
+    it("shows the rest of the page while the enrollments are on their way, with a loading state in each of the three cards and no tag of active classes", async () => {
+      const deferred = createDeferred();
+      await renderPage({ enrollmentsDelay: deferred.promise, waitForEnrollments: false });
+
+      expect(screen.getAllByRole("status")).toHaveLength(3);
+      expect(within(card("Matrículas")).getByRole("status")).toHaveTextContent(
+        "Carregando as matrículas…",
+      );
+      expect(within(card("Resumo")).getByRole("status")).toHaveTextContent("Carregando o resumo…");
+      expect(within(card("Histórico de cursos")).getByRole("status")).toHaveTextContent(
+        "Carregando o histórico de cursos…",
+      );
+      expect(screen.queryByRole("table", { name: "Matrículas" })).not.toBeInTheDocument();
+      expect(valueOf(card("Dados pessoais"), "Nome completo")).toHaveTextContent(STUDENT_NAME);
+      expect(accessibilityTable()).toBeInTheDocument();
+      expect(tags(header())).toEqual(["Ativa", "67 anos", "Acessibilidade: visual"]);
+
+      deferred.resolve();
+      await waitFor(() => expect(screen.queryByRole("status")).not.toBeInTheDocument());
+      expect(screen.getByRole("table", { name: "Matrículas" })).toBeInTheDocument();
+      expect(tags(header())).toContain("2 turmas ativas");
+    });
+
+    it("shows an error with Tentar de novo in each of the three cards when the enrollments fail, and keeps the rest of the page", async () => {
+      await renderPage({ enrollmentsError: ENROLLMENTS_ERROR });
+
+      expect(screen.getAllByRole("alert")).toHaveLength(3);
+      expect(within(card("Matrículas")).getByRole("alert")).toHaveTextContent(
+        "Não foi possível carregar as matrículas.",
+      );
+      expect(within(card("Resumo")).getByRole("alert")).toHaveTextContent(
+        "Não foi possível carregar o resumo.",
+      );
+      expect(within(card("Histórico de cursos")).getByRole("alert")).toHaveTextContent(
+        "Não foi possível carregar o histórico de cursos.",
+      );
+      expect(screen.getAllByRole("button", { name: "Tentar de novo" })).toHaveLength(3);
+      expect(valueOf(card("Dados pessoais"), "Nome completo")).toHaveTextContent(STUDENT_NAME);
+      expect(rowsOf(ACCESSIBILITY_TITLE)).toHaveLength(1);
+      expect(valueOf(card("Registro"), "Cadastrada por")).toHaveTextContent(STUDENT_CREATOR_NAME);
+      expect(tags(header())).toEqual(["Ativa", "67 anos", "Acessibilidade: visual"]);
+      expect(screen.queryByText(/em breve/i)).not.toBeInTheDocument();
+    });
+
+    it.each([["Matrículas"], ["Resumo"], ["Histórico de cursos"]])(
+      "Tentar de novo in %s asks again only for the enrollments and brings the three cards back",
+      async (title) => {
+        const user = userEvent.setup();
+        const requests = trackRequests();
+
+        try {
+          await renderPage({ enrollmentsError: ENROLLMENTS_ERROR });
+
+          const before = requests.withoutSession().length;
+          server.use(listStudentEnrollmentsHandler());
+          await user.click(within(card(title)).getByRole("button", { name: "Tentar de novo" }));
+
+          expect(await screen.findByRole("table", { name: "Matrículas" })).toBeInTheDocument();
+          expect(requests.withoutSession().slice(before)).toEqual([
+            `GET /students/${STUDENT_ID}/enrollments`,
+          ]);
+          expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+          expect(labels(card("Resumo"))).toEqual([
+            "Frequência",
+            "Turmas ativas",
+            "Cursos concluídos",
+            "Primeira matrícula",
+          ]);
+          expect(screen.getByRole("table", { name: "Histórico de cursos" })).toBeInTheDocument();
+          expect(tags(header())).toContain("2 turmas ativas");
+        } finally {
+          requests.stop();
+        }
+      },
+    );
+
+    it("brings the three cards back to their loading state while Tentar de novo asks again, with no error left on the screen", async () => {
+      const user = userEvent.setup();
+      await renderPage({ enrollmentsError: ENROLLMENTS_ERROR });
+
+      const deferred = createDeferred();
+      server.use(listStudentEnrollmentsHandler({ delay: deferred.promise }));
+      await user.click(within(card("Resumo")).getByRole("button", { name: "Tentar de novo" }));
+
+      await waitFor(() => expect(screen.getAllByRole("status")).toHaveLength(3));
+      expect(within(card("Matrículas")).getByRole("status")).toHaveTextContent(
+        "Carregando as matrículas…",
+      );
+      expect(within(card("Resumo")).getByRole("status")).toHaveTextContent("Carregando o resumo…");
+      expect(within(card("Histórico de cursos")).getByRole("status")).toHaveTextContent(
+        "Carregando o histórico de cursos…",
+      );
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Tentar de novo" })).not.toBeInTheDocument();
+
+      deferred.resolve();
+      expect(await screen.findByRole("table", { name: "Matrículas" })).toBeInTheDocument();
+      await waitFor(() => expect(screen.queryByRole("status")).not.toBeInTheDocument());
+    });
+
+    it("keeps the enrollments on the screen when a refetch fails", async () => {
+      const { queryClient } = await renderPage();
+      server.use(listStudentEnrollmentsHandler({ error: ENROLLMENTS_ERROR }));
+
+      await refetchEnrollments(queryClient);
+
+      expect(queryClient.getQueryState(getListStudentEnrollmentsQueryKey(STUDENT_ID))?.status).toBe(
+        "error",
+      );
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      expect(rowsOf("Matrículas")).toHaveLength(3);
+      expect(rowsOf("Histórico de cursos")).toHaveLength(3);
+      expect(valueOf(card("Resumo"), "Turmas ativas")).toHaveTextContent(/^2$/);
+    });
+
+    it.each([
+      ["with enrollments", buildStudentEnrollments()],
+      ["without enrollments", buildStudentEnrollments([])],
+    ])("has no card that says em breve %s", async (_label, enrollments) => {
+      await renderPage({ enrollments });
+
+      expect(screen.queryByText(/em breve/i)).not.toBeInTheDocument();
+      expect(within(card("Matrículas")).getByRole("table")).toBeInTheDocument();
+      expect(labels(card("Resumo"))).toHaveLength(4);
+      expect(within(card("Histórico de cursos")).getByRole("table")).toBeInTheDocument();
+    });
+  });
+
+  describe("Matrículas", () => {
+    it("is a table with the five columns of the Figma and one row per enrollment, in the order of the API", async () => {
+      await renderPage();
+
+      expect(columnsOf("Matrículas")).toEqual([
+        "Turma",
+        "Curso",
+        "Edição",
+        "Situação",
+        "Frequência",
+      ]);
+      expect(rowsOf("Matrículas")).toEqual([
+        ["Informática Básica — A", "Informática Básica", "2026.1", "Ativa", "92%"],
+        ["Smartphones no dia a dia — B", "Smartphones no dia a dia", "2026.1", "Ativa", "88%"],
+        ["Redes Sociais — C", "Redes Sociais com Segurança", "2025.2", "Concluída", "95%"],
+      ]);
+    });
+
+    it("shows a dropped enrollment with the neutral tag Desistente", async () => {
+      await renderPage({
+        enrollments: buildStudentEnrollments([
+          { ...ENROLLMENT_SMART_B, status: EnrollmentStatus.dropped },
+        ]),
+      });
+
+      expect(rowsOf("Matrículas")).toEqual([
+        ["Smartphones no dia a dia — B", "Smartphones no dia a dia", "2026.1", "Desistente", "88%"],
+      ]);
+      expect(rowsOf("Histórico de cursos")).toEqual([["Nenhum curso ainda."]]);
+      expect(tags(header())).toEqual(["Ativa", "67 anos", "Acessibilidade: visual"]);
+    });
+
+    it("shows the code of a class that has no name", async () => {
+      await renderPage({
+        enrollments: buildStudentEnrollments([
+          buildStudentEnrollment({ class: { ...ENROLLMENT_INFO_A.class, name: null } }),
+        ]),
+      });
+
+      expect(cellsOf(bodyRowsOf("Matrículas")[0])[0]).toHaveTextContent(/^INFO-A$/);
+    });
+
+    it("shows a dash, read as Não informado, for an enrollment with no roll call yet", async () => {
+      await renderPage({
+        enrollments: buildStudentEnrollments([buildStudentEnrollment({ attendanceRate: null })]),
+      });
+
+      const attendance = cellsOf(bodyRowsOf("Matrículas")[0])[4];
+      expectEmptyValue(attendance);
+      expect(attendance).not.toHaveTextContent("%");
+    });
+
+    it("says Nenhuma matrícula ainda. under the headers for a student with no enrollment", async () => {
+      await renderPage({ enrollments: buildStudentEnrollments([]) });
+
+      expect(columnsOf("Matrículas")).toEqual([
+        "Turma",
+        "Curso",
+        "Edição",
+        "Situação",
+        "Frequência",
+      ]);
+      expect(rowsOf("Matrículas")).toEqual([["Nenhuma matrícula ainda."]]);
+    });
+  });
+
+  describe("Resumo", () => {
+    it("shows Frequência, Turmas ativas, Cursos concluídos and Primeira matrícula, in the order of the Figma", async () => {
+      await renderPage();
+
+      const summary = card("Resumo");
+      expect(labels(summary)).toEqual([
+        "Frequência",
+        "Turmas ativas",
+        "Cursos concluídos",
+        "Primeira matrícula",
+      ]);
+      expectEmptyValue(valueOf(summary, "Frequência"));
+      expect(valueOf(summary, "Turmas ativas")).toHaveTextContent(/^2$/);
+      expect(valueOf(summary, "Cursos concluídos")).toHaveTextContent(/^1$/);
+      expect(valueOf(summary, "Primeira matrícula")).toHaveTextContent(/^05\/08\/2025$/);
+    });
+
+    it("shows a dash in Frequência even when every enrollment has an attendance: the API has no overall attendance yet (GUS-202)", async () => {
+      await renderPage();
+
+      const attendance = valueOf(card("Resumo"), "Frequência");
+      expectEmptyValue(attendance);
+      expect(attendance).not.toHaveTextContent("%");
+    });
+
+    it("shows 0, 0 and a dash for a student with no enrollment", async () => {
+      await renderPage({ enrollments: buildStudentEnrollments([]) });
+
+      const summary = card("Resumo");
+      expectEmptyValue(valueOf(summary, "Frequência"));
+      expect(valueOf(summary, "Turmas ativas")).toHaveTextContent(/^0$/);
+      expect(valueOf(summary, "Cursos concluídos")).toHaveTextContent(/^0$/);
+      expectEmptyValue(valueOf(summary, "Primeira matrícula"));
+    });
+  });
+
+  describe("Histórico de cursos", () => {
+    it("shows the completed course of a student with a completed enrollment, as Concluído", async () => {
+      await renderPage({ enrollments: buildStudentEnrollments([ENROLLMENT_REDES_C]) });
+
+      expect(rowsOf("Histórico de cursos")).toEqual([["Redes Sociais com Segurança", "Concluído"]]);
+    });
+
+    it("lists the completed courses first, in the order of the API, then the ones in progress as Cursando", async () => {
+      await renderPage();
+
+      expect(rowsOf("Histórico de cursos")).toEqual([
+        ["Redes Sociais com Segurança", "Concluído"],
+        ["Informática Básica", "Cursando"],
+        ["Smartphones no dia a dia", "Cursando"],
+      ]);
+    });
+
+    it("shows a course that was completed and is being taken again once, as Concluído", async () => {
+      await renderPage({
+        enrollments: buildStudentEnrollments([
+          buildStudentEnrollment({
+            id: "01952ef7-0000-7000-8000-0000000001a4",
+            class: {
+              id: "01952ef7-0000-7000-8000-0000000001b4",
+              code: "INFO-B",
+              name: "Informática Básica — B",
+              edition: { id: "01952ef7-0000-7000-8000-0000000001d3", name: "2026.2" },
+            },
+            enrolledAt: "2026-08-03T13:00:00.000Z",
+            statusChangedAt: "2026-08-03",
+          }),
+          {
+            ...ENROLLMENT_INFO_A,
+            status: EnrollmentStatus.completed,
+            statusChangedAt: "2026-06-30",
+          },
+        ]),
+      });
+
+      expect(rowsOf("Histórico de cursos")).toEqual([["Informática Básica", "Concluído"]]);
+      expect(rowsOf("Matrículas").map((row) => row[3])).toEqual(["Ativa", "Concluída"]);
+      expect(tags(header())).toContain("1 turma ativa");
+    });
+
+    it("leaves out a course that only has a dropped enrollment", async () => {
+      await renderPage({
+        enrollments: buildStudentEnrollments([
+          ENROLLMENT_INFO_A,
+          { ...ENROLLMENT_SMART_B, status: EnrollmentStatus.dropped },
+        ]),
+      });
+
+      expect(rowsOf("Histórico de cursos")).toEqual([["Informática Básica", "Cursando"]]);
+    });
+
+    it("says Nenhum curso ainda. for a student with no enrollment", async () => {
+      await renderPage({ enrollments: buildStudentEnrollments([]) });
+
+      expect(columnsOf("Histórico de cursos")).toEqual(["Curso", "Situação"]);
+      expect(rowsOf("Histórico de cursos")).toEqual([["Nenhum curso ainda."]]);
+    });
+
+    it("has only Curso and Situação, with no level column", async () => {
+      await renderPage();
+
+      expect(columnsOf("Histórico de cursos")).toEqual(["Curso", "Situação"]);
+      expect(screen.queryByRole("columnheader", { name: /nível/i })).not.toBeInTheDocument();
+      expect(screen.queryByText(/nível/i)).not.toBeInTheDocument();
     });
   });
 
@@ -495,7 +853,10 @@ describe("StudentDetailPage", () => {
     };
 
     it("shows Arquivada in the tags, no Ativa, and a notice with the date and the reason", async () => {
-      await renderPage({ student: buildStudentDetail(archived) });
+      await renderPage({
+        student: buildStudentDetail(archived),
+        enrollments: buildStudentEnrollments([ENROLLMENT_REDES_C]),
+      });
 
       expect(tags(header())).toEqual(["Arquivada", "67 anos", "Acessibilidade: visual"]);
       expect(screen.getByText("Cadastro arquivado em 10/10/2026.")).toBeInTheDocument();
@@ -595,6 +956,7 @@ describe("StudentDetailPage", () => {
       server.use(
         meHandler(),
         getStudentHandler({ error: { statusCode: 500, error: "INTERNAL_SERVER_ERROR" } }),
+        listStudentEnrollmentsHandler(),
       );
       await renderRoutes(peopleRoutes, { route: STUDENT_ROUTE });
 
@@ -682,11 +1044,21 @@ describe("StudentDetailPage", () => {
       ]);
     });
 
+    it("has the three tables of the Figma, each named by its caption", async () => {
+      await renderPage();
+
+      expect(screen.getAllByRole("table")).toEqual([
+        accessibilityTable(),
+        screen.getByRole("table", { name: "Matrículas" }),
+        screen.getByRole("table", { name: "Histórico de cursos" }),
+      ]);
+    });
+
     it("names the table by its caption and gives every label a value", async () => {
       await renderPage();
 
       expect(accessibilityTable()).toHaveAccessibleName(ACCESSIBILITY_TITLE);
-      for (const title of ["Dados pessoais", "Registro"]) {
+      for (const title of ["Dados pessoais", "Resumo", "Registro"]) {
         const terms = within(card(title)).getAllByText(/.+/, { selector: "dt" });
         for (const term of terms) {
           expect(term.nextElementSibling?.tagName, term.textContent ?? "").toBe("DD");
@@ -696,7 +1068,11 @@ describe("StudentDetailPage", () => {
 
     it("has no h1, no table and no heading of its own while it loads", async () => {
       const deferred = createDeferred();
-      server.use(meHandler(), getStudentHandler({ delay: deferred.promise }));
+      server.use(
+        meHandler(),
+        getStudentHandler({ delay: deferred.promise }),
+        listStudentEnrollmentsHandler(),
+      );
       await renderRoutes(peopleRoutes, { route: STUDENT_ROUTE });
 
       expect(await screen.findByText("Carregando o aluno…")).toBeInTheDocument();

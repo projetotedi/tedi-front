@@ -10,6 +10,7 @@ import { Alert, Button, Card, Skeleton } from "@shared/ui";
 import { ArchiveStudentDialog } from "../components/ArchiveStudentDialog";
 import { CourseHistoryCard } from "../components/CourseHistoryCard";
 import { StudentAccessibilityCard } from "../components/StudentAccessibilityCard";
+import { StudentActiveClassesTag } from "../components/StudentActiveClassesTag";
 import { StudentDetailHeader } from "../components/StudentDetailHeader";
 import { StudentEnrollmentsCard } from "../components/StudentEnrollmentsCard";
 import { StudentFormDialog } from "../components/StudentFormDialog";
@@ -21,7 +22,7 @@ import { formatInstantDate } from "../lib/format";
 import { isStudentId, isStudentNotFound } from "../lib/student";
 
 /**
- * The two columns start at 90rem (1440px, the width of the Figma). The main column holds a table
+ * The two columns start at 90rem (1440px, the width of the Figma). The main column holds two tables
  * and a card of three columns; with the side column at 27.5rem they would be left with about
  * 24rem at 1280px. Below 90rem the cards stack in one column and have the whole width. The same
  * breakpoint as the course screen.
@@ -109,6 +110,7 @@ function StudentDetailView({ student }: { student: StudentDetailDto }): ReactEle
     <div className="flex flex-col gap-5">
       <StudentDetailHeader
         student={student}
+        activeClassesTag={<StudentActiveClassesTag studentId={student.id} />}
         actions={
           hasActions ? (
             <>
@@ -154,11 +156,11 @@ function StudentDetailView({ student }: { student: StudentDetailDto }): ReactEle
         <div className="flex min-w-0 flex-col gap-5">
           <StudentPersonalCard student={student} />
           <StudentAccessibilityCard student={student} />
-          <StudentEnrollmentsCard />
+          <StudentEnrollmentsCard studentId={student.id} />
         </div>
         <div className="flex min-w-0 flex-col gap-5">
-          <StudentSummaryCard />
-          <CourseHistoryCard />
+          <StudentSummaryCard studentId={student.id} />
+          <CourseHistoryCard studentId={student.id} />
           <StudentRecordCard createdBy={student.createdBy} updatedAt={student.updatedAt} />
         </div>
       </div>
@@ -211,11 +213,12 @@ function StudentDetail({ studentId }: { studentId: string }): ReactElement {
 
 /**
  * The screen of a student (GUS-124, Figma "Aluno · detalhe"). The page asks the API for one thing,
- * `getStudent` (`students.view`), and the header and the cards that show data come from that
- * answer. Matrículas, Resumo and Histórico de cursos need `listStudentEnrollments`, which is from
- * GUS-108 and is not in the contract yet, so they are cards that say "em breve"; when GUS-108
- * arrives each one will ask for the enrollments inside itself, so that a failure of that query
- * shows only in those cards and the rest of the screen keeps its data.
+ * `getStudent` (`students.view`), and the header and the cards of the registration come from that
+ * answer. Matrículas, Resumo and Histórico de cursos (GUS-189) ask for `listStudentEnrollments`
+ * inside themselves, once the student is on the screen, and so does the tag of active classes of the
+ * header: it is the same key of the cache, so one request serves the four, and a failure of that read
+ * shows only in those cards, each with its own "Tentar de novo", while the rest of the screen keeps
+ * its data.
  *
  * The title of the page is on the topbar (`handle.title` of the route) and it is static, "Aluno":
  * neither the name nor the accessibility of the student (health data, LGPD) go to the title of the

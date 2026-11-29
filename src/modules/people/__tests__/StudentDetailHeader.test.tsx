@@ -73,6 +73,22 @@ describe("StudentDetailHeader", () => {
     ]);
   });
 
+  it("puts the tag of active classes it receives between the age and the accessibility", () => {
+    render(
+      <StudentDetailHeader
+        student={buildStudentDetail()}
+        activeClassesTag={<li>2 turmas ativas</li>}
+      />,
+    );
+
+    expect(tags().map((tag) => tag.textContent)).toEqual([
+      "Ativa",
+      "67 anos",
+      "2 turmas ativas",
+      "Acessibilidade: visual",
+    ]);
+  });
+
   it("shows the actions it receives, after the name, in the order they were given", () => {
     render(
       <StudentDetailHeader

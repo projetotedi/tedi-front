@@ -14,6 +14,7 @@ import {
   buildStudentDetail,
   getMemberHandler,
   getStudentHandler,
+  listStudentEnrollmentsHandler,
   MEMBER_ID,
   myProfileHandler,
   STUDENT_ID,
@@ -55,7 +56,11 @@ describe("peopleRoutes (student detail)", () => {
     ["director", Role.director],
     ["coordinator", Role.coordinator],
   ])("the %s can open /students/:id", async (_label, role) => {
-    server.use(meHandler({ user: buildMeUser({ role }) }), getStudentHandler());
+    server.use(
+      meHandler({ user: buildMeUser({ role }) }),
+      getStudentHandler(),
+      listStudentEnrollmentsHandler(),
+    );
     await renderRoutes(peopleRoutes, { route: `/students/${STUDENT_ID}` });
 
     expect(

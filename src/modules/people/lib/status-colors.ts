@@ -1,5 +1,7 @@
-import type { MemberStatus } from "@api/generated/model";
+import type { EnrollmentStatus, MemberStatus } from "@api/generated/model";
 import type { BadgeProps } from "@shared/ui";
+
+import type { CourseHistoryStatus } from "./course-history";
 
 type BadgeTone = BadgeProps["tone"];
 
@@ -39,4 +41,21 @@ export const STUDENT_STATUS_COLOR: Record<StudentStatus, BadgeTone> = {
 export const MEMBER_STATUS_COLOR: Record<MemberStatus, BadgeTone> = {
   active: "success",
   inactive: "neutral",
+};
+
+/**
+ * The status of an enrollment in "Matrículas". Completed and dropped are the same neutral tag
+ * (decision of 29/11): an enrollment that ended is a state, not a problem, and the text tells the two
+ * apart.
+ */
+export const ENROLLMENT_STATUS_COLOR: Record<EnrollmentStatus, BadgeTone> = {
+  active: "success",
+  completed: "neutral",
+  dropped: "neutral",
+};
+
+/** The status of a course in "Histórico de cursos", as in the Figma: Concluído green, Cursando blue. */
+export const COURSE_HISTORY_STATUS_COLOR: Record<CourseHistoryStatus, BadgeTone> = {
+  completed: "success",
+  inProgress: "info",
 };

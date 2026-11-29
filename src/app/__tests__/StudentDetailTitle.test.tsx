@@ -11,6 +11,7 @@ import { server, setupAuthTestServer } from "@modules/auth/__tests__/test-utils"
 import {
   buildStudentDetail,
   getStudentHandler,
+  listStudentEnrollmentsHandler,
   STUDENT_ID,
   STUDENT_NAME,
 } from "@modules/people/__tests__/handlers";
@@ -38,6 +39,7 @@ async function renderApp(route: string, { student, delay, onGet }: RenderAppOpti
   server.use(
     meHandler({ user: buildMeUser({ role: Role.coordinator, name: "Ana Coordenadora" }) }),
     getStudentHandler({ student, delay, onCall: onGet }),
+    listStudentEnrollmentsHandler(),
   );
 
   const router = createMemoryRouter(

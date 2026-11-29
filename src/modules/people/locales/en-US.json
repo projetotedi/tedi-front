@@ -83,7 +83,9 @@
     "ageValue_one": "{{count}} year old",
     "ageValue_other": "{{count}} years old",
     "header": {
-      "accessibility": "Accessibility: {{needs}}"
+      "accessibility": "Accessibility: {{needs}}",
+      "activeClasses_one": "{{count}} active class",
+      "activeClasses_other": "{{count}} active classes"
     },
     "archived": {
       "notice": "Registration archived on {{date}}.",
@@ -128,15 +130,44 @@
     },
     "enrollments": {
       "title": "Enrollments",
-      "unavailable": "The enrollments of the student will show up here soon."
+      "loading": "Loading the enrollments…",
+      "loadError": "We could not load the enrollments.",
+      "empty": "No enrollments yet.",
+      "columns": {
+        "class": "Class",
+        "course": "Course",
+        "edition": "Edition",
+        "status": "Status",
+        "attendance": "Attendance"
+      },
+      "status": {
+        "active": "Active",
+        "dropped": "Dropped",
+        "completed": "Completed"
+      }
     },
     "summary": {
       "title": "Summary",
-      "unavailable": "The summary of the student will show up here soon."
+      "loading": "Loading the summary…",
+      "loadError": "We could not load the summary.",
+      "attendance": "Attendance",
+      "activeClasses": "Active classes",
+      "completedCourses": "Completed courses",
+      "firstEnrollment": "First enrollment"
     },
     "courseHistory": {
       "title": "Course history",
-      "unavailable": "The course history of the student will show up here soon."
+      "loading": "Loading the course history…",
+      "loadError": "We could not load the course history.",
+      "empty": "No courses yet.",
+      "columns": {
+        "course": "Course",
+        "status": "Status"
+      },
+      "status": {
+        "completed": "Completed",
+        "inProgress": "In progress"
+      }
     },
     "record": {
       "title": "Record",

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 
-import { formatCalendarDate, formatHours } from "../format";
+import { formatCalendarDate, formatHours, formatPercent } from "../format";
 
 const ORIGINAL_TZ = process.env.TZ;
 
@@ -82,5 +82,25 @@ describe("formatCalendarDate", () => {
     ["a day that does not exist", "2026-02-31"],
   ])("returns %s as it came, instead of failing", (_label, value) => {
     expect(formatCalendarDate(value, "pt-BR")).toBe(value);
+  });
+});
+
+describe("formatPercent", () => {
+  it("formats a fraction of the API as a whole percentage", () => {
+    expect(formatPercent(0.92, "pt-BR")).toBe("92%");
+  });
+
+  it("rounds to the nearest whole percentage", () => {
+    expect(formatPercent(0.894, "pt-BR")).toBe("89%");
+    expect(formatPercent(0.896, "pt-BR")).toBe("90%");
+  });
+
+  it("formats the ends of the range", () => {
+    expect(formatPercent(0, "pt-BR")).toBe("0%");
+    expect(formatPercent(1, "pt-BR")).toBe("100%");
+  });
+
+  it("formats in the locale it receives", () => {
+    expect(formatPercent(0.89, "en-US")).toBe("89%");
   });
 });

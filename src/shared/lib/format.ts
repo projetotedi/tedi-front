@@ -13,6 +13,13 @@ export function formatHours(minutes: number): string {
   return `${sign}${time}`;
 }
 
+/** A fraction from 0 to 1 as a whole percentage in the locale: 0.92 becomes "92%". */
+export function formatPercent(fraction: number, locale: string): string {
+  return new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 0 }).format(
+    fraction,
+  );
+}
+
 const CALENDAR_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 /**

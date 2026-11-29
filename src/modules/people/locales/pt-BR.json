@@ -83,7 +83,9 @@
     "ageValue_one": "{{count}} ano",
     "ageValue_other": "{{count}} anos",
     "header": {
-      "accessibility": "Acessibilidade: {{needs}}"
+      "accessibility": "Acessibilidade: {{needs}}",
+      "activeClasses_one": "{{count}} turma ativa",
+      "activeClasses_other": "{{count}} turmas ativas"
     },
     "archived": {
       "notice": "Cadastro arquivado em {{date}}.",
@@ -128,15 +130,44 @@
     },
     "enrollments": {
       "title": "Matrículas",
-      "unavailable": "As matrículas do aluno vão aparecer aqui em breve."
+      "loading": "Carregando as matrículas…",
+      "loadError": "Não foi possível carregar as matrículas.",
+      "empty": "Nenhuma matrícula ainda.",
+      "columns": {
+        "class": "Turma",
+        "course": "Curso",
+        "edition": "Edição",
+        "status": "Situação",
+        "attendance": "Frequência"
+      },
+      "status": {
+        "active": "Ativa",
+        "dropped": "Desistente",
+        "completed": "Concluída"
+      }
     },
     "summary": {
       "title": "Resumo",
-      "unavailable": "O resumo do aluno vai aparecer aqui em breve."
+      "loading": "Carregando o resumo…",
+      "loadError": "Não foi possível carregar o resumo.",
+      "attendance": "Frequência",
+      "activeClasses": "Turmas ativas",
+      "completedCourses": "Cursos concluídos",
+      "firstEnrollment": "Primeira matrícula"
     },
     "courseHistory": {
       "title": "Histórico de cursos",
-      "unavailable": "O histórico de cursos do aluno vai aparecer aqui em breve."
+      "loading": "Carregando o histórico de cursos…",
+      "loadError": "Não foi possível carregar o histórico de cursos.",
+      "empty": "Nenhum curso ainda.",
+      "columns": {
+        "course": "Curso",
+        "status": "Situação"
+      },
+      "status": {
+        "completed": "Concluído",
+        "inProgress": "Cursando"
+      }
     },
     "record": {
       "title": "Registro",
