@@ -269,6 +269,40 @@ describe("EnrollmentPage", () => {
     await waitFor(() => expect(screen.getByText("Nenhum aluno selecionado")).toBeInTheDocument());
   });
 
+  it("names, from the answer of the enrollment, a student opened from her file who is not on the loaded page", async () => {
+    const user = userEvent.setup();
+    const outsider = "01999a3e-7c1b-7000-8000-0000000003ff";
+    useEnrollmentHandlers({
+      enroll: () =>
+        answerEnroll({
+          enrolled: [
+            enrolledNow(outsider, "Zilda Nascimento Reis", "01999a3e-7c1b-7000-8000-000000000619"),
+          ],
+          warnings: [
+            {
+              code: EnrollmentWarningCode.PREREQUISITE_NOT_COMPLETED,
+              studentId: outsider,
+              courseId: "01999a3e-7c1b-7000-8000-0000000007a1",
+              courseName: "Informática Básica I",
+            },
+          ],
+          scheduleConflicts: [
+            { studentId: outsider, class: INFO_B, firstConflictDate: "2026-03-17" },
+          ],
+        }),
+    });
+    await renderRoutes(classesRoutes, { route: `${ROUTE}?studentId=${outsider}` });
+
+    await user.click(await screen.findByRole("button", { name: "Matricular selecionado (1)" }));
+
+    expect(await screen.findByText("1 aluno matriculado")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Zilda Nascimento Reis ainda não concluiu o pré-requisito Informática Básica I. Zilda Nascimento Reis já tem aula no mesmo horário em Informática Básica — Turma B (2026.1) a partir de 17/03.",
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("says one sentence per student and class in conflict, in the order of the API", async () => {
     const user = userEvent.setup();
     useEnrollmentHandlers({

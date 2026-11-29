@@ -6,6 +6,7 @@ import { useEnrollStudents, useListAvailableStudents } from "@api/generated/clas
 import type {
   AvailableStudentItemResponseDto,
   EnrollStudentsResponseDto,
+  EnrollmentResponseDto,
 } from "@api/generated/model";
 import { ListState } from "@shared/components/ListState";
 import { useDebounce } from "@shared/hooks/useDebounce";
@@ -97,17 +98,23 @@ export function AvailableStudentsCard({
     });
   }
 
-  function nameOf(studentId: string): string {
+  /**
+   * The name of a student for the toast: the one chosen on the screen, then the one on the loaded
+   * page, then the one the 201 brings for whoever was enrolled now (a student opened by
+   * `?studentId=` who is not on the loaded page), and only then the generic "aluno selecionado".
+   */
+  function nameOf(studentId: string, enrolled: readonly EnrollmentResponseDto[] = []): string {
     return (
       selected.get(studentId) ||
       rows.find((student) => student.id === studentId)?.name ||
+      enrolled.find((enrollment) => enrollment.student.id === studentId)?.student.name ||
       t("enrollment.available.unknownStudent")
     );
   }
 
   function listNames(ids: string[]): string {
     return new Intl.ListFormat(i18n.language, { style: "long", type: "conjunction" }).format(
-      ids.map(nameOf),
+      ids.map((id) => nameOf(id)),
     );
   }
 
@@ -124,7 +131,7 @@ export function AvailableStudentsCard({
     for (const warning of result.warnings) {
       lines.push(
         t("enrollment.available.prerequisiteWarning", {
-          name: nameOf(warning.studentId),
+          name: nameOf(warning.studentId, result.enrolled),
           course: warning.courseName,
         }),
       );
@@ -132,7 +139,7 @@ export function AvailableStudentsCard({
     for (const conflict of result.scheduleConflicts) {
       lines.push(
         t("enrollment.available.scheduleConflict", {
-          name: nameOf(conflict.studentId),
+          name: nameOf(conflict.studentId, result.enrolled),
           class: conflict.class.name ?? conflict.class.code,
           edition: conflict.class.edition.name,
           date: formatCalendarDayMonth(conflict.firstConflictDate, i18n.language),
