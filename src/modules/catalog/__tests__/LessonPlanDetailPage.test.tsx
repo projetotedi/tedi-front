@@ -1,17 +1,22 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
+import { useParams } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 
 import { getGetLessonPlanQueryKey } from "@api/generated/catalog/catalog";
+import { LessonPlanClassStatus, type MeResponseDto } from "@api/generated/model";
 import { Role } from "@shared/lib/role";
 
 import {
   buildArchivedLessonPlanDetail,
   buildInUseLessonPlanDetail,
   buildLessonPlan,
+  buildLessonPlanClass,
   buildLessonPlanCopyDetail,
   buildLessonPlanDetail,
   buildMeUser,
+  buildMeUserWithClasses,
+  CLASS_T1_ID,
   COURSE_SMARTPHONES,
   COURSE_SOCIAL_NETWORKS,
   duplicateLessonPlanHandler,
@@ -41,14 +46,17 @@ type DetailPlan = ReturnType<typeof buildLessonPlanDetail>;
 interface RenderOptions {
   plan?: DetailPlan;
   role?: Role;
+  /** Who is logged in, when the permissions of `role` are not the ones the test needs. */
+  user?: MeResponseDto;
 }
 
 async function renderDetail({
   plan = buildLessonPlanDetail(),
   role = Role.coordinator,
+  user = buildMeUser(role),
 }: RenderOptions = {}) {
   server.use(getLessonPlanHandler({ response: plan }));
-  const view = await renderRoutes(catalogRoutes, { route: DETAIL_ROUTE, user: buildMeUser(role) });
+  const view = await renderRoutes(catalogRoutes, { route: DETAIL_ROUTE, user });
   await screen.findByRole("heading", { name: "Dados do plano de aula" });
   return view;
 }
@@ -83,6 +91,17 @@ function card(name: string): HTMLElement {
   const root = screen.getByRole("heading", { name, hidden: true }).closest("[data-slot='card']");
   if (!(root instanceof HTMLElement)) throw new Error(`No card titled "${name}"`);
   return root;
+}
+
+/** The id of the n-th class of a test (n from 1 to 9); the first is `CLASS_T1_ID`. */
+function classIdOf(n: number): string {
+  return `01952ef7-0000-7000-8000-0000000000d${n}`;
+}
+
+/** Stands in for the screen of a class, which is the `classes` module's: it says which one opened. */
+function ClassScreenProbe() {
+  const { classId } = useParams();
+  return <p>{`Turma ${classId}`}</p>;
 }
 
 /** The value (`<dd>`) of the field `label` (`<dt>`) inside `scope`. */
@@ -480,18 +499,201 @@ describe("LessonPlanDetailPage", () => {
     });
   });
 
-  describe("side cards", () => {
-    it("shows the classes card as empty until the lessons module exists", async () => {
-      await renderDetail({ plan: buildInUseLessonPlanDetail() });
+  describe("classes that used the plan", () => {
+    const CLASSES_CARD = "Turmas que já usaram este plano";
 
-      expect(
-        within(card("Turmas que já usaram este plano")).getByText(
-          "O histórico de turmas aparece aqui quando o módulo de aulas estiver disponível.",
-        ),
-      ).toBeInTheDocument();
-      expect(screen.queryByText(/turmas já ofertadas/)).not.toBeInTheDocument();
+    /** The text of each cell of each row of the table of the classes, header row left out. */
+    function classRows(): string[][] {
+      const table = within(card(CLASSES_CARD)).getByRole("table", { name: CLASSES_CARD });
+      return within(table)
+        .getAllByRole("row")
+        .slice(1)
+        .map((row) =>
+          within(row)
+            .getAllByRole("cell")
+            .map((cell) => cell.textContent ?? ""),
+        );
+    }
+
+    it("lists the classes that used the plan, linking each to its screen (PLA-04)", async () => {
+      await renderDetail({
+        plan: buildInUseLessonPlanDetail({ usedInClasses: [buildLessonPlanClass()] }),
+        user: buildMeUserWithClasses(),
+      });
+
+      const classes = within(card(CLASSES_CARD));
+      expect(classes.getAllByRole("columnheader").map((header) => header.textContent)).toEqual([
+        "Turma",
+        "Curso",
+        "Edição",
+        "Status",
+      ]);
+      expect(classRows()).toEqual([
+        ["T1", "Redes Sociais com Segurança", "2026.1", "Em andamento"],
+      ]);
+      const classLink = classes.getByRole("link", { name: "T1" });
+      expect(classLink).toHaveAttribute("href", `/classes/${CLASS_T1_ID}`);
+      expect(classLink).toHaveClass("min-h-11");
+      expect(classes.getByRole("link", { name: "Redes Sociais com Segurança" })).toHaveAttribute(
+        "href",
+        `/courses/${COURSE_SOCIAL_NETWORKS.courseId}`,
+      );
     });
 
+    it("opens the screen of the class when its name is pressed", async () => {
+      const user = userEvent.setup();
+      server.use(
+        getLessonPlanHandler({
+          response: buildLessonPlanDetail({ usedInClasses: [buildLessonPlanClass()] }),
+        }),
+      );
+      await renderRoutes(
+        [
+          ...catalogRoutes,
+          // The screen of a class is the `classes` module's: a stand-in proves where the link goes.
+          { path: "classes/:classId", element: <ClassScreenProbe /> },
+        ],
+        { route: DETAIL_ROUTE, user: buildMeUserWithClasses() },
+      );
+      await screen.findByRole("heading", { name: CLASSES_CARD });
+
+      await user.click(within(card(CLASSES_CARD)).getByRole("link", { name: "T1" }));
+
+      expect(await screen.findByText(`Turma ${CLASS_T1_ID}`)).toBeInTheDocument();
+    });
+
+    it("says no class used the plan yet when the list is empty", async () => {
+      await renderDetail();
+
+      const classes = within(card(CLASSES_CARD));
+      expect(classes.getByText("Nenhuma turma usou este plano ainda.")).toBeInTheDocument();
+      expect(classes.queryByRole("table")).not.toBeInTheDocument();
+    });
+
+    it("shows the name of the class when it has one, and the code when it has none", async () => {
+      await renderDetail({
+        plan: buildLessonPlanDetail({
+          usedInClasses: [
+            buildLessonPlanClass({ className: "Turma da manhã" }),
+            buildLessonPlanClass({ classId: classIdOf(2), classCode: "T2" }),
+          ],
+        }),
+        user: buildMeUserWithClasses(),
+      });
+
+      const classes = within(card(CLASSES_CARD));
+      expect(classes.getByRole("link", { name: "Turma da manhã" })).toHaveAttribute(
+        "href",
+        `/classes/${CLASS_T1_ID}`,
+      );
+      expect(classes.queryByRole("link", { name: "T1" })).not.toBeInTheDocument();
+      expect(classes.getByRole("link", { name: "T2" })).toHaveAttribute(
+        "href",
+        `/classes/${classIdOf(2)}`,
+      );
+    });
+
+    it("keeps an archived class in the list, with the status it had and the archived tag", async () => {
+      await renderDetail({
+        plan: buildLessonPlanDetail({
+          usedInClasses: [
+            buildLessonPlanClass(),
+            buildLessonPlanClass({
+              classId: classIdOf(2),
+              classCode: "T2",
+              classStatus: LessonPlanClassStatus.completed,
+              classArchivedAt: "2026-11-20T13:00:00.000Z",
+            }),
+          ],
+        }),
+        user: buildMeUserWithClasses(),
+      });
+
+      expect(classRows()).toEqual([
+        ["T1", "Redes Sociais com Segurança", "2026.1", "Em andamento"],
+        ["T2Turma arquivada", "Redes Sociais com Segurança", "2026.1", "Encerrada"],
+      ]);
+      expect(within(card(CLASSES_CARD)).getByRole("link", { name: "T2" })).toHaveAttribute(
+        "href",
+        `/classes/${classIdOf(2)}`,
+      );
+      expect(screen.getAllByText("Turma arquivada")).toHaveLength(1);
+    });
+
+    it("shows the status of each class, in the order of the API", async () => {
+      await renderDetail({
+        plan: buildLessonPlanDetail({
+          usedInClasses: [
+            buildLessonPlanClass({
+              classId: classIdOf(1),
+              classCode: "T9",
+              editionName: "2026.2",
+              classStatus: LessonPlanClassStatus.planned,
+            }),
+            buildLessonPlanClass({
+              classId: classIdOf(2),
+              classCode: "T1",
+              classStatus: LessonPlanClassStatus.in_progress,
+            }),
+            buildLessonPlanClass({
+              classId: classIdOf(3),
+              classCode: "T2",
+              classStatus: LessonPlanClassStatus.cancelled,
+            }),
+            buildLessonPlanClass({
+              classId: classIdOf(4),
+              classCode: "T1",
+              editionName: "2025.2",
+              classStatus: LessonPlanClassStatus.completed,
+            }),
+          ],
+        }),
+      });
+
+      expect(classRows().map(([name, , edition, status]) => [name, edition, status])).toEqual([
+        ["T9", "2026.2", "Planejada"],
+        ["T1", "2026.1", "Em andamento"],
+        ["T2", "2026.1", "Cancelada"],
+        ["T1", "2025.2", "Encerrada"],
+      ]);
+    });
+
+    it("shows the classes of a plan that no course has anymore", async () => {
+      // The status of the plan only looks at the courses (U5 of GUS-175): "Sem uso", with classes,
+      // whose course no longer has the plan in its sequence (RN-18).
+      await renderDetail({
+        plan: buildLessonPlanDetail({
+          usedInClasses: [buildLessonPlanClass({ ...COURSE_SMARTPHONES })],
+        }),
+      });
+
+      expect(within(headerTags()).getByText("Sem uso")).toBeInTheDocument();
+      expect(
+        within(card("Onde este plano é usado")).getByText(
+          "Este plano ainda não faz parte de nenhum curso.",
+        ),
+      ).toBeInTheDocument();
+      expect(classRows()).toEqual([["T1", "Smartphones no dia a dia", "2026.1", "Em andamento"]]);
+    });
+
+    it("keeps the class name as text for who cannot open the screen of a class", async () => {
+      // The coordinator of the catalog tests has no `classes.view`.
+      await renderDetail({
+        plan: buildLessonPlanDetail({ usedInClasses: [buildLessonPlanClass()] }),
+      });
+
+      const classes = within(card(CLASSES_CARD));
+      expect(classes.queryByRole("link", { name: "T1" })).not.toBeInTheDocument();
+      expect(classRows()).toEqual([
+        ["T1", "Redes Sociais com Segurança", "2026.1", "Em andamento"],
+      ]);
+      expect(
+        classes.getByRole("link", { name: "Redes Sociais com Segurança" }),
+      ).toBeInTheDocument();
+    });
+  });
+
+  describe("side cards", () => {
     it("shows how many courses a change affects", async () => {
       await renderDetail({ plan: buildInUseLessonPlanDetail() });
 

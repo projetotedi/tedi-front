@@ -3,6 +3,7 @@ import { http, HttpResponse } from "msw";
 import {
   CourseCategory,
   CourseStatus,
+  LessonPlanClassStatus,
   LessonPlanUsageStatus,
   type ApiFieldErrorDto,
   type ArchiveDto,
@@ -15,6 +16,7 @@ import {
   type CreateCourseDto,
   type CreateLessonPlanDto,
   type DuplicateCourseDto,
+  type LessonPlanClassItemResponseDto,
   type LessonPlanDetailDto,
   type LessonPlanResponseDto,
   type LessonPlanUsageResponseDto,
@@ -56,16 +58,33 @@ const PERMISSIONS_BY_ROLE: Record<Role, PermissionsDto> = {
   [Role.superadmin]: MANAGER_PERMISSIONS,
 };
 
-export function buildMeUser(role: Role = Role.coordinator): MeResponseDto {
+/**
+ * The person logged in, with the permissions of `role` in this module plus `granted`. The matrix
+ * here has only what the catalog asks for; a test that needs a permission of another module (to
+ * link to a class, to create one) grants it.
+ */
+export function buildMeUser(
+  role: Role = Role.coordinator,
+  granted: Partial<PermissionsDto> = {},
+): MeResponseDto {
   return {
     id: "01952ef7-0000-7000-8000-000000000001",
     name: "Ana Coordenadora",
     ra: null,
     email: null,
     role,
-    permissions: PERMISSIONS_BY_ROLE[role],
+    permissions: { ...PERMISSIONS_BY_ROLE[role], ...granted },
     mustChangePassword: false,
   };
+}
+
+/**
+ * The coordinator of these tests who can also see the classes (`classes.view`, which the back grants
+ * every profile and the matrix of this module leaves out), plus `granted`: the screens of the catalog
+ * that show classes, by a slot or by a link, are only drawn for them with it.
+ */
+export function buildMeUserWithClasses(granted: Partial<PermissionsDto> = {}): MeResponseDto {
+  return buildMeUser(Role.coordinator, { "classes.view": "all", ...granted });
 }
 
 interface MeHandlerOptions {
@@ -154,6 +173,28 @@ export const COURSE_SMARTPHONES = {
 } as const;
 
 export const COURSE_ID = COURSE_SOCIAL_NETWORKS.courseId;
+
+export const CLASS_T1_ID = "01952ef7-0000-7000-8000-0000000000d1";
+
+/**
+ * An item of `usedInClasses` of the detail of a plan: the class T1 of 2026.1, in progress, in the
+ * course Redes Sociais com Segurança, with no name of its own (the code is what identifies it).
+ */
+export function buildLessonPlanClass(
+  overrides: Partial<LessonPlanClassItemResponseDto> = {},
+): LessonPlanClassItemResponseDto {
+  return {
+    classId: CLASS_T1_ID,
+    classCode: "T1",
+    className: null,
+    ...COURSE_SOCIAL_NETWORKS,
+    editionId: "01952ef7-0000-7000-8000-0000000000e1",
+    editionName: "2026.1",
+    classStatus: LessonPlanClassStatus.in_progress,
+    classArchivedAt: null,
+    ...overrides,
+  };
+}
 
 /**
  * An item of the sequence of a course (`GET /courses/:id/lesson-plans`): "Conhecendo o WhatsApp",

@@ -13,7 +13,6 @@ export interface LessonPlanMock {
   expectedDurationMinutes: number;
   materialUrl: string;
   courseCount: number;
-  classesUsedCount?: number | null;
   usage: LessonPlanUsage;
 }
 
@@ -25,7 +24,6 @@ export const MOCK_LESSON_PLANS: LessonPlanMock[] = [
     expectedDurationMinutes: 120,
     materialUrl: "https://example.com/material/computador",
     courseCount: 1,
-    classesUsedCount: 4,
     usage: "in_use",
   },
   {
@@ -35,7 +33,6 @@ export const MOCK_LESSON_PLANS: LessonPlanMock[] = [
     expectedDurationMinutes: 120,
     materialUrl: "https://example.com/material/teclado",
     courseCount: 1,
-    classesUsedCount: 4,
     usage: "in_use",
   },
   {
@@ -45,7 +42,6 @@ export const MOCK_LESSON_PLANS: LessonPlanMock[] = [
     expectedDurationMinutes: 120,
     materialUrl: "https://example.com/material/internet",
     courseCount: 2,
-    classesUsedCount: 5,
     usage: "in_use",
   },
   {
@@ -55,7 +51,6 @@ export const MOCK_LESSON_PLANS: LessonPlanMock[] = [
     expectedDurationMinutes: 90,
     materialUrl: "https://example.com/material/whatsapp-audio",
     courseCount: 2,
-    classesUsedCount: 3,
     usage: "in_use",
   },
   {
@@ -65,7 +60,6 @@ export const MOCK_LESSON_PLANS: LessonPlanMock[] = [
     expectedDurationMinutes: 90,
     materialUrl: "https://example.com/material/senhas",
     courseCount: 2,
-    classesUsedCount: 3,
     usage: "in_use",
   },
   {
@@ -75,7 +69,6 @@ export const MOCK_LESSON_PLANS: LessonPlanMock[] = [
     expectedDurationMinutes: 150,
     materialUrl: "https://example.com/material/golpes",
     courseCount: 1,
-    classesUsedCount: 2,
     usage: "in_use",
   },
   {
@@ -85,7 +78,6 @@ export const MOCK_LESSON_PLANS: LessonPlanMock[] = [
     expectedDurationMinutes: 90,
     materialUrl: "https://example.com/material/fotos",
     courseCount: 0,
-    classesUsedCount: null,
     usage: "unused",
   },
   {
@@ -95,7 +87,6 @@ export const MOCK_LESSON_PLANS: LessonPlanMock[] = [
     expectedDurationMinutes: 60,
     materialUrl: "https://example.com/material/arquivos",
     courseCount: 1,
-    classesUsedCount: 2,
     usage: "in_use",
   },
   {
@@ -105,7 +96,6 @@ export const MOCK_LESSON_PLANS: LessonPlanMock[] = [
     expectedDurationMinutes: 90,
     materialUrl: "https://example.com/material/videochamadas",
     courseCount: 0,
-    classesUsedCount: null,
     usage: "unused",
   },
   {
@@ -115,7 +105,6 @@ export const MOCK_LESSON_PLANS: LessonPlanMock[] = [
     expectedDurationMinutes: 120,
     materialUrl: "https://example.com/material/email",
     courseCount: 1,
-    classesUsedCount: 2,
     usage: "in_use",
   },
   {
@@ -125,7 +114,6 @@ export const MOCK_LESSON_PLANS: LessonPlanMock[] = [
     expectedDurationMinutes: 150,
     materialUrl: "https://example.com/material/compras-seguras",
     courseCount: 1,
-    classesUsedCount: 2,
     usage: "in_use",
   },
   {
@@ -135,7 +123,6 @@ export const MOCK_LESSON_PLANS: LessonPlanMock[] = [
     expectedDurationMinutes: 90,
     materialUrl: "https://example.com/material/aplicativos",
     courseCount: 0,
-    classesUsedCount: null,
     usage: "unused",
   },
   {
@@ -145,7 +132,6 @@ export const MOCK_LESSON_PLANS: LessonPlanMock[] = [
     expectedDurationMinutes: 90,
     materialUrl: "https://example.com/material/mapas",
     courseCount: 1,
-    classesUsedCount: 1,
     usage: "in_use",
   },
   {
@@ -155,7 +141,6 @@ export const MOCK_LESSON_PLANS: LessonPlanMock[] = [
     expectedDurationMinutes: 120,
     materialUrl: "https://example.com/material/redes-sociais",
     courseCount: 0,
-    classesUsedCount: 1,
     usage: "unused",
   },
   {
@@ -165,7 +150,6 @@ export const MOCK_LESSON_PLANS: LessonPlanMock[] = [
     expectedDurationMinutes: 90,
     materialUrl: "https://example.com/material/seguranca-arquivada",
     courseCount: 1,
-    classesUsedCount: 0,
     usage: "archived",
   },
 ];

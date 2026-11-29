@@ -8,6 +8,11 @@ import {
   getListOpenLessonsQueryKey,
   getListPendingApplicationsQueryKey,
 } from "@api/generated/assignments/assignments";
+import {
+  getGetLessonPlanQueryKey,
+  getGetLessonPlanUsageQueryKey,
+  getListLessonPlansQueryKey,
+} from "@api/generated/catalog/catalog";
 import { getGetClassQueryKey } from "@api/generated/classes/classes";
 import {
   getGetLessonQueryKey,
@@ -23,10 +28,12 @@ import {
   buildLesson,
   buildLessonPlanDetail,
   buildRescheduledLesson,
+  buildStandaloneLesson,
   CLASS_ID,
   getLessonPlanHandler,
   LESSON_ID,
   LESSON_PLAN_ID,
+  LESSON_PLAN_ID_2,
   OTHER_LESSON_ID,
 } from "./handlers";
 import { server, setupLessonsTestServer } from "./test-utils";
@@ -113,6 +120,63 @@ describe("applySavedLesson", () => {
   });
 });
 
+/**
+ * A cache with what shows the classes that used a lesson plan (GUS-181): the detail of the plan of
+ * the lesson, of another plan, a list of plans, and the simulation of a change of the plan, which
+ * the classes of the plan do not change.
+ */
+function seededWithLessonPlans() {
+  const queryClient = createQueryClient();
+  const keys = {
+    plan: getGetLessonPlanQueryKey(LESSON_PLAN_ID),
+    otherPlan: getGetLessonPlanQueryKey(LESSON_PLAN_ID_2),
+    plans: [...getListLessonPlansQueryKey({ page: 1, limit: 7, sort: "title" })] as const,
+    usage: [
+      ...getGetLessonPlanUsageQueryKey(LESSON_PLAN_ID, { expectedDurationMinutes: 120 }),
+    ] as const,
+  };
+  queryClient.setQueryData(keys.plan, buildLessonPlanDetail());
+  queryClient.setQueryData(keys.otherPlan, buildLessonPlanDetail({ id: LESSON_PLAN_ID_2 }));
+  queryClient.setQueryData(keys.plans, { data: [], total: 0, page: 1, limit: 7 });
+  queryClient.setQueryData(keys.usage, { courses: [] });
+
+  return { queryClient, keys };
+}
+
+describe("applySavedLesson and the lesson plans (GUS-181)", () => {
+  it("marks the plan of the lesson and every list of plans as out of date, and not another plan", async () => {
+    const { queryClient, keys } = seededWithLessonPlans();
+
+    await applySavedLesson(queryClient, buildLesson());
+
+    expect(isInvalidated(queryClient, keys.plan)).toBe(true);
+    expect(isInvalidated(queryClient, keys.plans)).toBe(true);
+    expect(isInvalidated(queryClient, keys.otherPlan)).toBe(false);
+    expect(isInvalidated(queryClient, keys.usage)).toBe(false);
+  });
+
+  it("marks the plan read by the form of the new lesson, so it shows the class after the save (PLA-04)", async () => {
+    server.use(getLessonPlanHandler({ response: buildLessonPlanDetail({ usedInClasses: [] }) }));
+    const queryClient = createQueryClient();
+    await fetchLessonPlanPrefill(queryClient, LESSON_PLAN_ID);
+    expect(isInvalidated(queryClient, getGetLessonPlanQueryKey(LESSON_PLAN_ID))).toBe(false);
+
+    await applySavedLesson(queryClient, buildLesson());
+
+    expect(isInvalidated(queryClient, getGetLessonPlanQueryKey(LESSON_PLAN_ID))).toBe(true);
+  });
+
+  it("marks only the lists of plans for a lesson with no plan", async () => {
+    const { queryClient, keys } = seededWithLessonPlans();
+
+    await applySavedLesson(queryClient, buildStandaloneLesson());
+
+    expect(isInvalidated(queryClient, keys.plans)).toBe(true);
+    expect(isInvalidated(queryClient, keys.plan)).toBe(false);
+    expect(isInvalidated(queryClient, keys.otherPlan)).toBe(false);
+  });
+});
+
 describe("applyCancelledLesson", () => {
   const MEMBER_A_ID = "01952ef7-0000-7000-8000-0000000000b1";
   const MEMBER_B_ID = "01952ef7-0000-7000-8000-0000000000b2";
@@ -179,6 +243,16 @@ describe("applyCancelledLesson", () => {
 
     expect(isInvalidated(queryClient, keys.membersList)).toBe(false);
     expect(isInvalidated(queryClient, keys.memberDetail)).toBe(false);
+  });
+
+  it("marks the plan of the lesson and the lists of plans as out of date: the class may stop counting (GUS-181)", async () => {
+    const { queryClient, keys } = seededWithLessonPlans();
+
+    await applyCancelledLesson(queryClient, buildCancelledLesson());
+
+    expect(isInvalidated(queryClient, keys.plan)).toBe(true);
+    expect(isInvalidated(queryClient, keys.plans)).toBe(true);
+    expect(isInvalidated(queryClient, keys.otherPlan)).toBe(false);
   });
 
   it("invalidates the assignments of a member nobody mentioned: it does not need to know who was in the lesson", async () => {

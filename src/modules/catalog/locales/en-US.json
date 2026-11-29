@@ -21,7 +21,8 @@
   "courseCount_one": "{{count}} course",
   "courseCount_other": "{{count}} courses",
   "classesUsed": "Classes used in",
-  "classesCountUnavailable": "Class count will be available when the lessons module exists",
+  "classCount_one": "{{count}} class",
+  "classCount_other": "{{count}} classes",
   "material": "Material",
   "status": "Status",
   "openMaterial": "Open material for {{title}}",
@@ -156,7 +157,20 @@
     },
     "classes": {
       "title": "Classes that already used this plan",
-      "empty": "The class history shows up here when the lessons module is available."
+      "columns": {
+        "class": "Class",
+        "course": "Course",
+        "edition": "Edition",
+        "status": "Status"
+      },
+      "archivedClass": "Archived class",
+      "status": {
+        "planned": "Planned",
+        "inProgress": "In progress",
+        "completed": "Completed",
+        "cancelled": "Cancelled"
+      },
+      "empty": "No class has used this plan yet."
     },
     "beforeChange": {
       "title": "Before changing",
