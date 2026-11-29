@@ -8,7 +8,7 @@ import { useListDepartments, useListMembers } from "@api/generated/people/people
 import { ListState } from "@shared/components/ListState";
 import { useDebounce } from "@shared/hooks/useDebounce";
 import { resolveListState } from "@shared/lib/list-state";
-import { scopeOf } from "@shared/lib/permissions";
+import { can, scopeOf } from "@shared/lib/permissions";
 import { Card, Pagination } from "@shared/ui";
 
 import personsIcon from "../../../assets/icons/persons.svg";
@@ -27,6 +27,7 @@ import {
   toListMembersParams,
   withKnownDepartment,
   withMemberFilter,
+  withoutDepartmentFilter,
   withoutMemberFilters,
 } from "../lib/member-filters";
 import { memberDetailPath } from "../lib/member-path";
@@ -53,10 +54,13 @@ export interface AccessPageProps {
  * the same list back. Any filter sends the list back to page 1, and the page on the screen stays
  * while the next one loads (`keepPreviousData`).
  *
- * Departamento (GUS-193) is only for who sees every department (`members.view` "all"; for anyone
- * else `GET /departments` is not even asked): its options are `GET /departments`, and a department
- * of the URL counts only once it is one of them (the list waits for them, so a hand-typed id never
- * shows the wrong list for a moment).
+ * Departamento (GUS-193) is only for who sees every department (`members.view` "all") and manages
+ * invites (`invites.manage`, which `GET /departments` asks for); for anyone else `GET /departments`
+ * is not even asked. Its options are `GET /departments`, and a department of the URL counts only
+ * once it is one of them: the list waits for them, so a hand-typed id never shows the wrong list
+ * for a moment, and a department that does not count (unknown, the departments failed, or not for
+ * this person) leaves the URL, so the list does not change by itself when the departments come
+ * later.
  *
  * Whoever has `members.list` sees the list (the route asks for it); the invite buttons and Validar
  * are only for who manages invites (`invites.manage`). Validar, on a registration waiting for
@@ -114,16 +118,23 @@ export function AccessPage({
   }, [isRowDialogOpen, hasRemovedTrigger]);
 
   const { user } = useAuth();
-  const canFilterByDepartment = scopeOf(user, "members.view") === "all";
+  const canFilterByDepartment =
+    scopeOf(user, "members.view") === "all" && can(user, "invites.manage");
   const departmentsQuery = useListDepartments({ query: { enabled: canFilterByDepartment } });
-  const departments = canFilterByDepartment ? (departmentsQuery.data ?? []) : [];
+  const departments = canFilterByDepartment ? (departmentsQuery.data ?? []) : null;
   const [params, setParams] = useSearchParams();
   const urlFilters = readMemberFilters(params);
   const isWaitingForDepartments =
-    canFilterByDepartment && urlFilters.departmentId !== "" && departmentsQuery.isPending;
+    departments !== null && urlFilters.departmentId !== "" && departmentsQuery.isPending;
   const filters = isWaitingForDepartments
     ? urlFilters
-    : withKnownDepartment(urlFilters, departments);
+    : withKnownDepartment(urlFilters, departments ?? []);
+  const hasDroppedDepartment = filters.departmentId !== urlFilters.departmentId;
+
+  useEffect(() => {
+    if (!hasDroppedDepartment) return;
+    setParams((current) => withoutDepartmentFilter(current), { replace: true });
+  }, [hasDroppedDepartment, setParams]);
 
   // The box keeps what is typed; the URL gets it once the typing stops. An emptied box applies at
   // once: waiting would keep the old term in the applied filters.
@@ -292,7 +303,7 @@ export function AccessPage({
           onSearchChange={setSearchText}
           role={filters.role}
           departmentId={filters.departmentId}
-          departments={canFilterByDepartment ? departments : null}
+          departments={departments}
           status={filters.status}
           onFilterChange={setFilter}
           searchInputRef={searchInputRef}

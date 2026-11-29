@@ -10,6 +10,7 @@ import {
   toListMembersParams,
   withKnownDepartment,
   withMemberFilter,
+  withoutDepartmentFilter,
   withoutMemberFilters,
   type MemberFilterValues,
 } from "../lib/member-filters";
@@ -272,6 +273,22 @@ describe("withoutMemberFilters", () => {
     withoutMemberFilters(params);
 
     expect(params.toString()).toBe("search=Ana");
+  });
+});
+
+describe("withoutDepartmentFilter", () => {
+  it("takes only the department out of the URL: the page and the other filters stay", () => {
+    const params = new URLSearchParams(`role=member&departmentId=${PEDAGOGY.id}&page=3&tab=x`);
+
+    expect(withoutDepartmentFilter(params).toString()).toBe("role=member&page=3&tab=x");
+  });
+
+  it("does not change the URL it was given", () => {
+    const params = new URLSearchParams(`departmentId=${PEDAGOGY.id}`);
+
+    withoutDepartmentFilter(params);
+
+    expect(params.get("departmentId")).toBe(PEDAGOGY.id);
   });
 });
 

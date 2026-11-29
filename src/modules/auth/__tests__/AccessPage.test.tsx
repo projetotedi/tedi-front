@@ -8,7 +8,7 @@ import {
   MemberStatus,
   type InviteListItemDto,
 } from "@api/generated/model";
-import { getListMembersQueryKey } from "@api/generated/people/people";
+import { getListDepartmentsQueryKey, getListMembersQueryKey } from "@api/generated/people/people";
 import { Role } from "@shared/lib/role";
 import { toast } from "@shared/ui";
 
@@ -1470,8 +1470,15 @@ describe("AccessPage", () => {
           permissions: { ...PERMISSIONS_BY_ROLE.coordinator, "members.view": "department" },
         }),
       ],
+      [
+        "a coordinator without invites.manage, which GET /departments asks for",
+        buildMeUser({
+          role: Role.coordinator,
+          permissions: { ...PERMISSIONS_BY_ROLE.coordinator, "invites.manage": "none" },
+        }),
+      ],
     ])(
-      "%s sees no Departamento filter, never asks GET /departments and never sends departmentId, even from the URL",
+      "%s sees no Departamento filter, never asks GET /departments, never sends departmentId and takes it out of the URL",
       async (_who, me) => {
         const onMembersCall = vi.fn<(params: URLSearchParams) => void>();
         const onDepartmentsCall = vi.fn();
@@ -1480,11 +1487,12 @@ describe("AccessPage", () => {
           listDepartmentsHandler({ onCall: onDepartmentsCall }),
         );
 
-        await renderMembersRoute(me, `/members?departmentId=${PEDAGOGY.id}`);
+        const { router } = await renderMembersRoute(me, `/members?departmentId=${PEDAGOGY.id}`);
 
         expect(await screen.findByRole("cell", { name: "Ana Torres" })).toBeInTheDocument();
         expect(screen.getByRole("cell", { name: "Bruno Lima" })).toBeInTheDocument();
         expect(screen.queryByRole("button", { name: /Departamento/ })).not.toBeInTheDocument();
+        await waitFor(() => expect(departmentOfUrl(router.state.location.search)).toBeNull());
         expect(onDepartmentsCall).not.toHaveBeenCalled();
         expect(onMembersCall).toHaveBeenCalled();
         expect(departmentsAsked(onMembersCall).filter((id) => id !== null)).toEqual([]);
@@ -1550,6 +1558,35 @@ describe("AccessPage", () => {
       expect(await optionTexts()).toEqual(["Todos"]);
     });
 
+    it("when GET /departments fails, the department leaves the URL, and a later successful GET /departments does not filter the list", async () => {
+      const onCall = vi.fn<(params: URLSearchParams) => void>();
+      server.use(
+        membersByDepartmentHandler(onCall),
+        listDepartmentsHandler({ error: reviewError(500, "INTERNAL_ERROR") }),
+      );
+      const user = userEvent.setup();
+
+      const { router, queryClient } = await renderMembersRoute(
+        undefined,
+        `/members?departmentId=${TECHNOLOGY.id}`,
+      );
+      expect(await screen.findByRole("cell", { name: "Ana Torres" })).toBeInTheDocument();
+      await waitFor(() => expect(departmentOfUrl(router.state.location.search)).toBeNull());
+      expect(router.state.historyAction).toBe("REPLACE");
+
+      server.use(listDepartmentsHandler());
+      await act(() => queryClient.refetchQueries({ queryKey: getListDepartmentsQueryKey() }));
+      await user.click(screen.getByRole("button", { name: /Departamento/ }));
+      await screen.findByRole("option", { name: "Tecnologia" });
+      await user.keyboard("{Escape}");
+
+      expect(screen.getByRole("button", { name: /Departamento: todos/ })).toBeInTheDocument();
+      expect(screen.getByRole("cell", { name: "Ana Torres" })).toBeInTheDocument();
+      expect(screen.getByRole("cell", { name: "Bruno Lima" })).toBeInTheDocument();
+      expect(departmentOfUrl(router.state.location.search)).toBeNull();
+      expect(departmentsAsked(onCall).filter((id) => id !== null)).toEqual([]);
+    });
+
     it("reads a departmentId that is not a UUID as Todos, with no 400 and without waiting for the departments", async () => {
       const onCall = vi.fn<(params: URLSearchParams) => void>();
       server.use(
@@ -1564,11 +1601,14 @@ describe("AccessPage", () => {
       expect(screen.getByRole("button", { name: /Departamento: todos/ })).toBeInTheDocument();
     });
 
-    it("reads a UUID that is not one of the departments as Todos", async () => {
+    it("reads a UUID that is not one of the departments as Todos, and takes it out of the URL", async () => {
       const onCall = vi.fn<(params: URLSearchParams) => void>();
       server.use(membersByDepartmentHandler(onCall));
 
-      await renderMembersRoute(undefined, `/members?departmentId=${UNKNOWN_DEPARTMENT_ID}`);
+      const { router } = await renderMembersRoute(
+        undefined,
+        `/members?departmentId=${UNKNOWN_DEPARTMENT_ID}`,
+      );
 
       expect(await screen.findByRole("cell", { name: "Ana Torres" })).toBeInTheDocument();
       expect(screen.getByRole("cell", { name: "Bruno Lima" })).toBeInTheDocument();
@@ -1576,6 +1616,8 @@ describe("AccessPage", () => {
       expect(onCall).toHaveBeenCalled();
       expect(departmentsAsked(onCall).filter((id) => id !== null)).toEqual([]);
       expect(screen.getByRole("button", { name: /Departamento: todos/ })).toBeInTheDocument();
+      await waitFor(() => expect(departmentOfUrl(router.state.location.search)).toBeNull());
+      expect(router.state.historyAction).toBe("REPLACE");
     });
   });
 });

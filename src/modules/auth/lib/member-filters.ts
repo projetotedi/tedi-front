@@ -152,6 +152,16 @@ export function withMemberFilter(
   return next;
 }
 
+/**
+ * The URL without the department, and only it: for a department the list did not apply
+ * (`withKnownDepartment`), so the page stays, since the list on it is the one already shown.
+ */
+export function withoutDepartmentFilter(params: URLSearchParams): URLSearchParams {
+  const next = new URLSearchParams(params);
+  next.delete("departmentId");
+  return next;
+}
+
 /** The URL with every filter of the list removed (Limpar filtros). */
 export function withoutMemberFilters(params: URLSearchParams): URLSearchParams {
   const next = new URLSearchParams(params);
