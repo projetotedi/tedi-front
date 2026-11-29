@@ -39,6 +39,7 @@ import {
   LOGGED_ENTRY_ID,
   TECNOLOGIA,
 } from "./bank-fixtures";
+import { MEMBER_PLANNING_CAP_MINUTES } from "./entries-handlers";
 
 /*
  * MSW handlers of the bank of hours over a store with state: a review (validate, adjust, reject)
@@ -485,6 +486,7 @@ export function bankHandlers(store: BankStore, spies: BankSpies = createBankSpie
         return HttpResponse.json({
           member: row.member,
           summary: summaryOfEntries(entries, url, noteOf),
+          planningCapMinutes: MEMBER_PLANNING_CAP_MINUTES,
           entries: { ...paginate(entries, url), total: entries.length },
         });
       }
@@ -492,6 +494,7 @@ export function bankHandlers(store: BankStore, spies: BankSpies = createBankSpie
       return HttpResponse.json({
         member: row.member,
         summary,
+        planningCapMinutes: MEMBER_PLANNING_CAP_MINUTES,
         entries: { ...paginate(entries, url), total: entries.length },
       });
     }),
