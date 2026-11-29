@@ -1,6 +1,11 @@
 import { QueryClient } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it } from "vitest";
 
+import {
+  getGetLessonPlanQueryKey,
+  getListLessonPlanContentsQueryKey,
+  getListLessonPlansQueryKey,
+} from "@api/generated/catalog/catalog";
 import { getGetClassQueryKey } from "@api/generated/classes/classes";
 import {
   getListLessonsCalendarQueryKey,
@@ -75,6 +80,30 @@ describe("invalidateAfterLessonsGenerated", () => {
     expect(isInvalidated(otherDetail)).toBe(false);
     expect(queryClient.getQueryData(otherPreview)).toEqual(buildPreview());
     expect(isInvalidated(otherPreview)).toBe(false);
+  });
+
+  it("invalidates every lesson plan and every list of plans: the plans of the sequence now count the class (GUS-181)", async () => {
+    const plan = getGetLessonPlanQueryKey("01952ef7-0000-7000-8000-0000000000a1");
+    const otherPlan = getGetLessonPlanQueryKey("01952ef7-0000-7000-8000-0000000000a2");
+    const plans = getListLessonPlansQueryKey({ page: 1, limit: 7, sort: "title" });
+    const contents = getListLessonPlanContentsQueryKey({ search: "Jan" });
+    for (const key of [plan, otherPlan, plans, contents]) queryClient.setQueryData(key, {});
+
+    await invalidateAfterLessonsGenerated(queryClient, CLASS_ID);
+
+    expect(isInvalidated(plan)).toBe(true);
+    expect(isInvalidated(otherPlan)).toBe(true);
+    expect(isInvalidated(plans)).toBe(true);
+    expect(isInvalidated(contents)).toBe(true);
+  });
+
+  it("leaves a key that only starts like the lesson plans alone", async () => {
+    const lookalike = ["/lesson-plansx"];
+    queryClient.setQueryData(lookalike, {});
+
+    await invalidateAfterLessonsGenerated(queryClient, CLASS_ID);
+
+    expect(isInvalidated(lookalike)).toBe(false);
   });
 
   it("does not invalidate what is not about lessons, such as the session", async () => {
