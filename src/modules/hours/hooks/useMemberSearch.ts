@@ -22,20 +22,22 @@ export interface MemberSearch {
 
 /**
  * The members of the search of the Banco de horas, for `text`: `GET /members` with `search` after a
- * pause of 300 ms, nothing while the field is empty. The coordination reads the hours of everyone,
- * so the search lists everyone; a director reads only her department (the scope of
- * `hours.viewOthers` comes from `/auth/me`, never from the role), so the search asks for it, and
- * her department comes from her profile (`GET /members/me`), read the first time she types. If that
- * read fails, the list says so and asks to type again: the next text she types, after the pause,
- * reads the profile again.
+ * pause of 300 ms. Nothing is asked while the field is empty and the list is closed; with the list
+ * open (`isOpen`, by the button or the arrows) and nothing typed, it lists the first members, with no
+ * pause. The coordination reads the hours of everyone, so the search lists everyone; a director
+ * reads only her department (the scope of `hours.viewOthers` comes from `/auth/me`, never from the
+ * role), so the search asks for it, and her department comes from her profile (`GET /members/me`),
+ * read the first time she types or opens the list. If that read fails, the list says so and asks to
+ * type again: the next text she types, after the pause, reads the profile again.
  */
-export function useMemberSearch(text: string): MemberSearch {
+export function useMemberSearch(text: string, isOpen: boolean): MemberSearch {
   const { user } = useAuth();
   const term = memberSearchTerm(text);
   const debouncedTerm = useDebounce(term, MEMBER_SEARCH_DEBOUNCE_MS);
   const isDepartmentScope = scopeOf(user, "hours.viewOthers") !== "all";
+  const isActive = term !== "" || isOpen;
 
-  const profile = useGetMyProfile({ query: { enabled: isDepartmentScope && term !== "" } });
+  const profile = useGetMyProfile({ query: { enabled: isDepartmentScope && isActive } });
   const {
     isError: isProfileError,
     isFetching: isProfileFetching,
@@ -65,11 +67,13 @@ export function useMemberSearch(text: string): MemberSearch {
       : { kind: "department", departmentId: profile.data.department?.id ?? null };
   const params = scope === null ? null : memberSearchParams(debouncedTerm, scope);
 
+  // While the pause runs `params` is still the one of the older text (the first members, when the
+  // person has just started to type), so nothing is asked until the term settles.
   const query = useListMembers(params ?? undefined, {
-    query: { enabled: params !== null && term !== "" },
+    query: { enabled: params !== null && isActive && term === debouncedTerm },
   });
 
-  if (term === "") return { status: "idle", members: [], total: 0 };
+  if (!isActive) return { status: "idle", members: [], total: 0 };
   if (scope === null) {
     // While the profile is read again, the search is running, not failed.
     const hasFailed = isProfileError && !isProfileFetching;

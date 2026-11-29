@@ -19,9 +19,10 @@ export interface MemberSearchFieldProps {
 /**
  * "Buscar membro" of the Banco de horas: as the person types, it lists the members whose name or RA
  * has the text (`GET /members`, after the pause), and only picking one of them changes the view.
- * With a member open the field shows her name; typing over it searches again and leaves the view as
- * it is, and emptying the field goes back to Todos. Leaving the field without picking shows the
- * member of the view again (or nothing, in Todos).
+ * The button of the field opens the list with or without a text: with nothing typed it lists the first
+ * members, and with a text, the ones that match it. With a member open the field shows her name;
+ * typing over it searches again and leaves the view as it is, and emptying the field goes back to
+ * Todos. Leaving the field without picking shows the member of the view again (or nothing, in Todos).
  */
 export function MemberSearchField({
   memberId,
@@ -41,7 +42,10 @@ export function MemberSearchField({
     setDraft(null);
   }
 
-  const search = useMemberSearch(draft ?? "");
+  // The search asks with nothing typed only while the list is open.
+  const [isOpen, setIsOpen] = useState(false);
+
+  const search = useMemberSearch(draft ?? "", isOpen);
   const items = useMemo(
     () =>
       search.members.map((member) => ({
@@ -86,6 +90,7 @@ export function MemberSearchField({
       selectedKey={memberId}
       onSelectionChange={onSelectionChange}
       status={search.status}
+      onOpenChange={setIsOpen}
       statusMessages={{
         idle: t("bank.memberSearch.idle"),
         loading: t("bank.memberSearch.loading"),

@@ -53,6 +53,20 @@ function searchField() {
   return screen.getByRole("combobox", { name: "Buscar membro" });
 }
 
+/**
+ * The button of the field, which opens the list with or without a text. React Aria gives it the
+ * `aria-label` "Show suggestions" (in the language of the browser) and, while the list is open,
+ * hides it with the rest of the page, so then it has no accessible name, though a click still
+ * reaches it: it is found by that attribute.
+ */
+function searchButton(): HTMLElement {
+  const button = screen
+    .getAllByRole("button", { hidden: true })
+    .find((candidate) => /suggestions|sugest/i.test(candidate.getAttribute("aria-label") ?? ""));
+  if (button === undefined) throw new Error("The button of Buscar membro is not on the screen.");
+  return button;
+}
+
 /** What the live regions of the page say: the search says what it found in one of them. */
 function announcements(): string[] {
   return screen.getAllByRole("status").map((region) => region.textContent ?? "");
@@ -219,6 +233,67 @@ describe("HoursPage", () => {
     expect(requestsTo(spies, "GET", "/hours/overview")).toHaveLength(overviewReads);
     expect(bodyRows(await membersTable())).toHaveLength(4);
     expect(screen.getByRole("button", { name: "Exportar relatório" })).toBeInTheDocument();
+  });
+
+  it("opens the list with the first members when the person presses the button of the field with nothing typed", async () => {
+    const user = userEvent.setup();
+    const spies = createBankSpies();
+    const { router } = await renderHoursPage({ spies });
+    await within(await membersTable()).findByText("Beatriz Nunes");
+    // Nothing is asked until the person opens the list.
+    expect(requestsTo(spies, "GET", "/members")).toEqual([]);
+
+    await user.click(searchButton());
+
+    expect(await screen.findByRole("option", { name: "Beatriz Nunes" })).toBeInTheDocument();
+    expect(screen.getByRole("listbox")).toBeInTheDocument();
+    const reads = requestsTo(spies, "GET", "/members");
+    expect(reads).toHaveLength(1);
+    expect(Object.fromEntries(reads[0].url.searchParams)).toEqual({ limit: "20" });
+    // Opening the list picks nobody: the screen is the same.
+    expect(searchOf(router.state.location).has("member")).toBe(false);
+  });
+
+  it("keeps the list open, saying Buscando membros…, while the first members are on their way", async () => {
+    const user = userEvent.setup();
+    const gate = createDeferred();
+    await renderHoursPage({
+      extraHandlers: [
+        http.get("*/members", async () => {
+          await gate.promise;
+        }),
+      ],
+    });
+    await within(await membersTable()).findByText("Beatriz Nunes");
+
+    await user.click(searchButton());
+
+    const listbox = await screen.findByRole("listbox");
+    expect(within(listbox).getByText("Buscando membros…")).toBeInTheDocument();
+
+    gate.resolve();
+
+    expect(await screen.findByRole("option", { name: "Beatriz Nunes" })).toBeInTheDocument();
+    expect(screen.getByRole("listbox")).toBeInTheDocument();
+  });
+
+  it("opens the list again with what was typed when the person presses the button", async () => {
+    const user = userEvent.setup();
+    await renderHoursPage();
+    await within(await membersTable()).findByText("Beatriz Nunes");
+
+    await user.type(searchField(), "Bea");
+    await screen.findByRole("option", { name: "Beatriz Nunes" });
+    // The button closes the list and opens it again: the text typed stays in the field.
+    await user.click(searchButton());
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+    expect(searchField()).toHaveValue("Bea");
+
+    await user.click(searchButton());
+
+    expect(await screen.findByRole("option", { name: "Beatriz Nunes" })).toBeInTheDocument();
+    expect(optionNames()).toEqual(["Beatriz Nunes"]);
+    expect(searchField()).toHaveValue("Bea");
   });
 
   it("finds a member by the RA", async () => {
@@ -968,6 +1043,29 @@ describe("HoursPage", () => {
 
     expect(searchOf(router.state.location).get("member")).toBe(DIEGO_ID);
     expect(await within(viewGroup()).findByText("Diego Alves")).toBeInTheDocument();
+  });
+
+  it("lists the approved members of the director's department when she opens the list with nothing typed", async () => {
+    const user = userEvent.setup();
+    const spies = createBankSpies();
+    await renderHoursPage({
+      user: director(),
+      store: createBankStore("department"),
+      spies,
+    });
+    await within(await membersTable()).findByText("Beatriz Nunes");
+    expect(requestsTo(spies, "GET", "/members/me")).toEqual([]);
+
+    await user.click(searchButton());
+
+    await screen.findByRole("option", { name: "Beatriz Nunes" });
+    expect(requestsTo(spies, "GET", "/members/me")).toHaveLength(1);
+    const [read] = requestsTo(spies, "GET", "/members");
+    expect(Object.fromEntries(read.url.searchParams)).toEqual({
+      limit: "20",
+      departmentId: TECNOLOGIA.id,
+      registrationStatus: "approved",
+    });
   });
 
   it("reads the director's profile again when she types after it failed", async () => {
