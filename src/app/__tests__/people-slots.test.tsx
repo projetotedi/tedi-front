@@ -490,6 +490,23 @@ describe("the actions of the header of the sheet of a member, filled by the app"
     return container;
   }
 
+  it.each([
+    [
+      "an inactive member",
+      { status: "inactive", exitDate: "2026-10-01", exitReason: "Formou-se." },
+    ],
+    ["a member without access", { accessEnabled: false }],
+  ] as const)(
+    "offers no + Nova alocação on the sheet of %s (GUS-204)",
+    async (_label, overrides) => {
+      await renderMember({
+        handlers: [getMemberHandler({ member: buildMemberDetail(overrides) })],
+      });
+
+      expect(screen.queryByRole("button", { name: /Nova alocação/ })).not.toBeInTheDocument();
+    },
+  );
+
   it("puts the actions in the order of the Figma: Inativar, Editar membro, + Lançar horas, + Nova alocação, in one container", async () => {
     await renderMember();
 

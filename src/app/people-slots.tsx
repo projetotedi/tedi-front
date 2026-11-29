@@ -26,7 +26,8 @@ import type { PeopleRouteSlots } from "@modules/people";
  *   coluna principal; "Banco de horas" do `hours` e "Presença" do `attendance`, na lateral;
  * - no cabeçalho da ficha do membro (GUS-192), depois de "Editar membro", na ordem do Figma: "+ Lançar
  *   horas" do `hours` (só com `hours.logForOthers`, e nunca na própria ficha de quem está logado) e
- *   "+ Nova alocação" do `assignments` (só com `assignments.create`), os dois com o membro fixo. Só são pedidos depois que o membro foi lido:
+ *   "+ Nova alocação" do `assignments` (só com `assignments.create`, e só para membro ativo: a API
+ *   recusa o inativo com 409 `MEMBER_INACTIVE`, GUS-204), os dois com o membro fixo. Só são pedidos depois que o membro foi lido:
  *   para a diretora, um membro de outro departamento é o 403 `FORBIDDEN_SCOPE` da ficha, e aí não
  *   aparece botão nenhum.
  *
@@ -45,7 +46,7 @@ export const peopleRouteSlots: PeopleRouteSlots = {
   renderMemberActions: (member) => (
     <>
       <LogHoursForMemberButton member={member} />
-      <NewAssignmentButton member={member} />
+      {member.active ? <NewAssignmentButton member={{ id: member.id, name: member.name }} /> : null}
     </>
   ),
   renderMemberAssignments: (memberId) => <MemberAssignmentsCard memberId={memberId} />,

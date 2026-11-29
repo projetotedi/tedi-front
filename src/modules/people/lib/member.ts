@@ -63,3 +63,21 @@ export function isActiveApprovedMember(
     member.registrationStatus === MemberRegistrationStatus.approved
   );
 }
+
+/**
+ * Whether the member can still take part in lessons (GUS-204): the same rule the API checks before
+ * an assignment (409 `MEMBER_INACTIVE` otherwise, `isActiveMember` of the back): still in the
+ * project, with access, and with a registration that is not pending or rejected (a person without
+ * registration, as the seeded coordinator, counts). The actions of other modules that the API
+ * refuses for an inactive member read it.
+ */
+export function isActiveMember(
+  member: Pick<MemberDetailResponseDto, "status" | "accessEnabled" | "registrationStatus">,
+): boolean {
+  return (
+    member.status === MemberStatus.active &&
+    member.accessEnabled &&
+    member.registrationStatus !== MemberRegistrationStatus.pending &&
+    member.registrationStatus !== MemberRegistrationStatus.rejected
+  );
+}
