@@ -217,7 +217,7 @@ function LessonPlanView({ plan, openEditOnMount }: LessonPlanViewProps): ReactEl
         <div className="flex min-w-0 flex-col gap-5">
           <LessonPlanDataCard plan={plan} />
           <LessonPlanUsageCard usedIn={plan.usedIn} />
-          <LessonPlanClassesCard />
+          <LessonPlanClassesCard usedInClasses={plan.usedInClasses} />
         </div>
         <LessonPlanSideCards plan={plan} />
       </div>

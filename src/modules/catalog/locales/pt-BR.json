@@ -156,7 +156,20 @@
     },
     "classes": {
       "title": "Turmas que já usaram este plano",
-      "empty": "O histórico de turmas aparece aqui quando o módulo de aulas estiver disponível."
+      "columns": {
+        "class": "Turma",
+        "course": "Curso",
+        "edition": "Edição",
+        "status": "Status"
+      },
+      "archivedClass": "Turma arquivada",
+      "status": {
+        "planned": "Planejada",
+        "inProgress": "Em andamento",
+        "completed": "Encerrada",
+        "cancelled": "Cancelada"
+      },
+      "empty": "Nenhuma turma usou este plano ainda."
     },
     "beforeChange": {
       "title": "Antes de alterar",

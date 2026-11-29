@@ -156,7 +156,20 @@
     },
     "classes": {
       "title": "Classes that already used this plan",
-      "empty": "The class history shows up here when the lessons module is available."
+      "columns": {
+        "class": "Class",
+        "course": "Course",
+        "edition": "Edition",
+        "status": "Status"
+      },
+      "archivedClass": "Archived class",
+      "status": {
+        "planned": "Planned",
+        "inProgress": "In progress",
+        "completed": "Completed",
+        "cancelled": "Cancelled"
+      },
+      "empty": "No class has used this plan yet."
     },
     "beforeChange": {
       "title": "Before changing",

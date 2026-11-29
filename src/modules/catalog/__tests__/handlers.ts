@@ -3,6 +3,7 @@ import { http, HttpResponse } from "msw";
 import {
   CourseCategory,
   CourseStatus,
+  LessonPlanClassStatus,
   LessonPlanUsageStatus,
   type ApiFieldErrorDto,
   type ArchiveDto,
@@ -15,6 +16,7 @@ import {
   type CreateCourseDto,
   type CreateLessonPlanDto,
   type DuplicateCourseDto,
+  type LessonPlanClassItemResponseDto,
   type LessonPlanDetailDto,
   type LessonPlanResponseDto,
   type LessonPlanUsageResponseDto,
@@ -154,6 +156,28 @@ export const COURSE_SMARTPHONES = {
 } as const;
 
 export const COURSE_ID = COURSE_SOCIAL_NETWORKS.courseId;
+
+export const CLASS_T1_ID = "01952ef7-0000-7000-8000-0000000000d1";
+
+/**
+ * An item of `usedInClasses` of the detail of a plan: the class T1 of 2026.1, in progress, in the
+ * course Redes Sociais com Segurança, with no name of its own (the code is what identifies it).
+ */
+export function buildLessonPlanClass(
+  overrides: Partial<LessonPlanClassItemResponseDto> = {},
+): LessonPlanClassItemResponseDto {
+  return {
+    classId: CLASS_T1_ID,
+    classCode: "T1",
+    className: null,
+    ...COURSE_SOCIAL_NETWORKS,
+    editionId: "01952ef7-0000-7000-8000-0000000000e1",
+    editionName: "2026.1",
+    classStatus: LessonPlanClassStatus.in_progress,
+    classArchivedAt: null,
+    ...overrides,
+  };
+}
 
 /**
  * An item of the sequence of a course (`GET /courses/:id/lesson-plans`): "Conhecendo o WhatsApp",
