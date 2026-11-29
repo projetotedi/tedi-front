@@ -15,9 +15,6 @@ import { formatPhone } from "../lib/format";
 import { EmptyValue } from "./EmptyValue";
 import { LINK_CLASSES } from "./link-classes";
 
-const CLICKABLE_ROW_CLASS =
-  "hover:shadow-[inset_3px_0_0_var(--accent)] focus-within:shadow-[inset_3px_0_0_var(--accent)]";
-
 type StudentRow = StudentListItemResponseDto | StudentByEnrollmentItemResponseDto;
 
 export interface StudentsTableProps {
@@ -138,7 +135,6 @@ export function StudentsTable({
       rows={students}
       rowKey={(student) => student.id}
       onRowClick={(student) => navigate(`/students/${student.id}`)}
-      rowClassName={CLICKABLE_ROW_CLASS}
       caption={caption}
     />
   );

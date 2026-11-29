@@ -26,10 +26,20 @@ function joinClasses(...classes: Array<string | undefined>): string {
   return classes.filter(Boolean).join(" ");
 }
 
-// A primeira e a última coluna encostam nas bordas do cartão; as do meio deixam 10px de cada lado
-// (20px entre colunas, como no Figma).
-const HEADER_CLASS = "px-2.5 pb-3 text-xs font-semibold text-muted first:pl-0 last:pr-0";
-const CELL_CLASS = "px-2.5 py-2.5 text-base text-foreground first:pl-0 last:pr-0";
+// As colunas do meio deixam 10px de cada lado (20px entre colunas, como no Figma). Numa tabela sem
+// destaque a primeira e a última encostam nas bordas do cartão; na de linhas clicáveis, cujo fundo
+// azul vai de uma borda à outra, elas deixam 12px por dentro (cabeçalho junto), para o texto não
+// colar na borda do destaque.
+const HEADER_CLASS = "px-2.5 pb-3 text-xs font-semibold text-muted";
+const CELL_CLASS = "px-2.5 py-2.5 text-base text-foreground";
+const EDGE_CLASS = "first:pl-0 last:pr-0";
+const CLICKABLE_EDGE_CLASS = "first:pl-3 last:pr-3";
+
+// O destaque da linha clicável é só o fundo, sem barra lateral: no hover do mouse e quando o foco
+// do teclado está num link ou botão dela (`:focus-visible`, que um clique não dá). O foco em si é
+// desenhado pelo elemento focado.
+const CLICKABLE_ROW_CLASS =
+  "cursor-pointer transition-colors hover:bg-tedi-info-subtle has-focus-visible:bg-tedi-info-subtle";
 
 export function DataTable<T>({
   columns,
@@ -41,6 +51,8 @@ export function DataTable<T>({
   emptyMessage,
   tableClassName,
 }: DataTableProps<T>) {
+  const edgeClass = onRowClick ? CLICKABLE_EDGE_CLASS : EDGE_CLASS;
+
   return (
     // `relative` makes the scroller the containing block of the `sr-only` texts of the cells and the
     // caption (they are positioned absolutely): without it a table that scrolls sideways on a narrow
@@ -54,7 +66,7 @@ export function DataTable<T>({
               <th
                 key={column.header}
                 scope="col"
-                className={joinClasses(HEADER_CLASS, column.headerClassName)}
+                className={joinClasses(HEADER_CLASS, edgeClass, column.headerClassName)}
               >
                 {column.headerContent ?? column.header}
               </th>
@@ -74,8 +86,7 @@ export function DataTable<T>({
                 key={rowKey(row)}
                 className={joinClasses(
                   "border-t border-tedi-divider",
-                  onRowClick &&
-                    "group cursor-pointer transition-colors hover:bg-tedi-info-subtle focus-within:bg-tedi-info-subtle",
+                  onRowClick && CLICKABLE_ROW_CLASS,
                   rowClassName,
                 )}
                 onClick={
@@ -101,7 +112,10 @@ export function DataTable<T>({
                 }
               >
                 {columns.map((column) => (
-                  <td key={column.header} className={joinClasses(CELL_CLASS, column.cellClassName)}>
+                  <td
+                    key={column.header}
+                    className={joinClasses(CELL_CLASS, edgeClass, column.cellClassName)}
+                  >
                     {column.render(row)}
                   </td>
                 ))}

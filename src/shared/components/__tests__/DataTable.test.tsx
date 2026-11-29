@@ -91,6 +91,53 @@ describe("DataTable", () => {
     expect(screen.getByRole("cell", { name: "Ana" })).toHaveClass("text-base", "text-foreground");
   });
 
+  it("lets the first and the last column touch the edges of the card when the rows are not clickable", () => {
+    render(
+      <DataTable
+        columns={[...COLUMNS, { header: "Papel", render: () => "Membro" }]}
+        rows={[{ id: "1", name: "Ana" }]}
+        rowKey={(row) => row.id}
+      />,
+    );
+
+    expect(screen.getByRole("columnheader", { name: "Nome" })).toHaveClass("first:pl-0");
+    expect(screen.getByRole("cell", { name: "Ana" })).toHaveClass("first:pl-0");
+    expect(screen.getByRole("cell", { name: "Membro" })).toHaveClass("last:pr-0");
+  });
+
+  it("keeps the first and the last column 12px off the edges of a clickable row, header too", () => {
+    render(
+      <DataTable
+        columns={[...COLUMNS, { header: "Papel", render: () => "Membro" }]}
+        rows={[{ id: "1", name: "Ana" }]}
+        rowKey={(row) => row.id}
+        onRowClick={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole("columnheader", { name: "Nome" })).toHaveClass("first:pl-3");
+    expect(screen.getByRole("columnheader", { name: "Nome" })).not.toHaveClass("first:pl-0");
+    expect(screen.getByRole("cell", { name: "Ana" })).toHaveClass("first:pl-3");
+    expect(screen.getByRole("cell", { name: "Membro" })).toHaveClass("last:pr-3");
+  });
+
+  it("highlights a clickable row on hover and on keyboard focus only, with no bar on the side", () => {
+    render(
+      <DataTable
+        columns={COLUMNS}
+        rows={[{ id: "1", name: "Ana" }]}
+        rowKey={(row) => row.id}
+        onRowClick={vi.fn()}
+      />,
+    );
+
+    const row = screen.getByRole("row", { name: "Ana" });
+    expect(row).toHaveClass("hover:bg-tedi-info-subtle", "has-focus-visible:bg-tedi-info-subtle");
+    // `focus-within` would keep the row highlighted after a click on one of its buttons.
+    expect(row.className).not.toContain("focus-within");
+    expect(row.className).not.toContain("shadow");
+  });
+
   it("scrolls sideways inside its own box, which holds the sr-only texts so they cannot widen the page", () => {
     render(
       <DataTable

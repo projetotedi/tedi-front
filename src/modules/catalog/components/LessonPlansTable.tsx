@@ -51,8 +51,7 @@ export function LessonPlansTable({
     {
       header: t("lessonPlan").toLocaleUpperCase(),
       headerClassName: "w-[22%]",
-      cellClassName:
-        "relative w-[22%] pl-0 before:absolute before:inset-y-0 before:left-0 before:w-[3px] before:bg-accent before:opacity-0 before:content-[''] group-hover:before:opacity-100",
+      cellClassName: "w-[22%]",
       render: (plan) => (
         <Link
           to={`/lesson-plans/${plan.id}`}
