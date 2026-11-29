@@ -4,7 +4,12 @@ import { http, HttpResponse } from "msw";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { getGetMemberHoursQueryKey } from "@api/generated/hours/hours";
-import { LessonStatus, type LessonResponseDto, type MeResponseDto } from "@api/generated/model";
+import {
+  LessonStatus,
+  type LessonResponseDto,
+  type MemberAttendanceResponseDto,
+  type MeResponseDto,
+} from "@api/generated/model";
 import { Role } from "@shared/lib/role";
 
 import { LessonAttendanceCard } from "../components/LessonAttendanceCard";
@@ -19,6 +24,7 @@ import {
   MONITOR_ID,
   STUDENT_NAMES,
   TEACHER_ID,
+  USER_ID,
 } from "./handlers";
 import { renderWithProviders, server, setupAttendanceTestServer } from "./test-utils";
 
@@ -64,6 +70,34 @@ function mockMobile() {
 async function openMembers() {
   await user.click(screen.getByRole("tab", { name: /(Monitores e professores|Membros) \(2\)/ }));
   await screen.findByText("Diego Almeida");
+}
+
+/** Diego Almeida, the monitor, signed present by the teacher at 11:05. */
+function signedMonitor(overrides: Partial<MemberAttendanceResponseDto> = {}) {
+  const members = buildMembers();
+  members[1] = {
+    ...members[1],
+    status: "present",
+    confirmedBy: { id: TEACHER_ID, name: "Beatriz Nunes" },
+    confirmedAt: "2026-03-10T14:05:00.000Z",
+    ...overrides,
+  };
+  return attendanceApi({ members });
+}
+
+async function openMonitorCorrection() {
+  await user.click(screen.getByRole("button", { name: "Corrigir a presença de Diego Almeida" }));
+  return within(await screen.findByRole("dialog", { name: "Corrigir presença" }));
+}
+
+function correctionBody(entry: { status: "present" | "absent"; reason?: string }) {
+  return [
+    {
+      method: "PUT",
+      path: expect.stringContaining(`/lessons/${LESSON_ID}/attendance/members`),
+      body: { entries: [{ assignmentId: "assignment-1", ...entry }] },
+    },
+  ];
 }
 
 describe("student roll call", () => {
@@ -281,23 +315,100 @@ describe("member attendance", () => {
     expect(screen.queryByRole("group", { name: /Carla/ })).not.toBeInTheDocument();
   });
 
-  it("corrects a member without asking for a reason", async () => {
-    const members = buildMembers();
-    members[1] = {
-      ...members[1],
-      status: "present",
-      confirmedBy: { id: TEACHER_ID, name: "Beatriz Nunes" },
-      confirmedAt: "2026-03-10T14:05:00.000Z",
-    };
-    const { api } = await renderCard({ api: attendanceApi({ members }) });
+  it("corrects a member without a reason, and sends no reason", async () => {
+    const { api } = await renderCard({ api: signedMonitor() });
     await openMembers();
-    await user.click(screen.getByRole("button", { name: "Corrigir a presença de Diego Almeida" }));
-    const dialog = within(await screen.findByRole("dialog", { name: "Corrigir presença" }));
-    expect(dialog.queryByRole("textbox")).not.toBeInTheDocument();
+    const dialog = await openMonitorCorrection();
+    const reason = dialog.getByRole("textbox", { name: "Motivo (opcional)" });
+    expect(reason).not.toBeRequired();
+    expect(reason).toHaveAccessibleDescription(
+      "Fica no histórico de correções, visível só para quem pode corrigir presenças.",
+    );
+    expect(dialog.getByRole("radio", { name: "Ausente" })).toBeChecked();
+    await user.click(dialog.getByRole("button", { name: "Salvar correção" }));
+
+    expect(await screen.findByText("Presença corrigida")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(api.calls).toStrictEqual(correctionBody({ status: "absent" }));
+  });
+
+  it("sends no reason when the field has only spaces", async () => {
+    const { api } = await renderCard({ api: signedMonitor() });
+    await openMembers();
+    const dialog = await openMonitorCorrection();
+    await user.type(dialog.getByRole("textbox", { name: "Motivo (opcional)" }), "   ");
     await user.click(dialog.getByRole("button", { name: "Salvar correção" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    expect(api.calls[0].body).toEqual({
-      entries: [{ assignmentId: "assignment-1", status: "absent" }],
+    expect(api.calls).toStrictEqual(correctionBody({ status: "absent" }));
+  });
+
+  it("sends the typed reason, trimmed, and shows it in the history of the correction", async () => {
+    const { api } = await renderCard({ api: signedMonitor() });
+    await openMembers();
+    const first = await openMonitorCorrection();
+    expect(first.queryByRole("region", { name: "Histórico de correções" })).not.toBeInTheDocument();
+    await user.type(
+      first.getByRole("textbox", { name: "Motivo (opcional)" }),
+      "  Marcado por engano: o monitor não veio.  ",
+    );
+    await user.click(first.getByRole("button", { name: "Salvar correção" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(api.calls).toStrictEqual(
+      correctionBody({ status: "absent", reason: "Marcado por engano: o monitor não veio." }),
+    );
+
+    const again = await openMonitorCorrection();
+    const history = within(again.getByRole("region", { name: "Histórico de correções" }));
+    const [item] = history.getAllByRole("listitem");
+    expect(
+      within(item).getByText("De Presente para Ausente por Ana Coordenadora · 11:20"),
+    ).toBeInTheDocument();
+    expect(within(item).getByText("Marcado por engano: o monitor não veio.")).toBeInTheDocument();
+  });
+
+  it("shows the earlier corrections of a member, with the reason only when there is one", async () => {
+    await renderCard({
+      api: signedMonitor({
+        corrections: [
+          {
+            id: "correction-a",
+            fromStatus: "present",
+            toStatus: "absent",
+            correctedBy: { id: USER_ID, name: "Ana Coordenadora" },
+            correctedAt: "2026-03-10T14:10:00.000Z",
+            reason: null,
+          },
+          {
+            id: "correction-b",
+            fromStatus: "absent",
+            toStatus: "present",
+            correctedBy: null,
+            correctedAt: "2026-03-10T14:15:00.000Z",
+            reason: "Chegou atrasado, mas deu a aula.",
+          },
+        ],
+      }),
     });
+    await openMembers();
+    const dialog = await openMonitorCorrection();
+    const history = within(dialog.getByRole("region", { name: "Histórico de correções" }));
+    const [withoutReason, withReason] = history.getAllByRole("listitem");
+    expect(withoutReason).toHaveTextContent(
+      /^De Presente para Ausente por Ana Coordenadora · 11:10$/,
+    );
+    expect(withReason).toHaveTextContent(
+      /^De Ausente para Presente por Pessoa removida · 11:15Chegou atrasado, mas deu a aula\.$/,
+    );
+  });
+
+  it("refuses a reason over 500 characters and sends nothing", async () => {
+    const { api } = await renderCard({ api: signedMonitor() });
+    await openMembers();
+    const dialog = await openMonitorCorrection();
+    await user.click(dialog.getByRole("textbox", { name: "Motivo (opcional)" }));
+    await user.paste("a".repeat(501));
+    await user.click(dialog.getByRole("button", { name: "Salvar correção" }));
+    expect(await dialog.findByText("Use no máximo 500 caracteres.")).toBeInTheDocument();
+    expect(api.calls).toEqual([]);
   });
 });

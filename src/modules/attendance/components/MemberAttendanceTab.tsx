@@ -14,6 +14,7 @@ import type { RollCallDraft } from "../hooks/useRollCallDraft";
 import { toAttendanceError } from "../lib/attendance-errors";
 import { invalidateMemberAttendance } from "../lib/attendance-queries";
 import type { RollCallEntry, RollCallRow } from "../lib/roll-call";
+import { toMemberCorrectionEntry } from "../schemas/attendance-forms.schema";
 import { CorrectAttendanceDialog } from "./CorrectAttendanceDialog";
 import { RollCallPanel } from "./RollCallPanel";
 
@@ -122,14 +123,15 @@ export function MemberAttendanceTab({
           status={correcting.status}
           signedBy={correcting.confirmedBy?.name ?? null}
           signedAt={correcting.confirmedAt}
+          corrections={correcting.corrections}
           isSaving={confirm.isPending}
           error={confirm.isError ? toAttendanceError(confirm.error) : null}
           onClose={() => setCorrectingId(null)}
-          onSubmit={({ status }) =>
+          onSubmit={(values) =>
             confirm.mutate(
               {
                 id: lesson.id,
-                data: { entries: [{ assignmentId: correcting.assignmentId, status }] },
+                data: { entries: [toMemberCorrectionEntry(correcting.assignmentId, values)] },
               },
               {
                 onSuccess: () => {

@@ -129,6 +129,8 @@
     "newStatus": "New status",
     "reason": "Reason for the correction",
     "reasonHelp": "Required. It stays in the history of the roll call.",
+    "optionalReason": "Reason (optional)",
+    "optionalReasonHelp": "It stays in the correction history, seen only by those who can correct attendance.",
     "notice": {
       "student": "The correction is recorded with who made it, when and what changed.",
       "member": "Marking present generates the lesson hours; marking absent reverses them."

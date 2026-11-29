@@ -138,6 +138,8 @@
     "newStatus": "Nova situação",
     "reason": "Motivo da correção",
     "reasonHelp": "Obrigatório. Fica no histórico da chamada.",
+    "optionalReason": "Motivo (opcional)",
+    "optionalReasonHelp": "Fica no histórico de correções, visível só para quem pode corrigir presenças.",
     "notice": {
       "student": "A correção fica registrada com quem corrigiu, quando e o que mudou.",
       "member": "Marcar presença gera as horas da aula; marcar ausência estorna essas horas."
