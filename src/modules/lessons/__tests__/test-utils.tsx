@@ -12,7 +12,7 @@ import i18n from "@shared/i18n";
 import { toast, ToastProvider } from "@shared/ui";
 
 import "../index";
-import { createLessonsRoutes } from "../routes";
+import { createLessonsRoutes, type LessonsRouteSlots } from "../routes";
 import { buildMeUser, listLessonAssignmentsHandler, meHandler } from "./handlers";
 
 /**
@@ -140,8 +140,18 @@ export function expectNoRequestBesidesSession(queryClient: QueryClient): void {
   }
 }
 
-export const lessonsRoutes = createLessonsRoutes({
+/**
+ * The slots of the screen of a lesson as the tests of this module fill them: a mark where each card of
+ * another module goes, and no teacher (the field shows the dash). The composition with the real cards
+ * is tested in `app/__tests__/lessons-slots.test.tsx`.
+ */
+export const testLessonsRouteSlots: LessonsRouteSlots = {
   renderAttendance: () => <p>Chamada (slot)</p>,
   renderAttendanceAlert: () => null,
   renderAttendanceAction: () => null,
-});
+  renderRecord: () => <p>Registro (slot)</p>,
+  renderCoverage: () => <p>Cobertura da aula (slot)</p>,
+  renderTeacher: () => null,
+};
+
+export const lessonsRoutes = createLessonsRoutes(testLessonsRouteSlots);

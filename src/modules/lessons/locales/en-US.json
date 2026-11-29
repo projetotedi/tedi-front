@@ -326,7 +326,6 @@
     "notFoundTitle": "Lesson not found",
     "notFoundDescription": "This lesson does not exist or was removed. Go back to the list and pick another.",
     "backToList": "Back to lessons",
-    "comingSoon": "Coming soon",
     "breadcrumb": {
       "label": "Breadcrumb",
       "lessons": "Lessons",
@@ -379,12 +378,6 @@
         "rescheduleNote": "Rescheduling note",
         "cancelReason": "Reason for cancelling"
       }
-    },
-    "coverage": {
-      "title": "Lesson coverage"
-    },
-    "record": {
-      "title": "Record"
     }
   }
 }

@@ -1,4 +1,4 @@
-import type { ReactElement } from "react";
+import type { ReactElement, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { LessonResponseDto } from "@api/generated/model";
@@ -10,6 +10,8 @@ import { PermissionLink } from "./PermissionLink";
 
 export interface LessonDataCardProps {
   lesson: LessonResponseDto;
+  /** The value of Professor(a), which the screen gets from `assignments` by slot. A dash without it. */
+  teacher?: ReactNode;
 }
 
 /**
@@ -27,9 +29,11 @@ export interface LessonDataCardProps {
  * - "Material" is always a dash today: the reference to the plan (`LessonPlanRefDto`) has no link to
  *   the material, and asking for the plan would be a second request (the screen is one). The way to
  *   the material is the link of the plan.
- * - "Professor(a)" is a dash until the allocation of members shows on this screen (E5).
+ * - "Professor(a)" is the confirmed teacher, which `GET /lessons/:id` does not name (it only counts
+ *   her in `coverage`): the screen hands it in `teacher`, from the allocation (`assignments`, by
+ *   slot), and this card only places it.
  */
-export function LessonDataCard({ lesson }: LessonDataCardProps): ReactElement {
+export function LessonDataCard({ lesson, teacher = null }: LessonDataCardProps): ReactElement {
   const { t, i18n } = useTranslation("lessons");
   const { lessonPlan } = lesson;
 
@@ -77,7 +81,7 @@ export function LessonDataCard({ lesson }: LessonDataCardProps): ReactElement {
         { label: t("detail.data.fields.expectedStudents"), value: lesson.expectedStudents },
         { label: t("detail.data.fields.expectedMonitors"), value: lesson.expectedMonitors },
         { label: t("detail.data.fields.subject"), value: lesson.subject, fullWidth: true },
-        { label: t("detail.data.fields.teacher"), value: null },
+        { label: t("detail.data.fields.teacher"), value: teacher },
         { label: t("detail.data.fields.postNotes"), value: lesson.postNotes, fullWidth: true },
       ]}
     />

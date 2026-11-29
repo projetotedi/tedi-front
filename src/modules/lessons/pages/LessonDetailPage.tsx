@@ -6,7 +6,6 @@ import { useGetLesson } from "@api/generated/lessons/lessons";
 import { LessonStatus, type LessonResponseDto } from "@api/generated/model";
 import { Alert, Button, Card, Skeleton } from "@shared/ui";
 
-import { ComingSoonCard } from "../components/ComingSoonCard";
 import { LessonBreadcrumb } from "../components/LessonBreadcrumb";
 import { LessonChangesCard } from "../components/LessonChangesCard";
 import { LessonDataCard } from "../components/LessonDataCard";
@@ -63,10 +62,22 @@ function LessonNotFound(): ReactElement {
   );
 }
 
+/**
+ * What the screen of a lesson shows that belongs to other modules, filled by `app/`: the roll call
+ * ("Chamada", its notice and its button) and "Registro" are of `attendance`; "Cobertura da aula" and
+ * the value of the field Professor(a) of "Dados da aula" are of `assignments`. `lessons` imports
+ * neither, since both depend on the lessons and not the other way around.
+ */
 export interface LessonDetailSlots {
   renderAttendance: (lesson: LessonResponseDto) => ReactNode;
   renderAttendanceAlert: (lesson: LessonResponseDto) => ReactNode;
   renderAttendanceAction: (lesson: LessonResponseDto) => ReactNode;
+  /** "Registro": the state of the roll call of the students and of the presence of the members. */
+  renderRecord: (lesson: LessonResponseDto) => ReactNode;
+  /** "Cobertura da aula": who is confirmed in the lesson against who is expected. */
+  renderCoverage: (lesson: LessonResponseDto) => ReactNode;
+  /** The value of Professor(a) in "Dados da aula": the confirmed teacher. A dash when it is empty. */
+  renderTeacher: (lesson: LessonResponseDto) => ReactNode;
 }
 
 /**
@@ -90,7 +101,6 @@ function LessonDetailView({
   lesson: LessonResponseDto;
   slots: LessonDetailSlots;
 }): ReactElement {
-  const { t } = useTranslation("lessons");
   const changesRef = useRef<HTMLDivElement>(null);
   const [focusChanges, setFocusChanges] = useState(false);
   const isCancelled = lesson.status === LessonStatus.cancelled;
@@ -114,14 +124,14 @@ function LessonDetailView({
       {slots.renderAttendanceAlert(lesson)}
       <div className={TWO_COLUMNS}>
         <div className="flex min-w-0 flex-col gap-5">
-          <LessonDataCard lesson={lesson} />
+          <LessonDataCard lesson={lesson} teacher={slots.renderTeacher(lesson)} />
           {slots.renderAttendance(lesson)}
-          <ComingSoonCard title={t("detail.record.title")} />
+          {slots.renderRecord(lesson)}
         </div>
         <div className="flex min-w-0 flex-col gap-5">
           <LessonLinksCard lesson={lesson} />
           <LessonChangesCard lesson={lesson} focusRef={changesRef} />
-          <ComingSoonCard title={t("detail.coverage.title")} />
+          {slots.renderCoverage(lesson)}
         </div>
       </div>
     </div>
@@ -164,12 +174,11 @@ function LessonDetail({
 /**
  * The screen of a lesson (RF-037, RF-039, RF-040, RF-042, RF-044, RF-045, RN-20): the trail, the
  * header with the title, the tags and the actions, and the cards. The page asks the API for
- * `getLesson` and its own cards ask for nothing else; the roll call comes by slot, with its requests. The title of the page is on the topbar (`handle.title` of the route, "Aula"),
- * so there is no `<h1>`.
- *
- * What the lesson does not have yet keeps its place with "Em breve" and no request: "Registro" and "Cobertura da aula" (the allocation of members, E5). The teacher
- * is a dash in "Dados da aula" until then. The actions are for who manages lessons; the others see
- * the lesson and nothing to change.
+ * `getLesson` and its own cards ask for nothing else. What belongs to other modules comes by slot,
+ * each with its own requests and its own failure: "Chamada" and "Registro" (`attendance`), and
+ * "Cobertura da aula" and the teacher of "Dados da aula" (`assignments`, GUS-190). The title of the
+ * page is on the topbar (`handle.title` of the route, "Aula"), so there is no `<h1>`. The actions
+ * are for who manages lessons; the others see the lesson and nothing to change.
  *
  * An id that is not a UUID cannot be a lesson: it is "not found" at once, with no request. The id is
  * also the `key` of the detail, so the state of one lesson (the open dialog, the focus to move) never

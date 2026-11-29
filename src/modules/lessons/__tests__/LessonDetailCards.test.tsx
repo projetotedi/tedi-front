@@ -290,6 +290,16 @@ describe("LessonDataCard", () => {
     expectDash(valueOf(data, "Professor(a)"));
   });
 
+  it("shows the teacher it is given in Professor(a), in the place of the card", async () => {
+    await renderWithProviders(
+      <LessonDataCard lesson={buildLesson()} teacher={<strong>Beatriz Nunes</strong>} />,
+    );
+
+    const data = card("Dados da aula");
+    expect(valueOf(data, "Professor(a)")).toHaveTextContent(/^Beatriz Nunes$/);
+    expect(labelsOf(data).indexOf("Professor(a)")).toBe(labelsOf(data).indexOf("Assunto") + 1);
+  });
+
   it("shows a dash for every field the lesson does not have, and keeps the layout whole", async () => {
     await renderWithProviders(
       <LessonDataCard
