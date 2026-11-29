@@ -23,11 +23,12 @@ export interface MemberBankCardProps {
  * - **Horas validadas** and **Pendentes**: the tiles of "Meu perfil" over the whole history
  *   (`summaryTotals`), from the read the entries and the tag of the header share (no period);
  * - **Planejamento no mês**: the Horas of the row Planejamento of "Horas por categoria", validated plus
- *   pending of the current month of the machine, from a second read of the month. The cap "de 20h" of
- *   the Figma has no source in the API (GUS-200), so only the value shows. While the month is on its
- *   way it is a small skeleton. When only that read fails the value is the dash, and under the pairs
- *   an alert says the planning of the month could not be loaded, with its own "Tentar de novo", as
- *   the tiles of "Meu perfil" do.
+ *   pending of the current month of the machine, from a second read of the month, followed by the cap
+ *   of that same read, "4h30 de 20h" (`planningCapMinutes`, GUS-200). The cap is an alert only: over
+ *   it the value is the same text ("22h de 20h"), with no color; with no cap (`null`) only the value
+ *   shows. While the month is on its way it is a small skeleton. When only that read fails the value
+ *   is the dash, with no cap, and under the pairs an alert says the planning of the month could not be
+ *   loaded, with its own "Tentar de novo", as the tiles of "Meu perfil" do.
  *
  * Only with `hours.viewOthers`, the guard of the route: without it nothing is drawn and nothing is
  * asked. While the history loads the card is a skeleton; a failed read with nothing in the cache says
@@ -91,7 +92,12 @@ export function MemberBankCard({ memberId }: MemberBankCardProps): ReactElement 
   function planningValue(): ReactNode {
     if (month.isPending) return <PendingPlanning />;
     if (month.data === undefined) return null;
-    return formatHours(categoryCountedMinutes(month.data.summary, HourEntryCategory.planning));
+    const planning = formatHours(
+      categoryCountedMinutes(month.data.summary, HourEntryCategory.planning),
+    );
+    const cap = month.data.planningCapMinutes;
+    if (cap === null) return planning;
+    return t("memberBank.planningOfCap", { value: planning, cap: formatHours(cap) });
   }
 
   const totals = summaryTotals(summary);

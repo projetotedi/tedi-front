@@ -155,7 +155,9 @@
     "empty": "No attendance recorded.",
     "listLabel": "Lessons with recorded attendance",
     "fields": {
-      "present": "Presences"
+      "present": "Presences",
+      "justifiedAbsences": "Justified absences",
+      "scheduleConflicts": "Schedule conflicts"
     }
   },
   "record": {

@@ -164,7 +164,9 @@
     "empty": "Nenhuma presença registrada.",
     "listLabel": "Aulas com presença registrada",
     "fields": {
-      "present": "Presenças"
+      "present": "Presenças",
+      "justifiedAbsences": "Faltas justificadas",
+      "scheduleConflicts": "Conflitos de horário"
     }
   },
   "record": {

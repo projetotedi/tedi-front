@@ -443,6 +443,7 @@
     "validated": "Validated hours",
     "pending": "Pending",
     "planningMonth": "Planning this month",
+    "planningOfCap": "{{value}} of {{cap}}",
     "loading": "Loading the hours bank of the member…",
     "planningLoading": "Loading the planning of the month…",
     "planningLoadError": "We could not load the planning of the month.",

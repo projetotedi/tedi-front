@@ -27,9 +27,9 @@ export interface MemberAssignmentsCardProps {
 }
 
 /**
- * "Alocações em aulas": what a member is assigned to, as a table (lesson, day, role and status), the
- * card of the sheet of the member. The class column of the Figma is not drawn: the API does not give
- * the class of the lesson in this list (F7).
+ * "Alocações em aulas": what a member is assigned to, as a table (class, lesson, day, role and
+ * status), the card of the sheet of the member. The class is `lesson.class.name`, which the API fills
+ * with the code when the class has no name (GUS-200), as Minhas próximas aulas shows it.
  *
  * It lists the first 5, in the order of the API (the lesson that is latest first), and "Ver todas as
  * N ›" opens the whole list on the same card (F10): there is no screen for the full list and the API
@@ -84,6 +84,11 @@ export function MemberAssignmentsCard({
         : assignments.slice(0, MEMBER_ASSIGNMENTS_PREVIEW_LIMIT);
 
   const columns: Column<MemberAssignmentResponseDto>[] = [
+    {
+      header: t("memberAssignments.columns.class"),
+      headerClassName: "uppercase",
+      render: (assignment) => assignment.lesson.class.name,
+    },
     {
       header: t("memberAssignments.columns.lesson"),
       headerClassName: "uppercase",

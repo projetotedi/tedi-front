@@ -85,6 +85,7 @@
     "title": "Alocações em aulas",
     "caption": "Alocações do membro em aulas",
     "columns": {
+      "class": "Turma",
       "lesson": "Aula",
       "date": "Data",
       "role": "Papel",

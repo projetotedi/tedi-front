@@ -12,9 +12,13 @@ import {
 } from "@api/generated/model";
 import {
   buildMemberAssignment,
+  CLASS_ID,
+  CLASS_NAME,
   listLessonsHandler,
   listMemberAssignmentsHandler,
   listMembersHandler,
+  OTHER_CLASS_ID,
+  OTHER_CLASS_NAME,
 } from "@modules/assignments/__tests__/handlers";
 import { memberAttendanceHistoryHandler } from "@modules/attendance/__tests__/handlers";
 import { buildMeUser, meHandler } from "@modules/auth/__tests__/handlers";
@@ -113,7 +117,7 @@ const FIGMA_ASSIGNMENTS = [
       startTime: "14:00",
       endTime: "15:30",
       status: LessonStatus.done,
-      class: buildMemberAssignment().lesson.class,
+      class: { id: CLASS_ID, code: "INFO-A", name: CLASS_NAME },
     },
   }),
   buildMemberAssignment({
@@ -125,7 +129,7 @@ const FIGMA_ASSIGNMENTS = [
       startTime: "14:00",
       endTime: "15:30",
       status: LessonStatus.done,
-      class: buildMemberAssignment().lesson.class,
+      class: { id: CLASS_ID, code: "INFO-A", name: CLASS_NAME },
     },
   }),
   buildMemberAssignment({
@@ -137,7 +141,7 @@ const FIGMA_ASSIGNMENTS = [
       startTime: "09:00",
       endTime: "10:30",
       status: LessonStatus.planned,
-      class: buildMemberAssignment().lesson.class,
+      class: { id: OTHER_CLASS_ID, code: "REDES-C", name: OTHER_CLASS_NAME },
     },
     role: AssignmentRole.monitor,
     status: AssignmentStatus.pending,
@@ -255,6 +259,11 @@ describe("the slots of the sheet of a member, filled by the app", () => {
       const assignments = screen.getByRole("table", { name: "Alocações do membro em aulas" });
       expect(within(assignments).getByText("Senhas e privacidade")).toBeInTheDocument();
       expect(within(assignments).getByText("Inscrita")).toBeInTheDocument();
+      expect(rowsOf("Alocações do membro em aulas").map((row) => [row.Turma, row.Aula])).toEqual([
+        ["Informática Básica — A", "Conhecendo o computador"],
+        ["Informática Básica — A", "Teclado, mouse e janelas"],
+        ["Redes Sociais — C", "Senhas e privacidade"],
+      ]);
 
       expect(rowsOf("Lançamentos de horas").map((row) => [row.Data, row.Origem])).toEqual([
         ["10/03", "Automático"],
@@ -262,14 +271,20 @@ describe("the slots of the sheet of a member, filled by the app", () => {
         ["03/03", "Automático"],
       ]);
 
-      await waitFor(() => expect(within(card("Banco de horas")).getByText("4h30")).toBeVisible());
+      await waitFor(() =>
+        expect(within(card("Banco de horas")).getByText("4h30 de 20h")).toBeVisible(),
+      );
       expect(fieldsOf("Banco de horas")).toEqual([
         ["Horas validadas", "42h30"],
         ["Pendentes", "1h30"],
-        ["Planejamento no mês", "4h30"],
+        ["Planejamento no mês", "4h30 de 20h"],
       ]);
 
-      expect(fieldsOf("Presença")).toEqual([["Presenças", "9"]]);
+      expect(fieldsOf("Presença")).toEqual([
+        ["Presenças", "9"],
+        ["Faltas justificadas", "1"],
+        ["Conflitos de horário", "0"],
+      ]);
 
       expect(screen.queryByText(/em breve/i)).not.toBeInTheDocument();
     },
@@ -282,7 +297,7 @@ describe("the slots of the sheet of a member, filled by the app", () => {
     const onHours = vi.fn<(call: MemberHoursCall) => void>();
     await renderMember({ handlers: [memberHoursHandler({ onCall: onHours })] });
     await blocksLoaded();
-    await screen.findByText("4h30");
+    await screen.findByText("4h30 de 20h");
 
     const sent = requests();
     expect(sent[0]).toBe(`GET /members/${MEMBER_ID}`);
@@ -337,8 +352,8 @@ describe("the slots of the sheet of a member, filled by the app", () => {
     expect(screen.getAllByRole("alert")).toHaveLength(1);
     expect(await screen.findByRole("table", { name: "Lançamentos de horas" })).toBeInTheDocument();
     expect(screen.getByRole("table", { name: "Alocações do membro em aulas" })).toBeInTheDocument();
-    expect(await screen.findByText("4h30")).toBeInTheDocument();
-    expect(card("Banco de horas")).toContainElement(screen.getByText("4h30"));
+    expect(await screen.findByText("4h30 de 20h")).toBeInTheDocument();
+    expect(card("Banco de horas")).toContainElement(screen.getByText("4h30 de 20h"));
     expect(screen.getByText("42h30 aprovadas")).toBeInTheDocument();
   });
 
@@ -355,7 +370,7 @@ describe("the slots of the sheet of a member, filled by the app", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(await screen.findByRole("table", { name: "Lançamentos de horas" })).toBeInTheDocument();
     expect(screen.getByRole("table", { name: "Alocações do membro em aulas" })).toBeInTheDocument();
-    expect(card("Banco de horas")).toContainElement(await screen.findByText("4h30"));
+    expect(card("Banco de horas")).toContainElement(await screen.findByText("4h30 de 20h"));
     // The page itself is the sheet, not the page of no access.
     expect(screen.queryByText(/Você não tem acesso/)).not.toBeInTheDocument();
   });
@@ -408,7 +423,7 @@ describe("the slots of the sheet of a member, filled by the app", () => {
     expect(fieldsOf("Banco de horas")).toEqual([
       ["Horas validadas", validated],
       ["Pendentes", pending],
-      ["Planejamento no mês", planning],
+      ["Planejamento no mês", `${planning} de 20h`],
     ]);
     expect(await screen.findByText(`${validated} aprovadas`)).toBeInTheDocument();
     await screen.findByRole("table", { name: "Lançamentos de horas" });
@@ -607,7 +622,7 @@ describe("the actions of the header of the sheet of a member, filled by the app"
       expect(fieldsOf("Banco de horas")).toEqual([
         ["Horas validadas", "42h30"],
         ["Pendentes", "1h30"],
-        ["Planejamento no mês", "4h30"],
+        ["Planejamento no mês", "4h30 de 20h"],
       ]),
     );
     const location = router.state.location;
@@ -654,7 +669,7 @@ describe("the actions of the header of the sheet of a member, filled by the app"
       expect(fieldsOf("Banco de horas")).toEqual([
         ["Horas validadas", "42h30"],
         ["Pendentes", "4h30"],
-        ["Planejamento no mês", "4h30"],
+        ["Planejamento no mês", "4h30 de 20h"],
       ]),
     );
     expect(screen.getByText("42h30 aprovadas")).toBeInTheDocument();

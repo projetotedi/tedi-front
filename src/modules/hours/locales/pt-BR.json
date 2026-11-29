@@ -448,6 +448,7 @@
     "validated": "Horas validadas",
     "pending": "Pendentes",
     "planningMonth": "Planejamento no mês",
+    "planningOfCap": "{{value}} de {{cap}}",
     "loading": "Carregando o banco de horas do membro…",
     "planningLoading": "Carregando o planejamento do mês…",
     "planningLoadError": "Não foi possível carregar o planejamento do mês.",
