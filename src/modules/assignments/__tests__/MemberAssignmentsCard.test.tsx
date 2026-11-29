@@ -14,6 +14,7 @@ import {
   AssignmentStatus,
   AssignmentStatusReason,
   LessonStatus,
+  type MemberAssignmentResponseDto,
 } from "@api/generated/model";
 import { Role } from "@shared/lib/role";
 
@@ -314,6 +315,36 @@ describe("MemberAssignmentsCard", () => {
         const table = await findTable();
 
         expect(statusCell(table, "Aula recusada")).toHaveTextContent(/^Recusada$/);
+      });
+
+      it("shows only the tag, with no line Motivo, when the reason is a code the front does not know or is not sent", async () => {
+        // What the back may send before the contract of the front has it, or before it sends the
+        // field at all. `archived` is made up: `lesson_cancelled` is the only code of the contract.
+        const notSent: Partial<MemberAssignmentResponseDto> = ended(
+          EXPIRED_ID,
+          "Aula sem motivo enviado",
+          { status: AssignmentStatus.cancelled },
+        );
+        delete notSent.statusReason;
+        server.use(
+          http.get("*/members/:id/assignments", () =>
+            HttpResponse.json([
+              {
+                ...ended(CANCELLED_ID, "Aula com motivo novo", {
+                  status: AssignmentStatus.cancelled,
+                }),
+                statusReason: "archived",
+              },
+              notSent,
+            ]),
+          ),
+        );
+        await renderCard();
+        const table = await findTable();
+
+        expect(statusCell(table, "Aula com motivo novo")).toHaveTextContent(/^Cancelada$/);
+        expect(statusCell(table, "Aula sem motivo enviado")).toHaveTextContent(/^Cancelada$/);
+        expect(screen.queryByText(/^Motivo:/)).not.toBeInTheDocument();
       });
 
       it("offers no cancel button on an expired assignment, nor on a cancelled one", async () => {

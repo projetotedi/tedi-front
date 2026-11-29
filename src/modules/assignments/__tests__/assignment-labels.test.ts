@@ -181,6 +181,21 @@ describe("statusReasonLabelKey", () => {
   it("is null when there is no reason, so the tag stands alone", () => {
     expect(statusReasonLabelKey(null)).toBeNull();
   });
+
+  it("is null when the API does not send the reason at all", () => {
+    expect(statusReasonLabelKey(undefined)).toBeNull();
+  });
+
+  it.each(["archived", "constructor", "toString"])(
+    "is null for %s, a code the contract of the front does not know: no line Motivo",
+    (code) => {
+      // The type is the contract, the value comes from JSON: a code the back may add before the
+      // front has it. `archived` is made up, and the other two are keys every object inherits.
+      const fromTheBack = code as AssignmentStatusReason;
+
+      expect(statusReasonLabelKey(fromTheBack)).toBeNull();
+    },
+  );
 });
 
 describe("lessonLabel", () => {

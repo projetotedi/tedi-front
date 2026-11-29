@@ -142,10 +142,19 @@ export const ASSIGNMENT_STATUS_REASON_LABEL_KEYS = {
 /**
  * The key of the text of the reason of a status, or `null` when there is none to say: the status
  * came from what a person decided, or from the date (an application nobody decided before its
- * lesson happened), and then the tag stands alone.
+ * lesson happened), and then the tag stands alone. It is `null` too for a code the contract of the
+ * front does not know and for a reason the API does not send: like the status, the type says the
+ * reason is one of the contract, but the value comes from the network, and a line "Motivo:" with no
+ * text, or with the key of a translation as its text, would be worse than no line.
  */
-export function statusReasonLabelKey(reason: AssignmentStatusReason | null): string | null {
-  return reason === null ? null : ASSIGNMENT_STATUS_REASON_LABEL_KEYS[reason];
+export function statusReasonLabelKey(
+  reason: AssignmentStatusReason | null | undefined,
+): string | null {
+  if (reason === null || reason === undefined) return null;
+
+  return Object.prototype.hasOwnProperty.call(ASSIGNMENT_STATUS_REASON_LABEL_KEYS, reason)
+    ? ASSIGNMENT_STATUS_REASON_LABEL_KEYS[reason]
+    : null;
 }
 
 /**
