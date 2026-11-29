@@ -76,6 +76,20 @@ describe("SearchCombobox", () => {
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
   });
 
+  it("tells the owner when the list opens and closes, so it can ask with nothing typed", async () => {
+    const user = userEvent.setup();
+    const onOpenChange = vi.fn();
+    render(<Harness onOpenChange={onOpenChange} />);
+
+    await user.type(field(), "an");
+    const [option] = await screen.findAllByRole("option", { name: "Ana Souza" });
+    expect(onOpenChange).toHaveBeenLastCalledWith(true);
+
+    await user.click(option);
+
+    expect(onOpenChange).toHaveBeenLastCalledWith(false);
+  });
+
   it("lists the items found, each named by its label and described by its second line", async () => {
     const user = userEvent.setup();
     render(<Harness />);

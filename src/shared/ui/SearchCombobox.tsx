@@ -36,6 +36,12 @@ export interface SearchComboboxProps {
    */
   onSelectionChange: (key: string | null) => void;
   status: SearchComboboxStatus;
+  /**
+   * The list opened or closed (by the button, the arrows, the typing, a pick or Escape). The owner
+   * of the search can ask only while it is open, so an open list with nothing typed shows the first
+   * items instead of an empty one, which React Aria closes at once.
+   */
+  onOpenChange?: (isOpen: boolean) => void;
   /** What the list says when it has no item to show, for each status (`success`: nothing found). */
   statusMessages: Record<SearchComboboxStatus, string>;
   /** Said to screen readers when the search answers with items ("3 membros encontrados"). */
@@ -62,6 +68,7 @@ export function SearchCombobox({
   selectedKey,
   onSelectionChange,
   status,
+  onOpenChange,
   statusMessages,
   resultsMessage,
   footnote,
@@ -91,8 +98,11 @@ export function SearchCombobox({
         fullWidth
         className="gap-2"
         items={shown}
-        // The list opens with the search and says its state; with nothing typed it stays closed.
+        // The list opens with the search and says its state; while the search is `idle` (the owner
+        // asked nothing) it stays closed. The owner leaves `idle` when the list opens, so the button
+        // opens it with or without a text.
         allowsEmptyCollection={status !== "idle"}
+        onOpenChange={(isOpen) => onOpenChange?.(isOpen)}
         menuTrigger="input"
         inputValue={inputValue}
         onInputChange={(value) => {
