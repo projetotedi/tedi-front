@@ -1,4 +1,4 @@
-import { AccessibilityNeed, type StudentDetailDto } from "@api/generated/model";
+import type { StudentDetailDto } from "@api/generated/model";
 import { GetStudentParams } from "@api/generated/zod/people/people";
 
 const STUDENT_NOT_FOUND = "STUDENT_NOT_FOUND";
@@ -37,18 +37,18 @@ function hasText(value: string | null): boolean {
 
 type AccessibilityFields = Pick<
   StudentDetailDto,
-  "accessibilityNeed" | "classNeeds" | "supportResource"
+  "accessibilityNeeds" | "classNeeds" | "supportResource"
 >;
 
 /**
- * Whether the registration says anything about accessibility: a category other than `none`, or any
- * text in what the person needs in class or in the support resource. When it does not, the table
- * of accessibility needs has no row. A `none` category with text written still has one: dropping
- * it would hide what the coordination typed.
+ * Whether the registration says anything about accessibility: at least one category, or any text
+ * in what the person needs in class or in the support resource. When it does not, the table of
+ * accessibility needs has no row. No category with text written still has one: dropping it would
+ * hide what the coordination typed.
  */
 export function hasAccessibilityRecord(student: AccessibilityFields): boolean {
   return (
-    student.accessibilityNeed !== AccessibilityNeed.none ||
+    student.accessibilityNeeds.length > 0 ||
     hasText(student.classNeeds) ||
     hasText(student.supportResource)
   );

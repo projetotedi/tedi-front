@@ -47,14 +47,30 @@ describe("StudentDetailHeader", () => {
     ]);
   });
 
-  it("has no tag of accessibility for the none category", () => {
+  it("has no tag of accessibility without a category", () => {
+    render(<StudentDetailHeader student={buildStudentDetail({ accessibilityNeeds: [] })} />);
+
+    expect(tags().map((tag) => tag.textContent)).toEqual(["Ativa", "67 anos"]);
+  });
+
+  it("names every category in one tag, in lower case, joined as a list", async () => {
     render(
       <StudentDetailHeader
-        student={buildStudentDetail({ accessibilityNeed: AccessibilityNeed.none })}
+        student={buildStudentDetail({
+          accessibilityNeeds: [
+            AccessibilityNeed.visual,
+            AccessibilityNeed.hearing,
+            AccessibilityNeed.motor,
+          ],
+        })}
       />,
     );
 
-    expect(tags().map((tag) => tag.textContent)).toEqual(["Ativa", "67 anos"]);
+    expect(tags().map((tag) => tag.textContent)).toEqual([
+      "Ativa",
+      "67 anos",
+      "Acessibilidade: visual, auditiva e motora",
+    ]);
   });
 
   it("shows the actions it receives, after the name, in the order they were given", () => {

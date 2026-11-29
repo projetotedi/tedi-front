@@ -25,9 +25,13 @@ export const BIRTH_DATE = "1999-07-22";
 export const CPF = "529.982.247-25";
 export const PHONE = "(11) 98123-4567";
 export const PERSONAL_EMAIL = "lucas@example.com";
+export const VOLUNTEER_TERM_URL = "https://drive.google.com/file/d/termo/view";
 export const PASSWORD = "senha-segura-1";
 
-/** O `registration` que o cadastro padrão manda (só os obrigatórios, CPF e telefone já só com dígitos). */
+/**
+ * O `registration` que o cadastro padrão manda (o e-mail pessoal, o telefone e os obrigatórios,
+ * com o link do termo; CPF e telefone já só com dígitos).
+ */
 export const REGISTRATION = {
   name: NAME,
   ra: RA,
@@ -39,6 +43,7 @@ export const REGISTRATION = {
   course: COURSE,
   semester: 3,
   className: CLASS_NAME,
+  volunteerTermUrl: VOLUNTEER_TERM_URL,
 };
 
 export const NO_BREAK_SPACE = String.fromCharCode(160);
@@ -127,10 +132,10 @@ const DEFAULT_ACADEMIC: AcademicValues = {
   course: COURSE,
   semester: SEMESTER,
   className: CLASS_NAME,
-  volunteerTermUrl: "",
+  volunteerTermUrl: VOLUNTEER_TERM_URL,
 };
 
-/** Preenche a etapa 1 (o link do termo é opcional e fica vazio). Um valor `""` deixa o campo vazio. */
+/** Preenche a etapa 1, o link do termo incluído (obrigatório). Um valor `""` deixa o campo vazio. */
 export async function fillAcademicStep(user: UserEvent, values: Partial<AcademicValues> = {}) {
   const merged = { ...DEFAULT_ACADEMIC, ...values };
   const fields: [() => HTMLElement, string][] = [

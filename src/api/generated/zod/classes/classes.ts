@@ -647,14 +647,18 @@ export const ListClassEnrollmentsResponse = zod.object({
         .date()
         .describe("From when the current status holds, YYYY-MM-DD in America/Sao_Paulo."),
       student: zod.object({
-        accessibilityNeed: zod
-          .union([
+        accessibilityNeeds: zod
+          .array(
             zod
-              .enum(["none", "visual", "hearing", "motor", "cognitive", "other"])
-              .describe("Category. What the person needs in class, never a diagnosis (RNF-13)."),
-            zod.null(),
-          ])
-          .describe("null when the caller cannot see students (students.view)."),
+              .enum(["visual", "hearing", "motor", "cognitive", "other"])
+              .describe(
+                "One category of accessibility need: what the person needs in class, never a diagnosis (RNF-13).",
+              ),
+          )
+          .nullable()
+          .describe(
+            "Categories, in the order of the enum; empty means no need. null when the caller cannot see students (students.view).",
+          ),
         age: zod.int().describe("Whole years today in America/Sao_Paulo."),
         id: zod.uuid().describe("Person id of the student."),
         name: zod.string(),
@@ -888,10 +892,17 @@ export const ListStudentsByEnrollmentQueryParams = zod.object({
 export const ListStudentsByEnrollmentResponse = zod.object({
   data: zod.array(
     zod.object({
-      accessibilityNeed: zod
-        .enum(["none", "visual", "hearing", "motor", "cognitive", "other"])
-        .describe("Category. What the person needs in class, never a diagnosis (RNF-13).")
-        .describe("Category of what the student needs in class, never a diagnosis (RNF-13)."),
+      accessibilityNeeds: zod
+        .array(
+          zod
+            .enum(["visual", "hearing", "motor", "cognitive", "other"])
+            .describe(
+              "One category of accessibility need: what the person needs in class, never a diagnosis (RNF-13).",
+            ),
+        )
+        .describe(
+          "Categories of what the student needs in class, never a diagnosis (RNF-13), in the order of the enum; empty means no need.",
+        ),
       age: zod.int().describe("Whole years today in America/Sao_Paulo."),
       birthDate: zod.iso.date(),
       createdAt: zod.iso

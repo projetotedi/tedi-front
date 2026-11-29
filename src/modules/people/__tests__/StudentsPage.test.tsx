@@ -24,7 +24,7 @@ const MARIA: StudentListItemResponseDto = {
   birthDate: "1959-05-10",
   email: null,
   phone: "11988881234",
-  accessibilityNeed: AccessibilityNeed.visual,
+  accessibilityNeeds: [AccessibilityNeed.visual],
   createdAt: "2026-02-10T12:00:00.000Z",
 };
 
@@ -34,7 +34,7 @@ const JOAO: StudentListItemResponseDto = {
   name: "João Pereira Costa",
   age: 72,
   phone: null,
-  accessibilityNeed: AccessibilityNeed.none,
+  accessibilityNeeds: [],
 };
 
 const MARIA_ENROLLED: StudentByEnrollmentItemResponseDto = {
@@ -140,12 +140,34 @@ describe("StudentsPage", () => {
     expect(calls.plain).toEqual([]);
   });
 
-  it("filters by accessibility with listStudents", async () => {
-    const calls = useStudentHandlers();
-    await renderPage("/students?accessibility=visual");
+  it.each(["visual", "any", "none"])(
+    "filters by accessibility=%s with listStudents",
+    async (accessibility) => {
+      const calls = useStudentHandlers();
+      await renderPage(`/students?accessibility=${accessibility}`);
 
+      await screen.findByRole("table");
+      expect(calls.plain[0]).toMatchObject({ accessibilityNeed: accessibility });
+    },
+  );
+
+  it("offers Nenhuma in the filter of accessibility, the students without any need", async () => {
+    useStudentHandlers();
+    await renderPage();
     await screen.findByRole("table");
-    expect(calls.plain[0]).toMatchObject({ accessibilityNeed: "visual" });
+
+    await userEvent.click(screen.getByRole("button", { name: /Acessibilidade/ }));
+
+    expect((await screen.findAllByRole("option")).map((option) => option.textContent)).toEqual([
+      "Todas",
+      "Qualquer necessidade",
+      "Nenhuma",
+      "Visual",
+      "Auditiva",
+      "Motora",
+      "Cognitiva",
+      "Outra",
+    ]);
   });
 
   it("says there is no student yet, and offers Limpar filtros when a filter finds nobody", async () => {

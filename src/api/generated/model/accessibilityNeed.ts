@@ -7,12 +7,11 @@
  */
 
 /**
- * Category. What the person needs in class, never a diagnosis (RNF-13).
+ * One category of accessibility need: what the person needs in class, never a diagnosis (RNF-13).
  */
 export type AccessibilityNeed = (typeof AccessibilityNeed)[keyof typeof AccessibilityNeed];
 
 export const AccessibilityNeed = {
-  none: "none",
   visual: "visual",
   hearing: "hearing",
   motor: "motor",

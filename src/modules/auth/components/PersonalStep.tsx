@@ -56,7 +56,6 @@ export function PersonalStep({ headingRef, isDisabled }: StepSectionProps): Reac
           inputMode="tel"
           autoComplete="tel"
           format={formatPhone}
-          isRequired
           isDisabled={isDisabled}
         />
         <InviteTextField
@@ -64,7 +63,6 @@ export function PersonalStep({ headingRef, isDisabled }: StepSectionProps): Reac
           label={t("invite.fields.personalEmail.label")}
           type="email"
           autoComplete="email"
-          isRequired
           isDisabled={isDisabled}
         />
         <div className="sm:col-span-2">

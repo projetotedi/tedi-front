@@ -44,6 +44,8 @@ export interface MyProfileResponseDto {
   department: DepartmentResponseDto | null;
   /** @nullable */
   email: string | null;
+  /** Whether the person has a member profile: true for a member (whose own data PATCH /members/me edits), false for the seeded admin and the coordinators without one. When false, every member field is null. */
+  hasMemberProfile: boolean;
   /**
    * Null for a person without a member profile (e.g. the seeded admin).
    * @nullable
@@ -66,7 +68,7 @@ export interface MyProfileResponseDto {
   mainFunction: string | null;
   name: string;
   /**
-   * Personal e-mail of the member registration (the same value as email). Null for a person without a member profile (e.g. the seeded admin).
+   * Personal e-mail of the member registration (the same value as email). Null for a person without a member profile (e.g. the seeded admin). Null too for a member who did not inform one (optional since the QA of 28/11): whether the person is a member is hasMemberProfile, never this field.
    * @nullable
    */
   personalEmail: string | null;

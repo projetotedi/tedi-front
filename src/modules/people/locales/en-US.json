@@ -83,7 +83,7 @@
     "ageValue_one": "{{count}} year old",
     "ageValue_other": "{{count}} years old",
     "header": {
-      "accessibility": "Accessibility: {{need}}"
+      "accessibility": "Accessibility: {{needs}}"
     },
     "archived": {
       "notice": "Registration archived on {{date}}.",
@@ -92,13 +92,13 @@
     "yes": "Yes",
     "no": "No",
     "accessibilityNeed": {
-      "none": "None",
       "visual": "Visual",
       "hearing": "Hearing",
       "motor": "Motor",
       "cognitive": "Cognitive",
       "other": "Other"
     },
+    "noAccessibilityNeed": "None",
     "personal": {
       "title": "Personal details",
       "fullName": "Full name",
@@ -165,7 +165,8 @@
       "phonePlaceholder": "(11) 98888-1234",
       "ageHint_one": "{{count}} year old",
       "ageHint_other": "{{count}} years old",
-      "accessibilityNeed": "Accessibility need",
+      "accessibilityNeed": "Accessibility needs",
+      "accessibilityNeedHint": "Choose one or more. Leave it empty if the person has none.",
       "classNeeds": "What the person needs in class",
       "noDiagnosisHint": "Write the need in class, never the diagnosis.",
       "sections": {
@@ -338,9 +339,7 @@
         "nameInvalid": "The name was not accepted. Check it and try again.",
         "birthDateRequired": "Enter the date of birth.",
         "birthDateInvalid": "Enter a valid date of birth, between 01/01/1900 and today.",
-        "phoneRequired": "Enter the phone.",
         "phoneInvalid": "Enter the phone with the area code.",
-        "emailRequired": "Enter the personal email.",
         "emailInvalid": "Enter a valid personal email.",
         "emailInUse": "This email already belongs to someone else.",
         "cpfInvalid": "Enter a valid CPF, with 11 digits.",
@@ -369,6 +368,7 @@
         "mainFunctionInvalid": "The main role was not accepted. Check it and try again.",
         "joinedAtRequired": "Enter the date the member joined the project.",
         "joinedAtInvalid": "Enter a date between 01/01/2000 and today.",
+        "volunteerTermUrlRequired": "Enter the volunteer term link. It can be replaced, but not removed.",
         "volunteerTermUrlInvalid": "Enter a link starting with https://.",
         "volunteerTermUrlMax": "The link can have at most {{volunteerTermUrlMax}} characters."
       },

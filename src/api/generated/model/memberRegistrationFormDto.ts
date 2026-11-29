@@ -42,12 +42,16 @@ export interface MemberRegistrationFormDto {
   /** @maxLength 200 */
   name: string;
   /**
-   * Trimmed and lower-cased. Stored as the e-mail of the person. Unique among people.
+   * Optional. Trimmed and lower-cased; "" means not informed. Stored as the e-mail of the person. Unique among people.
    * @maxLength 200
+   * @nullable
    */
-  personalEmail: string;
-  /** Formatting is stripped; stored as 10 to 13 digits (DDD, optional country code). */
-  phone: string;
+  personalEmail?: string | null;
+  /**
+   * Optional. Formatting is stripped; stored as 10 to 13 digits (DDD, optional country code). "" means not informed.
+   * @nullable
+   */
+  phone?: string | null;
   /**
    * Trimmed and lower-cased. It is the login (RN-09).
    * @maxLength 20
@@ -61,9 +65,8 @@ export interface MemberRegistrationFormDto {
   /** Federative unit (UF). Upper-cased. */
   state?: BrazilianState | null;
   /**
-   * Link to the volunteer term in Drive (RF-011). HTTPS only.
+   * Link to the signed volunteer term in Drive (RF-011). HTTPS only. Required: no one signs up without it.
    * @maxLength 500
-   * @nullable
    */
-  volunteerTermUrl?: string | null;
+  volunteerTermUrl: string;
 }

@@ -34,7 +34,7 @@ const FIELD_MESSAGES: Readonly<Record<string, { name: StudentFieldName; message:
   howFoundUs: { name: "howFoundUs", message: "serverInvalid" },
   emergencyContactName: { name: "emergencyContactName", message: "serverInvalid" },
   emergencyContactPhone: { name: "emergencyContactPhone", message: "phoneInvalid" },
-  accessibilityNeed: { name: "accessibilityNeed", message: "serverInvalid" },
+  accessibilityNeeds: { name: "accessibilityNeeds", message: "serverInvalid" },
   supportResource: { name: "supportResource", message: "serverInvalid" },
   classNeeds: { name: "classNeeds", message: "serverInvalid" },
   reason: { name: "reason", message: "reasonTooLong" },

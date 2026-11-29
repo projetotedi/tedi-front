@@ -18,23 +18,21 @@ export function toAcceptInviteDto(token: string, values: AcceptInviteFormOutput)
   const registration: MemberRegistrationFormDto = {
     name: values.name,
     ra: values.ra,
-    personalEmail: values.personalEmail,
     birthDate: values.birthDate,
     cpf: values.cpf,
-    phone: values.phone,
     institutionalEmail: values.institutionalEmail,
     course: values.course,
     semester: values.semester,
     className: values.className,
+    volunteerTermUrl: values.volunteerTermUrl,
   };
 
+  if (values.personalEmail !== undefined) registration.personalEmail = values.personalEmail;
+  if (values.phone !== undefined) registration.phone = values.phone;
   if (values.address !== undefined) registration.address = values.address;
   if (values.city !== undefined) registration.city = values.city;
   if (values.state !== undefined) registration.state = values.state;
   if (values.departmentId !== undefined) registration.departmentId = values.departmentId;
-  if (values.volunteerTermUrl !== undefined) {
-    registration.volunteerTermUrl = values.volunteerTermUrl;
-  }
 
   return { token, password: values.password, registration };
 }

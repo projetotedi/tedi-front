@@ -95,16 +95,17 @@ describe("AcceptInviteForm academic step", () => {
     expect(screen.getByText("Informe a sua turma")).toBeInTheDocument();
     expect(screen.queryByText("Informe o seu nome completo")).not.toBeInTheDocument();
     expect(screen.queryByText("Informe o seu CPF")).not.toBeInTheDocument();
+    expect(screen.getByText("Informe o link do termo de voluntariado")).toBeInTheDocument();
     for (const field of [
       raField(),
       institutionalEmailField(),
       courseField(),
       semesterField(),
       classNameField(),
+      volunteerTermUrlField(),
     ]) {
       invalid(field);
     }
-    notInvalid(volunteerTermUrlField());
     expect(raField()).toHaveAccessibleDescription("Informe o seu RA");
     await waitFor(() => expect(raField()).toHaveFocus());
     expect(screen.getByRole("list", { name: "Etapa 1 de 3" })).toBeVisible();
@@ -215,18 +216,23 @@ describe("AcceptInviteForm academic step", () => {
     },
   );
 
-  it("takes the volunteer term as optional and explains what is stored", async () => {
+  it("requires the volunteer term and explains what is stored", async () => {
     const user = userEvent.setup();
     server.use(meHandler({ user: null }), getInviteHandler());
     await openAccessInvite();
 
+    expect(volunteerTermUrlField()).toBeRequired();
     expect(volunteerTermUrlField()).toHaveAccessibleDescription(
       "Link do Google Drive com o termo assinado. O sistema guarda só o link.",
     );
 
-    await goToPersonalStep(user);
+    await fillAcademicStep(user, { volunteerTermUrl: "" });
+    await user.click(continueButton());
 
-    expect(screen.queryByText("Informe um link que comece com https://")).not.toBeInTheDocument();
+    expect(await screen.findByText("Informe o link do termo de voluntariado")).toBeInTheDocument();
+    invalid(volunteerTermUrlField());
+    await waitFor(() => expect(volunteerTermUrlField()).toHaveFocus());
+    expect(screen.getByRole("list", { name: "Etapa 1 de 3" })).toBeVisible();
   });
 
   it("clears an error as soon as the field is fixed, without pressing Continue again", async () => {
@@ -400,17 +406,12 @@ describe("AcceptInviteForm personal step", () => {
       ),
     ).toBeVisible();
     expect(screen.getByRole("list", { name: "Etapa 2 de 3" })).toBeVisible();
-    for (const field of [
-      nameField(),
-      birthDateField(),
-      cpfField(),
-      phoneField(),
-      personalEmailField(),
-    ]) {
+    for (const field of [nameField(), birthDateField(), cpfField()]) {
       expect(field).toBeVisible();
       expect(field).toBeRequired();
     }
-    for (const field of [addressField(), cityField()]) {
+    // Telefone e e-mail pessoal são opcionais desde o QA de 28/11.
+    for (const field of [phoneField(), personalEmailField(), addressField(), cityField()]) {
       expect(field).toBeVisible();
       expect(field).not.toBeRequired();
     }
@@ -451,21 +452,42 @@ describe("AcceptInviteForm personal step", () => {
     expect(await screen.findByText("Informe o seu nome completo")).toBeInTheDocument();
     expect(screen.getByText("Informe a sua data de nascimento")).toBeInTheDocument();
     expect(screen.getByText("Informe o seu CPF")).toBeInTheDocument();
-    expect(screen.getByText("Informe o seu telefone")).toBeInTheDocument();
-    expect(screen.getByText("Informe o seu e-mail pessoal")).toBeInTheDocument();
-    for (const field of [
-      nameField(),
-      birthDateField(),
-      cpfField(),
-      phoneField(),
-      personalEmailField(),
-    ]) {
+    for (const field of [nameField(), birthDateField(), cpfField()]) {
       invalid(field);
     }
-    for (const field of [addressField(), cityField()]) notInvalid(field);
+    // Telefone e e-mail pessoal vazios não são erro (opcionais desde o QA de 28/11).
+    expect(screen.queryByText("Informe o seu telefone")).not.toBeInTheDocument();
+    expect(screen.queryByText("Informe o seu e-mail pessoal")).not.toBeInTheDocument();
+    for (const field of [phoneField(), personalEmailField(), addressField(), cityField()]) {
+      notInvalid(field);
+    }
     await waitFor(() => expect(nameField()).toHaveFocus());
     expect(screen.getByRole("list", { name: "Etapa 2 de 3" })).toBeVisible();
     expect(screen.queryByLabelText("Senha")).not.toBeInTheDocument();
+  });
+
+  it("sends the registration without phone nor personal e-mail when they are left empty", async () => {
+    const user = userEvent.setup();
+    const accepted: AcceptInviteDto[] = [];
+    server.use(
+      meHandler({ user: null }),
+      getInviteHandler(),
+      acceptInviteHandler({ onCall: (body) => accepted.push(body) }),
+    );
+    await openAccessInvite();
+    await goToPersonalStep(user);
+
+    await fillPersonalStep(user, { phone: "", personalEmail: "" });
+    await user.click(continueButton());
+    await passwordHeading();
+    await fillPasswords(user);
+    await user.click(submitButton());
+
+    await screen.findByRole("heading", { name: SENT_TITLE });
+    expect(accepted).toHaveLength(1);
+    expect(accepted[0].registration).not.toHaveProperty("phone");
+    expect(accepted[0].registration).not.toHaveProperty("personalEmail");
+    expect(accepted[0].registration).toMatchObject({ ra: RA, cpf: "52998224725" });
   });
 
   it.each(["", "   "])(
@@ -1772,8 +1794,7 @@ describe("AcceptInviteForm accessibility", () => {
     // O React Aria devolve o foco ao botão num quadro depois de fechar a lista. Sem esperar, o Tab
     // sai do `body` e cai no primeiro campo da página (acontece com a máquina carregada).
     await waitFor(() => expect(departmentTrigger()).toHaveFocus());
-    await user.tab();
-    expect(volunteerTermUrlField()).toHaveFocus();
+    await typeInto(volunteerTermUrlField, REGISTRATION.volunteerTermUrl);
     await user.tab();
     expect(continueButton()).toHaveFocus();
     await user.keyboard("{Enter}");

@@ -84,6 +84,7 @@ export function AcademicStep({
             description={t("invite.fields.volunteerTermUrl.hint")}
             inputMode="url"
             autoComplete="off"
+            isRequired
             isDisabled={isDisabled}
           />
         </div>

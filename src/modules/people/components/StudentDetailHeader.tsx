@@ -1,7 +1,7 @@
 import type { ReactElement, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
-import { AccessibilityNeed, type StudentDetailDto } from "@api/generated/model";
+import type { StudentDetailDto } from "@api/generated/model";
 import { Badge, Card } from "@shared/ui";
 
 import { STUDENT_STATUS_COLOR, studentStatusOf } from "../lib/status-colors";
@@ -17,7 +17,7 @@ export interface StudentDetailHeaderProps {
 
 /**
  * The name of the student and the summary tags: status, age and, only when the student has a
- * category of accessibility, that category. The category is health data (LGPD): it shows here and
+ * category of accessibility, her categories in one tag ("Acessibilidade: visual e auditiva"). The category is health data (LGPD): it shows here and
  * in its table, never in the title of the page or of the tab, which the route fixes as "Aluno".
  *
  * The "N turmas ativas" tag of the Figma comes with the enrollments (`listStudentEnrollments`,
@@ -31,7 +31,11 @@ export interface StudentDetailHeaderProps {
 export function StudentDetailHeader({ student, actions }: StudentDetailHeaderProps): ReactElement {
   const { t, i18n } = useTranslation("people");
   const status = studentStatusOf(student.archivedAt);
-  const hasAccessibilityNeed = student.accessibilityNeed !== AccessibilityNeed.none;
+  const needs = new Intl.ListFormat(i18n.language, { type: "conjunction" }).format(
+    student.accessibilityNeeds.map((need) =>
+      t(`student.accessibilityNeed.${need}`).toLocaleLowerCase(i18n.language),
+    ),
+  );
 
   return (
     <Card>
@@ -45,15 +49,9 @@ export function StudentDetailHeader({ student, actions }: StudentDetailHeaderPro
             <li>
               <Badge tone="neutral">{t("student.ageValue", { count: student.age })}</Badge>
             </li>
-            {hasAccessibilityNeed ? (
+            {student.accessibilityNeeds.length > 0 ? (
               <li>
-                <Badge tone="highlight">
-                  {t("student.header.accessibility", {
-                    need: t(
-                      `student.accessibilityNeed.${student.accessibilityNeed}`,
-                    ).toLocaleLowerCase(i18n.language),
-                  })}
-                </Badge>
+                <Badge tone="highlight">{t("student.header.accessibility", { needs })}</Badge>
               </li>
             ) : null}
           </ul>

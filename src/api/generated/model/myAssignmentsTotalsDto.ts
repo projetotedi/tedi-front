@@ -7,12 +7,12 @@
  */
 
 export interface MyAssignmentsTotalsDto {
-  /** Items with status confirmed. */
+  /** Items with status confirmed. A cancelled lesson counts in no total, whatever the status of its item (GUS-201). */
   confirmed: number;
   /** How many lessons of the period have an open place for the member (Aulas com vaga para você): the number of items GET /me/open-lessons answers for the same period. */
   openLessons: number;
-  /** Items with status pending (Aguardando confirmação): an application or a direct assignment still waiting. An expired application is not one (GUS-179). */
+  /** Items with status pending (Aguardando confirmação): an application or a direct assignment still waiting. An expired application is not one (GUS-179). A cancelled lesson counts in no total, whatever the status of its item (GUS-201). */
   pending: number;
-  /** Lessons of the period where the member is pending or confirmed (Próximas aulas): always confirmed plus pending. It counts the whole period, including days before today when `from` is in the past; without `from` the period starts today. */
+  /** Lessons of the period where the member is pending or confirmed (Próximas aulas): always confirmed plus pending. It counts the whole period, including days before today when `from` is in the past; without `from` the period starts today. A cancelled lesson counts in no total, whatever the status of its item (GUS-201). */
   upcoming: number;
 }

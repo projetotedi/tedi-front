@@ -4,7 +4,9 @@ import { toDeactivateMemberError, toUpdateMemberError } from "../lib/member-erro
 import {
   createDeactivateMemberSchema,
   emptyDeactivateMemberValues,
+  isVolunteerTermRequired,
   memberFormSchema,
+  memberFormSchemaFor,
   toDeactivateMemberBody,
   toMemberFormValues,
   toUpdateMemberBody,
@@ -92,8 +94,6 @@ describe("memberFormSchema", () => {
       }),
     ).toEqual({
       name: "nameRequired",
-      phone: "phoneRequired",
-      email: "emailRequired",
       ra: "raRequired",
       institutionalEmail: "institutionalEmailRequired",
       course: "courseRequired",
@@ -105,10 +105,18 @@ describe("memberFormSchema", () => {
     });
   });
 
-  it("lets the address, the city, the state, the CPF and the volunteer term be empty", () => {
-    expect(errorsOf({ address: "", city: "", state: "", cpf: "", volunteerTermUrl: "" })).toEqual(
-      {},
-    );
+  it("lets the phone, the personal e-mail, the address, the city, the state, the CPF and the volunteer term be empty", () => {
+    expect(
+      errorsOf({
+        phone: "",
+        email: " ",
+        address: "",
+        city: "",
+        state: "",
+        cpf: "",
+        volunteerTermUrl: "",
+      }),
+    ).toEqual({});
   });
 
   it.each([
@@ -157,13 +165,26 @@ describe("toUpdateMemberBody", () => {
     ).toEqual({ name: "Beatriz Nunes", phone: "1133334444", semester: 6 });
   });
 
-  it("sends null for a cleared address, city, state or volunteer term", () => {
+  it("sends null for a cleared phone, personal e-mail, address, city or state", () => {
     expect(
       toUpdateMemberBody(
-        { ...VALUES, address: " ", city: "", state: "", volunteerTermUrl: "" },
+        { ...VALUES, phone: "", email: " ", address: " ", city: "", state: "" },
         VALUES,
       ),
-    ).toEqual({ address: null, city: null, state: null, volunteerTermUrl: null });
+    ).toEqual({ phone: null, email: null, address: null, city: null, state: null });
+  });
+
+  it("sends a new volunteer term, and never an empty one: the API replaces it, never erases it", () => {
+    const link = "https://drive.google.com/file/d/novo/view";
+    expect(toUpdateMemberBody({ ...VALUES, volunteerTermUrl: ` ${link} ` }, VALUES)).toEqual({
+      volunteerTermUrl: link,
+    });
+
+    // A member without term (approved before the rule) saves the other fields without one.
+    const withoutTerm = toMemberFormValues(buildMemberDetail({ volunteerTermUrl: null }));
+    expect(toUpdateMemberBody({ ...withoutTerm, course: "Pedagogia" }, withoutTerm)).toEqual({
+      course: "Pedagogia",
+    });
   });
 
   it("sends a typed CPF in digits, and never an empty one", () => {
@@ -179,6 +200,32 @@ describe("toUpdateMemberBody", () => {
       departmentId: other,
     });
     expect(toUpdateMemberBody({ ...VALUES, departmentId: "" }, VALUES)).toEqual({});
+  });
+});
+
+describe("memberFormSchemaFor", () => {
+  it("requires the volunteer term of a member who has one: it is replaced, never erased", () => {
+    const member = buildMemberDetail();
+    expect(isVolunteerTermRequired(member)).toBe(true);
+
+    const result = memberFormSchemaFor(member).safeParse({ ...VALUES, volunteerTermUrl: "  " });
+
+    expect(result.success).toBe(false);
+    expect(result.error?.issues.map((issue) => [issue.path[0], issue.message])).toEqual([
+      ["volunteerTermUrl", "volunteerTermUrlRequired"],
+    ]);
+    expect(
+      memberFormSchemaFor(member).safeParse({ ...VALUES, volunteerTermUrl: "http://x.com" }).error
+        ?.issues[0].message,
+    ).toBe("volunteerTermUrlInvalid");
+  });
+
+  it("takes an empty term for a member without one, approved before the term was required", () => {
+    const member = buildMemberDetail({ volunteerTermUrl: null });
+    expect(isVolunteerTermRequired(member)).toBe(false);
+
+    const values = toMemberFormValues(member);
+    expect(memberFormSchemaFor(member).safeParse(values).success).toBe(true);
   });
 });
 

@@ -133,13 +133,15 @@ export const AcceptInviteBody = zod.object({
       personalEmail: zod
         .string()
         .max(acceptInviteBodyRegistrationOnePersonalEmailMax)
+        .nullish()
         .describe(
-          "Trimmed and lower-cased. Stored as the e-mail of the person. Unique among people.",
+          'Optional. Trimmed and lower-cased; "" means not informed. Stored as the e-mail of the person. Unique among people.',
         ),
       phone: zod
         .string()
+        .nullish()
         .describe(
-          "Formatting is stripped; stored as 10 to 13 digits (DDD, optional country code).",
+          'Optional. Formatting is stripped; stored as 10 to 13 digits (DDD, optional country code). "" means not informed.',
         ),
       ra: zod
         .string()
@@ -186,8 +188,9 @@ export const AcceptInviteBody = zod.object({
       volunteerTermUrl: zod
         .string()
         .max(acceptInviteBodyRegistrationOneVolunteerTermUrlMax)
-        .nullish()
-        .describe("Link to the volunteer term in Drive (RF-011). HTTPS only."),
+        .describe(
+          "Link to the signed volunteer term in Drive (RF-011). HTTPS only. Required: no one signs up without it.",
+        ),
     })
     .optional()
     .describe(

@@ -26,6 +26,8 @@ export interface MemberDataFieldsProps {
   isDepartmentsLoading: boolean;
   isDepartmentsError: boolean;
   onRetryDepartments: () => void;
+  /** The volunteer term has the asterisk when the member already has one: it is never erased. */
+  isVolunteerTermRequired: boolean;
 }
 
 /** The wrapper the dialog finds a field by, to give the focus to the first one with an error. */
@@ -59,6 +61,7 @@ export function MemberDataFields({
   isDepartmentsLoading,
   isDepartmentsError,
   onRetryDepartments,
+  isVolunteerTermRequired,
 }: MemberDataFieldsProps): ReactElement {
   const { t } = useTranslation("people");
 
@@ -145,7 +148,6 @@ export function MemberDataFields({
               inputMode: "tel",
               autoComplete: "tel",
               placeholder: t("member.edit.fields.phonePlaceholder"),
-              isRequired: true,
               format: maskPhone,
             })}
           </Field>
@@ -153,7 +155,6 @@ export function MemberDataFields({
             {textField("email", t("member.edit.fields.email"), {
               type: "email",
               autoComplete: "email",
-              isRequired: true,
             })}
           </Field>
           <Field name="cpf">
@@ -263,6 +264,7 @@ export function MemberDataFields({
             {textField("volunteerTermUrl", t("member.edit.fields.volunteerTermUrl"), {
               inputMode: "url",
               description: t("member.edit.fields.volunteerTermHint"),
+              isRequired: isVolunteerTermRequired,
             })}
           </Field>
         </div>

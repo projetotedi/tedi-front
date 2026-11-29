@@ -20,7 +20,8 @@ export interface MyProfileFieldsProps {
  * The nine fields of Editar meus dados (GUS-182), in the two groups and in the order of Editar
  * membro, with its labels and messages: Informações pessoais (phone, personal e-mail, address, city,
  * state) and Dados acadêmicos e institucionais (institutional e-mail, course, semester, class). The
- * six fields the API never clears have the asterisk.
+ * four fields the API never clears have the asterisk; the phone and the personal e-mail are
+ * optional since the QA of 28/11.
  */
 export function MyProfileFields({ control }: MyProfileFieldsProps): ReactElement {
   const { t } = useTranslation("people");
@@ -75,13 +76,11 @@ export function MyProfileFields({ control }: MyProfileFieldsProps): ReactElement
             inputMode: "tel",
             autoComplete: "tel",
             placeholder: t("member.edit.fields.phonePlaceholder"),
-            isRequired: true,
             format: maskPhone,
           })}
           {textField("personalEmail", t("member.edit.fields.email"), {
             type: "email",
             autoComplete: "email",
-            isRequired: true,
           })}
           <div className="sm:col-span-2">
             {textField("address", t("member.edit.fields.address"), {

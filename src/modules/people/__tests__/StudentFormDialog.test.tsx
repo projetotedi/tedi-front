@@ -32,6 +32,17 @@ const nameField = () => screen.getByRole("textbox", { name: /Nome completo/ });
 const phoneField = () => screen.getByRole("textbox", { name: /^Telefone$/ });
 const emailField = () => screen.getByRole("textbox", { name: /E-mail/ });
 const birthDateGroup = () => screen.getByRole("group", { name: /Data de nascimento/ });
+const accessibilityTrigger = () =>
+  screen.getByRole("button", { name: /Necessidades de acessibilidade/ });
+
+/** Opens the list of a select, picks each option and closes it. */
+async function choose(user: User, trigger: HTMLElement, ...options: string[]) {
+  await user.click(trigger);
+  for (const option of options) {
+    await user.click(await screen.findByRole("option", { name: option }));
+  }
+  await user.keyboard("{Escape}");
+}
 
 async function typeBirthDate(user: User, digits: string) {
   await user.click(within(birthDateGroup()).getAllByRole("spinbutton")[0]);
@@ -114,12 +125,37 @@ describe("StudentFormDialog", () => {
           howFoundUs: null,
           emergencyContactName: null,
           emergencyContactPhone: null,
-          accessibilityNeed: AccessibilityNeed.none,
+          accessibilityNeeds: [],
           supportResource: null,
           classNeeds: null,
         },
       });
       expect(await screen.findByText("Aluno cadastrado")).toBeInTheDocument();
+    });
+
+    it("takes more than one accessibility need and sends them in the order of the contract", async () => {
+      const user = userEvent.setup();
+      const onCall = vi.fn();
+      server.use(createStudentHandler({ onCall }));
+      const { onClose } = await renderCreate();
+
+      expect(accessibilityTrigger()).toHaveTextContent("Nenhuma");
+      expect(
+        screen.getByText("Escolha uma ou mais. Deixe em branco se a pessoa não tiver nenhuma."),
+      ).toBeInTheDocument();
+
+      await user.type(nameField(), "Maria");
+      await typeBirthDate(user, "14031959");
+      await choose(user, accessibilityTrigger(), "Motora", "Visual");
+      expect(accessibilityTrigger()).toHaveTextContent(/Visual/);
+      expect(accessibilityTrigger()).toHaveTextContent(/Motora/);
+      await user.click(screen.getByRole("button", { name: "Salvar aluno" }));
+
+      await waitFor(() => expect(onClose).toHaveBeenCalled());
+      expect(onCall.mock.lastCall?.[0].body.accessibilityNeeds).toEqual([
+        AccessibilityNeed.visual,
+        AccessibilityNeed.motor,
+      ]);
     });
 
     it("shows the e-mail taken on the field (409 EMAIL_ALREADY_IN_USE)", async () => {
@@ -195,6 +231,33 @@ describe("StudentFormDialog", () => {
       await waitFor(() => expect(onClose).toHaveBeenCalled());
       expect(onCall).toHaveBeenCalledWith({ id: STUDENT_ID, body: { email: null } });
       expect(await screen.findByText("Dados do aluno atualizados")).toBeInTheDocument();
+    });
+
+    it("sends the whole list of accessibility needs when one is added, and [] when every one is taken out", async () => {
+      const user = userEvent.setup();
+      const { onClose, onCall } = await renderEdit();
+
+      expect(accessibilityTrigger()).toHaveTextContent("Visual");
+      await choose(user, accessibilityTrigger(), "Auditiva");
+      await user.click(screen.getByRole("button", { name: "Salvar alterações" }));
+
+      await waitFor(() => expect(onClose).toHaveBeenCalled());
+      expect(onCall).toHaveBeenCalledWith({
+        id: STUDENT_ID,
+        body: { accessibilityNeeds: [AccessibilityNeed.visual, AccessibilityNeed.hearing] },
+      });
+    });
+
+    it("clears the accessibility needs with []", async () => {
+      const user = userEvent.setup();
+      const { onClose, onCall } = await renderEdit();
+
+      await choose(user, accessibilityTrigger(), "Visual");
+      expect(accessibilityTrigger()).toHaveTextContent("Nenhuma");
+      await user.click(screen.getByRole("button", { name: "Salvar alterações" }));
+
+      await waitFor(() => expect(onClose).toHaveBeenCalled());
+      expect(onCall).toHaveBeenCalledWith({ id: STUDENT_ID, body: { accessibilityNeeds: [] } });
     });
 
     it("makes no request when nothing changed", async () => {

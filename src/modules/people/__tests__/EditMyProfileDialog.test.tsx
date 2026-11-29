@@ -107,12 +107,10 @@ describe("EditMyProfileDialog", () => {
       expect(screen.queryByRole("button", { name: /Departamento/ })).not.toBeInTheDocument();
     });
 
-    it("marks as required the six fields the API never clears", async () => {
+    it("marks as required the four fields the API never clears, and not the phone nor the personal e-mail", async () => {
       await renderDialog();
 
       for (const name of [
-        "Telefone",
-        "E-mail pessoal",
         "E-mail institucional",
         "Curso da faculdade",
         "Período",
@@ -120,7 +118,7 @@ describe("EditMyProfileDialog", () => {
       ]) {
         expect(field(name), name).toBeRequired();
       }
-      for (const name of ["Endereço", "Cidade"]) {
+      for (const name of ["Telefone", "E-mail pessoal", "Endereço", "Cidade"]) {
         expect(field(name), name).not.toBeRequired();
       }
       // The asterisk of a required field is drawn by the field itself: none of its own in the text.
@@ -133,13 +131,13 @@ describe("EditMyProfileDialog", () => {
       const user = userEvent.setup();
       const { onClose } = await renderDialog();
 
-      await retype(user, "Telefone", "");
+      await retype(user, "Telefone", "1199");
       await retype(user, "E-mail pessoal", "ana");
       await retype(user, "Período", "21");
       await retype(user, "Turma da faculdade", "   ");
       await user.click(saveButton());
 
-      expect(await screen.findByText("Informe o telefone.")).toBeInTheDocument();
+      expect(await screen.findByText("Informe o telefone com DDD.")).toBeInTheDocument();
       expect(screen.getByText("Informe um e-mail pessoal válido.")).toBeInTheDocument();
       expect(screen.getByText("Informe um período de 1 a 20.")).toBeInTheDocument();
       expect(screen.getByText("Informe a turma da faculdade.")).toBeInTheDocument();
@@ -173,6 +171,22 @@ describe("EditMyProfileDialog", () => {
 
       expect(onClose).toHaveBeenCalledTimes(1);
       expect(onUpdate).not.toHaveBeenCalled();
+    });
+
+    it("clears the phone and the personal e-mail with null, optional since the QA of 28/11", async () => {
+      const onUpdate = vi.fn();
+      server.use(updateMyProfileHandler({ onCall: onUpdate }));
+      const user = userEvent.setup();
+      const { onClose } = await renderDialog();
+
+      await retype(user, "Telefone", "");
+      await retype(user, "E-mail pessoal", "");
+      await user.click(saveButton());
+
+      await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+      expect(onUpdate).toHaveBeenCalledExactlyOnceWith({
+        body: { phone: null, personalEmail: null },
+      });
     });
 
     it("sends only what changed, keeps the answer as the profile, says it and closes", async () => {

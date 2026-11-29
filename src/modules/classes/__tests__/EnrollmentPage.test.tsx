@@ -60,7 +60,7 @@ const ENROLLED: ClassEnrollmentItemResponseDto[] = [
       name: "Maria da Silva Santos",
       age: 67,
       phone: null,
-      accessibilityNeed: null,
+      accessibilityNeeds: null,
     },
     status: EnrollmentStatus.active,
     enrolledAt: "2026-03-03T12:00:00.000Z",

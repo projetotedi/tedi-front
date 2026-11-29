@@ -32,7 +32,8 @@ import { invalidateAfterMemberChanged } from "../lib/member-queries";
 import {
   MEMBER_FORM_FIELDS,
   MEMBER_LIMITS,
-  memberFormSchema,
+  isVolunteerTermRequired,
+  memberFormSchemaFor,
   toMemberFormValues,
   toUpdateMemberBody,
   type MemberFormFieldName,
@@ -147,7 +148,7 @@ function EditMemberContent({
 
   const initialValues = useMemo(() => toMemberFormValues(member), [member]);
   const { control, handleSubmit, setError, reset } = useForm<MemberFormValues>({
-    resolver: zodResolver(memberFormSchema),
+    resolver: zodResolver(memberFormSchemaFor(member)),
     defaultValues: initialValues,
     // The dates have no ref, so the focus on the first invalid field is set by hand.
     shouldFocusError: false,
@@ -284,6 +285,7 @@ function EditMemberContent({
               isDepartmentsLoading={departmentsQuery.isLoading}
               isDepartmentsError={departmentsQuery.isError}
               onRetryDepartments={() => void departmentsQuery.refetch()}
+              isVolunteerTermRequired={isVolunteerTermRequired(member)}
             />
           ) : (
             <ReadOnlySummary member={member} />

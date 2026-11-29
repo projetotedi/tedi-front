@@ -20,6 +20,7 @@ import {
   Button,
   DatePicker,
   Dialog,
+  MultiSelect,
   RadioGroup,
   Select,
   Skeleton,
@@ -410,16 +411,19 @@ function StudentForm({
       <Section title={t("student.form.sections.accessibility")} isMobile={isMobile}>
         <div className={pair}>
           <Controller
-            name="accessibilityNeed"
+            name="accessibilityNeeds"
             control={control}
             render={({ field }) => (
-              <Select
+              <MultiSelect
                 label={t("student.form.accessibilityNeed")}
                 value={field.value}
-                onChange={field.onChange}
+                // The options are the values of the contract: the cast only narrows the strings back.
+                onChange={(value) => field.onChange(value as AccessibilityNeed[])}
                 onBlur={field.onBlur}
                 name={field.name}
                 triggerRef={field.ref}
+                placeholder={t("student.noAccessibilityNeed")}
+                description={t("student.form.accessibilityNeedHint")}
                 options={Object.values(AccessibilityNeed).map((need) => ({
                   id: need,
                   label: t(`student.accessibilityNeed.${need}`),

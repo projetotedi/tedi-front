@@ -11,7 +11,7 @@ import type { MyAssignmentsTotalsDto } from "./myAssignmentsTotalsDto.ts";
 export interface MyAssignmentsResponseDto {
   /** First day of the period, as resolved (today when it was not asked). */
   from: string;
-  /** One item per lesson of the period where the member has an assignment, soonest first (by date, start time and id). Not paginated: the period holds at most 42 days. */
+  /** One item per lesson of the period where the member has an assignment, cancelled lessons included (the assignment the cancellation ended shows as cancelled, the application as expired, both with statusReason lesson_cancelled, GUS-201), soonest first (by date, start time and id, the cancelled ones among the others). Not paginated: the period holds at most 42 days. */
   items: MyAssignmentResponseDto[];
   /** Last day of the period, as resolved (27 days after from when it was not asked). */
   to: string;

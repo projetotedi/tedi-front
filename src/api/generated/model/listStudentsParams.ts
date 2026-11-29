@@ -23,7 +23,7 @@ export type ListStudentsParams = {
    */
   search?: string;
   /**
-   * One or more categories, comma separated (none, visual, hearing, motor, cognitive, other), or any: every category but none. The students of any of them. Omitted or empty lists every category.
+   * One or more values, comma separated: a category (visual, hearing, motor, cognitive, other) lists the students that have it among their accessibilityNeeds; none, the students without any; any, the students with at least one. The students of any of the values. Omitted or empty lists every student.
    */
   accessibilityNeed?: string;
   /**

@@ -786,7 +786,7 @@ export const ListMyAssignmentsResponse = zod.object({
             "Where the assignment stands: pending waits for a decision, confirmed puts the member in the lesson (and records who confirmed it and when), declined (a refused application) and cancelled are final.",
           )
           .describe(
-            "The latest status of the member in the lesson: the active one (pending or confirmed) when there is one, else the latest declined, cancelled or expired. A pending application of a lesson before today is answered as expired (GUS-179).",
+            "The latest status of the member in the lesson: the active one (pending or confirmed) when there is one, else the latest declined, cancelled or expired. A pending application of a lesson before today is answered as expired (GUS-179). In a cancelled lesson: cancelled for an assignment and expired for an application that the cancellation ended (GUS-179, GUS-201).",
           ),
         statusReason: zod
           .union([
@@ -803,13 +803,17 @@ export const ListMyAssignmentsResponse = zod.object({
       }),
     )
     .describe(
-      "One item per lesson of the period where the member has an assignment, soonest first (by date, start time and id). Not paginated: the period holds at most 42 days.",
+      "One item per lesson of the period where the member has an assignment, cancelled lessons included (the assignment the cancellation ended shows as cancelled, the application as expired, both with statusReason lesson_cancelled, GUS-201), soonest first (by date, start time and id, the cancelled ones among the others). Not paginated: the period holds at most 42 days.",
     ),
   to: zod.iso
     .date()
     .describe("Last day of the period, as resolved (27 days after from when it was not asked)."),
   totals: zod.object({
-    confirmed: zod.int().describe("Items with status confirmed."),
+    confirmed: zod
+      .int()
+      .describe(
+        "Items with status confirmed. A cancelled lesson counts in no total, whatever the status of its item (GUS-201).",
+      ),
     openLessons: zod
       .int()
       .describe(
@@ -818,12 +822,12 @@ export const ListMyAssignmentsResponse = zod.object({
     pending: zod
       .int()
       .describe(
-        "Items with status pending (Aguardando confirmação): an application or a direct assignment still waiting. An expired application is not one (GUS-179).",
+        "Items with status pending (Aguardando confirmação): an application or a direct assignment still waiting. An expired application is not one (GUS-179). A cancelled lesson counts in no total, whatever the status of its item (GUS-201).",
       ),
     upcoming: zod
       .int()
       .describe(
-        "Lessons of the period where the member is pending or confirmed (Próximas aulas): always confirmed plus pending. It counts the whole period, including days before today when `from` is in the past; without `from` the period starts today.",
+        "Lessons of the period where the member is pending or confirmed (Próximas aulas): always confirmed plus pending. It counts the whole period, including days before today when `from` is in the past; without `from` the period starts today. A cancelled lesson counts in no total, whatever the status of its item (GUS-201).",
       ),
   }),
 });

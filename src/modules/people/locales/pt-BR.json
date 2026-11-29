@@ -83,7 +83,7 @@
     "ageValue_one": "{{count}} ano",
     "ageValue_other": "{{count}} anos",
     "header": {
-      "accessibility": "Acessibilidade: {{need}}"
+      "accessibility": "Acessibilidade: {{needs}}"
     },
     "archived": {
       "notice": "Cadastro arquivado em {{date}}.",
@@ -92,13 +92,13 @@
     "yes": "Sim",
     "no": "Não",
     "accessibilityNeed": {
-      "none": "Nenhuma",
       "visual": "Visual",
       "hearing": "Auditiva",
       "motor": "Motora",
       "cognitive": "Cognitiva",
       "other": "Outra"
     },
+    "noAccessibilityNeed": "Nenhuma",
     "personal": {
       "title": "Dados pessoais",
       "fullName": "Nome completo",
@@ -165,7 +165,8 @@
       "phonePlaceholder": "(11) 98888-1234",
       "ageHint_one": "{{count}} ano",
       "ageHint_other": "{{count}} anos",
-      "accessibilityNeed": "Necessidade de acessibilidade",
+      "accessibilityNeed": "Necessidades de acessibilidade",
+      "accessibilityNeedHint": "Escolha uma ou mais. Deixe em branco se a pessoa não tiver nenhuma.",
       "classNeeds": "O que a pessoa precisa em aula",
       "noDiagnosisHint": "Registre a necessidade em aula, nunca o diagnóstico.",
       "sections": {
@@ -338,9 +339,7 @@
         "nameInvalid": "O nome não foi aceito. Confira e tente de novo.",
         "birthDateRequired": "Informe a data de nascimento.",
         "birthDateInvalid": "Informe uma data de nascimento válida, entre 01/01/1900 e hoje.",
-        "phoneRequired": "Informe o telefone.",
         "phoneInvalid": "Informe o telefone com DDD.",
-        "emailRequired": "Informe o e-mail pessoal.",
         "emailInvalid": "Informe um e-mail pessoal válido.",
         "emailInUse": "Este e-mail já é de outra pessoa.",
         "cpfInvalid": "Informe um CPF válido, com 11 números.",
@@ -369,6 +368,7 @@
         "mainFunctionInvalid": "A função principal não foi aceita. Confira e tente de novo.",
         "joinedAtRequired": "Informe a data de entrada no projeto.",
         "joinedAtInvalid": "Informe uma data entre 01/01/2000 e hoje.",
+        "volunteerTermUrlRequired": "Informe o link do termo de voluntariado. Ele pode ser trocado, mas não apagado.",
         "volunteerTermUrlInvalid": "Informe um link que comece com https://.",
         "volunteerTermUrlMax": "O link pode ter no máximo {{volunteerTermUrlMax}} caracteres."
       },

@@ -124,7 +124,7 @@ describe("The student detail inside the app layout", () => {
   it("keeps the title just as static for an archived student with another category", async () => {
     await renderApp(STUDENT_ROUTE, {
       student: buildStudentDetail({
-        accessibilityNeed: AccessibilityNeed.hearing,
+        accessibilityNeeds: [AccessibilityNeed.hearing],
         archivedAt: "2026-10-10T13:00:00.000Z",
         archiveReason: "Mudou de cidade",
       }),

@@ -69,6 +69,18 @@ function optionalText(max: number, maxMessage: string) {
   return zod.string().trim().max(max, { message: maxMessage }).transform(emptyToUndefined);
 }
 
+/** E-mail opcional: vazio vira `undefined`; preenchido, é conferido como o obrigatório. */
+function optionalEmail(max: number, invalidMessage: string) {
+  return zod
+    .string()
+    .trim()
+    .max(max, { message: invalidMessage, abort: true })
+    .refine((value) => value === "" || zod.email().safeParse(value).success, {
+      message: invalidMessage,
+    })
+    .transform(emptyToUndefined);
+}
+
 /** E-mail obrigatório. O máximo do contrato entra na mesma mensagem de "inválido". */
 function requiredEmail(requiredMessage: string, max: number, invalidMessage: string) {
   return zod
@@ -79,8 +91,7 @@ function requiredEmail(requiredMessage: string, max: number, invalidMessage: str
     .pipe(zod.email({ message: invalidMessage }));
 }
 
-function isEmptyOrHttpsUrl(value: string): boolean {
-  if (value === "") return true;
+function isHttpsUrl(value: string): boolean {
   if (/\s/.test(value)) return false;
 
   try {
@@ -130,14 +141,15 @@ export const academicStepSchema = zod.object({
     "invite.validation.classNameMax",
   ),
   departmentId: zod.string().transform(emptyToUndefined),
+  // Obrigatório desde o QA de 28/11: ninguém se cadastra sem o termo assinado.
   volunteerTermUrl: zod
     .string()
     .trim()
+    .min(1, { message: "invite.validation.volunteerTermUrlRequired", abort: true })
     .max(acceptInviteBodyRegistrationOneVolunteerTermUrlMax, {
       message: "invite.validation.volunteerTermUrlMax",
     })
-    .refine(isEmptyOrHttpsUrl, { message: "invite.validation.volunteerTermUrlInvalid" })
-    .transform(emptyToUndefined),
+    .refine(isHttpsUrl, { message: "invite.validation.volunteerTermUrlInvalid" }),
 });
 
 /** Etapa 2, "Dados pessoais". `birthDate` é o valor do `<input type="date">`; CPF e telefone chegam com máscara. */
@@ -157,16 +169,15 @@ export const personalStepSchema = zod.object({
     .min(1, { message: "invite.validation.cpfRequired", abort: true })
     .refine(isValidCpf, { message: "invite.validation.cpfInvalid" })
     .transform(onlyDigits),
+  // Telefone e e-mail pessoal são opcionais desde o QA de 28/11: vazios ficam de fora do corpo.
   phone: zod
     .string()
     .trim()
-    .min(1, { message: "invite.validation.phoneRequired", abort: true })
-    .refine((value) => PHONE_DIGITS.test(onlyDigits(value)), {
+    .refine((value) => value === "" || PHONE_DIGITS.test(onlyDigits(value)), {
       message: "invite.validation.phoneInvalid",
     })
-    .transform(onlyDigits),
-  personalEmail: requiredEmail(
-    "invite.validation.personalEmailRequired",
+    .transform((value) => emptyToUndefined(onlyDigits(value))),
+  personalEmail: optionalEmail(
     acceptInviteBodyRegistrationOnePersonalEmailMax,
     "invite.validation.personalEmailInvalid",
   ),

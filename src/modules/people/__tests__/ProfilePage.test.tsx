@@ -339,6 +339,12 @@ describe("ProfilePage", () => {
       await waitFor(() => expect(editData).toHaveFocus());
     });
 
+    it("is offered to a member who left the personal e-mail and the phone empty: hasMemberProfile says it, not the e-mail", async () => {
+      await renderProfile(buildMyProfile({ email: null, personalEmail: null, phone: null }));
+
+      expect(screen.getByRole("button", { name: "Editar meus dados" })).toBeEnabled();
+    });
+
     it("is not offered to a person with no member profile, such as the seeded coordinator", async () => {
       await renderProfile(buildSeedProfile());
 

@@ -17,10 +17,17 @@ export const STUDENT_FILTER_KEYS = [
 
 export type StudentFilterKey = (typeof STUDENT_FILTER_KEYS)[number];
 
-/** `any`: every category but `none`, as the API takes it. */
+/** `any`: the students with at least one category, as the API takes it. */
 export const ANY_ACCESSIBILITY = "any";
 
-export type AccessibilityFilter = AccessibilityNeed | typeof ANY_ACCESSIBILITY | "";
+/** `none`: the students without any category, as the API takes it. */
+export const NO_ACCESSIBILITY = "none";
+
+export type AccessibilityFilter =
+  | AccessibilityNeed
+  | typeof ANY_ACCESSIBILITY
+  | typeof NO_ACCESSIBILITY
+  | "";
 
 /** What the screen keeps in the URL: the empty string is "no filter". */
 export interface StudentFilterValues {
@@ -32,7 +39,11 @@ export interface StudentFilterValues {
 }
 
 const SITUATIONS: readonly string[] = Object.values(StudentEnrollmentSituation);
-const ACCESSIBILITY: readonly string[] = [...Object.values(AccessibilityNeed), ANY_ACCESSIBILITY];
+const ACCESSIBILITY: readonly string[] = [
+  ...Object.values(AccessibilityNeed),
+  ANY_ACCESSIBILITY,
+  NO_ACCESSIBILITY,
+];
 
 /** The filters of the URL; anything unknown is "no filter", and the page starts at 1. */
 export function readStudentFilters(params: URLSearchParams): StudentFilterValues {

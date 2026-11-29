@@ -8,7 +8,7 @@
 import type { BrazilianState } from "./brazilianState.ts";
 
 /**
- * Every field is optional: omit to keep. Null clears address, city, state and volunteerTermUrl; every other field is never null. The access profile (role) and the access are not edited here: see PATCH /access/:id/role and /enabled.
+ * Every field is optional: omit to keep. Null clears email, phone, address, city and state; every other field is never null (the volunteer term is replaced, never erased). The access profile (role) and the access are not edited here: see PATCH /access/:id/role and /enabled.
  */
 export interface UpdateMemberDto {
   /**
@@ -35,10 +35,11 @@ export interface UpdateMemberDto {
   /** Omit to keep. Never null. A director can only keep the department of the member (403 DEPARTMENT_SCOPE); an unknown id answers 400 DEPARTMENT_NOT_FOUND. */
   departmentId?: string;
   /**
-   * Personal e-mail. Omit to keep. Never null. Trimmed and lower-cased; unique among people (409 EMAIL_ALREADY_IN_USE).
+   * Personal e-mail. Omit to keep; null (or blank) clears it. Trimmed and lower-cased; unique among people (409 EMAIL_ALREADY_IN_USE).
    * @maxLength 200
+   * @nullable
    */
-  email?: string;
+  email?: string | null;
   /**
    * Trimmed and lower-cased.
    * @maxLength 200
@@ -50,8 +51,11 @@ export interface UpdateMemberDto {
   mainFunction?: string;
   /** @maxLength 200 */
   name?: string;
-  /** Formatting is stripped; stored as 10 to 13 digits (DDD, optional country code). */
-  phone?: string;
+  /**
+   * Optional. Formatting is stripped; stored as 10 to 13 digits (DDD, optional country code). "" means not informed.
+   * @nullable
+   */
+  phone?: string | null;
   /**
    * Trimmed and lower-cased. It is the login (RN-09).
    * @maxLength 20
@@ -65,9 +69,8 @@ export interface UpdateMemberDto {
   /** Federative unit (UF). Upper-cased. */
   state?: BrazilianState | null;
   /**
-   * Link to the volunteer term in Drive (RF-011). HTTPS only.
+   * Link to the signed volunteer term in Drive (RF-011). HTTPS only. Required: no one signs up without it.
    * @maxLength 500
-   * @nullable
    */
-  volunteerTermUrl?: string | null;
+  volunteerTermUrl?: string;
 }

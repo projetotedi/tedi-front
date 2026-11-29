@@ -27,7 +27,7 @@ const VALID_VALUES: AcceptInviteFormInput = {
   semester: "3",
   className: "SI-2024-N",
   departmentId: "",
-  volunteerTermUrl: "",
+  volunteerTermUrl: "https://drive.google.com/file/d/termo/view",
   name: "Lucas Andrade Souza",
   birthDate: "1999-07-22",
   cpf: "529.982.247-25",
@@ -47,6 +47,7 @@ const EMPTY_VALUES: AcceptInviteFormInput = {
   course: "",
   semester: "",
   className: "",
+  volunteerTermUrl: "",
   name: "",
   birthDate: "",
   cpf: "",
@@ -91,7 +92,7 @@ describe("acceptInviteFormSchema", () => {
       semester: 3,
       className: "SI-2024-N",
       departmentId: undefined,
-      volunteerTermUrl: undefined,
+      volunteerTermUrl: "https://drive.google.com/file/d/termo/view",
       name: "Lucas Andrade Souza",
       birthDate: "1999-07-22",
       cpf: "52998224725",
@@ -150,10 +151,9 @@ describe("acceptInviteFormSchema", () => {
   });
 
   it("treats an optional text of only spaces as not informed", () => {
-    expect(parse({ address: "   ", city: "  ", volunteerTermUrl: " " })).toMatchObject({
+    expect(parse({ address: "   ", city: "  " })).toMatchObject({
       address: undefined,
       city: undefined,
-      volunteerTermUrl: undefined,
     });
   });
 
@@ -164,11 +164,10 @@ describe("acceptInviteFormSchema", () => {
       course: ["invite.validation.courseRequired"],
       semester: ["invite.validation.semesterRequired"],
       className: ["invite.validation.classNameRequired"],
+      volunteerTermUrl: ["invite.validation.volunteerTermUrlRequired"],
       name: ["invite.validation.nameRequired"],
       birthDate: ["invite.validation.birthDateRequired"],
       cpf: ["invite.validation.cpfRequired"],
-      phone: ["invite.validation.phoneRequired"],
-      personalEmail: ["invite.validation.personalEmailRequired"],
       password: ["invite.validation.passwordMin"],
     });
   });
@@ -179,12 +178,25 @@ describe("acceptInviteFormSchema", () => {
     ["course", "invite.validation.courseRequired"],
     ["semester", "invite.validation.semesterRequired"],
     ["className", "invite.validation.classNameRequired"],
+    ["volunteerTermUrl", "invite.validation.volunteerTermUrlRequired"],
     ["name", "invite.validation.nameRequired"],
     ["cpf", "invite.validation.cpfRequired"],
-    ["phone", "invite.validation.phoneRequired"],
-    ["personalEmail", "invite.validation.personalEmailRequired"],
   ] as const)("treats %s of only spaces as empty", (field, message) => {
     expect(invalid({ [field]: "   " })).toEqual({ [field]: [message] });
+  });
+
+  it("takes the phone and the personal e-mail empty, optional since the QA of 28/11, and leaves them out", () => {
+    expect(parse({ phone: "", personalEmail: "   " })).toMatchObject({
+      phone: undefined,
+      personalEmail: undefined,
+    });
+  });
+
+  it("still checks the phone and the personal e-mail that were typed", () => {
+    expect(invalid({ phone: "(11) 9812", personalEmail: "lucas@" })).toEqual({
+      phone: ["invite.validation.phoneInvalid"],
+      personalEmail: ["invite.validation.personalEmailInvalid"],
+    });
   });
 
   it("requires the birth date", () => {
@@ -443,6 +455,9 @@ describe("the types of the registration form", () => {
     expectTypeOf<AcceptInviteFormOutput["semester"]>().toEqualTypeOf<number>();
     expectTypeOf<AcceptInviteFormOutput["departmentId"]>().toEqualTypeOf<string | undefined>();
     expectTypeOf<AcceptInviteFormOutput["state"]>().toEqualTypeOf<BrazilianState | undefined>();
+    expectTypeOf<AcceptInviteFormOutput["phone"]>().toEqualTypeOf<string | undefined>();
+    expectTypeOf<AcceptInviteFormOutput["personalEmail"]>().toEqualTypeOf<string | undefined>();
+    expectTypeOf<AcceptInviteFormOutput["volunteerTermUrl"]>().toEqualTypeOf<string>();
   });
 
   it("covers every field of the registration of the contract", () => {
