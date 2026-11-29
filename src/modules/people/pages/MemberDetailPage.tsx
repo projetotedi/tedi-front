@@ -75,14 +75,23 @@ function MemberNotFound(): ReactElement {
 
 type OpenDialog = "edit" | "deactivate";
 
+/** What the actions of other modules get of the member: the id and the name, and nothing of the registration. */
+export type MemberActionsTarget = Pick<MemberDetailResponseDto, "id" | "name">;
+
 /**
- * The blocks of other modules on the sheet, each asked by the id of the member (GUS-188). The page
- * only calls them once the member is loaded, and each block brings its own request, so a failure
- * of one shows only in it.
+ * The blocks and the actions of other modules on the sheet, the blocks by the id of the member
+ * (GUS-188) and the actions by her id and name (GUS-192). The page only calls them once the member
+ * is loaded, so a 403 `FORBIDDEN_SCOPE` (a director opening a member of another department) never
+ * reaches them; each block brings its own request, so a failure of one shows only in it.
  */
 export interface MemberDetailPageProps {
   /** The tags after the department, in the header: each one an `<li>`, or nothing. */
   renderHeaderTags: (memberId: string) => ReactNode;
+  /**
+   * The actions of other modules in the header, after Editar membro and in the same container: each
+   * one with its own permission, or nothing.
+   */
+  renderActions: (member: MemberActionsTarget) => ReactNode;
   /** "Alocações em aulas", in the main column, under the data of the member. */
   renderAssignments: (memberId: string) => ReactNode;
   /** "Lançamentos de horas", in the main column, under the allocations. */
@@ -100,7 +109,8 @@ export interface MemberDetailPageProps {
  * the person signed in (the API answers 403 OWN_ACCOUNT), and Editar membro (GUS-194). Editar
  * membro is for who edits the data of this member (`members.edit`, the record of an approved
  * member still in the project) or manages its access (`access.manage`, any record): the same rule
- * as the pencil of the list.
+ * as the pencil of the list. After them come the actions of other modules (`renderActions`,
+ * GUS-192), which get only the id and the name, not the masked CPF, the phone or the address.
  */
 function MemberDetailView({
   member,
@@ -128,20 +138,19 @@ function MemberDetailView({
         member={member}
         tags={slots.renderHeaderTags(member.id)}
         actions={
-          showDeactivate || showEdit ? (
-            <>
-              {showDeactivate ? (
-                <Button variant="danger" onPress={() => setOpenDialog("deactivate")}>
-                  {t("member.actions.deactivate")}
-                </Button>
-              ) : null}
-              {showEdit ? (
-                <Button variant="secondary" onPress={() => setOpenDialog("edit")}>
-                  {t("member.actions.edit")}
-                </Button>
-              ) : null}
-            </>
-          ) : undefined
+          <>
+            {showDeactivate ? (
+              <Button variant="danger" onPress={() => setOpenDialog("deactivate")}>
+                {t("member.actions.deactivate")}
+              </Button>
+            ) : null}
+            {showEdit ? (
+              <Button variant="secondary" onPress={() => setOpenDialog("edit")}>
+                {t("member.actions.edit")}
+              </Button>
+            ) : null}
+            {slots.renderActions({ id: member.id, name: member.name })}
+          </>
         }
       />
       <div className={TWO_COLUMNS}>
@@ -222,7 +231,9 @@ function MemberDetail({
  * Banco de horas, Presença and the tag of the approved hours belong to other modules and come by the
  * slots (GUS-188), each with the id of the member, once the member is loaded: each block asks for
  * its data inside itself, so that a failure of one query shows only in that block and the rest of
- * the screen keeps its data.
+ * the screen keeps its data. So do the actions of other modules in the header, after Editar membro
+ * (+ Lançar horas and + Nova alocação, GUS-192): while the member loads or when she could not be
+ * read (403, 404 or another failure), they are not even asked.
  *
  * The title of the page is on the topbar (`handle.title` of the route) and it is static, "Membro":
  * the topbar only reads the `handle`, so the trail "Membros › name" is part of the page, above the

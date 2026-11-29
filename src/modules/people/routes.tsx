@@ -4,7 +4,7 @@ import type { RouteObject } from "react-router-dom";
 import { RequirePermission } from "@modules/auth";
 import type { RouteHandle } from "@shared/lib/route-handle";
 
-import { MemberDetailPage } from "./pages/MemberDetailPage";
+import { MemberDetailPage, type MemberActionsTarget } from "./pages/MemberDetailPage";
 import { ProfilePage } from "./pages/ProfilePage";
 import { StudentDetailPage } from "./pages/StudentDetailPage";
 import { StudentsPage } from "./pages/StudentsPage";
@@ -15,7 +15,8 @@ import { StudentsPage } from "./pages/StudentsPage";
  * so what one of its screens shows that belongs to another is a slot: the composition in `app/`
  * (`people-slots.tsx`) fills it and gives the routes to the router. "Meu perfil" takes the hours of
  * the person (`hours`); the sheet of a member takes her allocations (`assignments`), her hours
- * (`hours`) and her attendance (`attendance`), each block by the id of the member (GUS-188).
+ * (`hours`) and her attendance (`attendance`), each block by the id of the member (GUS-188), and
+ * the actions of the header that belong to those modules, by her id and name (GUS-192).
  */
 export interface PeopleRouteSlots {
   /**
@@ -33,6 +34,13 @@ export interface PeopleRouteSlots {
    * never has an empty one).
    */
   renderMemberHeaderTags: (memberId: string) => ReactNode;
+  /**
+   * The actions of other modules in the header of the sheet of a member, after "Editar membro" and in
+   * the same container (today "+ Lançar horas", of `hours`, and "+ Nova alocação", of `assignments`),
+   * each with its own permission. It gets the id and the name of the member, and is only asked once
+   * `GET /members/:id` answered.
+   */
+  renderMemberActions: (member: MemberActionsTarget) => ReactNode;
   /** "Alocações em aulas", in the main column of the sheet, under the data of the member. */
   renderMemberAssignments: (memberId: string) => ReactNode;
   /** "Lançamentos de horas", in the main column of the sheet, under the allocations. */
@@ -94,6 +102,7 @@ export function createPeopleRoutes(slots: PeopleRouteSlots): RouteObject[] {
         <RequirePermission permission="members.view">
           <MemberDetailPage
             renderHeaderTags={slots.renderMemberHeaderTags}
+            renderActions={slots.renderMemberActions}
             renderAssignments={slots.renderMemberAssignments}
             renderEntries={slots.renderMemberEntries}
             renderHoursBank={slots.renderMemberHoursBank}

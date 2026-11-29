@@ -18,7 +18,8 @@ registerModuleLocales("hours", { "pt-BR": ptBR, "en-US": enUS });
  *
  * - `LogHoursButton` ("+ Lançar horas") and `LogHoursDialog` (the form it opens), for "Meu perfil";
  * - `LogHoursForMemberButton` ("+ Lançar horas" with `member`, only with `hours.logForOthers`), for
- *   the sheet of a member (GUS-145): it opens `LogHoursDialog` on behalf of that member, which
+ *   the header of the sheet of a member (by the slot of `people`); the view of the member in Banco
+ *   de horas draws it too (GUS-192). It opens `LogHoursDialog` on behalf of that member, which
  *   without the permission draws nothing;
  * - `MyHoursSummary` (the four numbers), `MyEntriesCard` ("Meus lançamentos", whose "Ver extrato
  *   completo ›" opens the statement, where a pending entry is removed) and `MyCategoryHoursCard`

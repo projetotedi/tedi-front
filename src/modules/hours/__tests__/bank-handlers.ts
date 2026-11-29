@@ -2,6 +2,7 @@ import { http, HttpResponse } from "msw";
 
 import {
   HourEntryEventType,
+  HourEntryOrigin,
   HourEntryStatus,
   MemberRegistrationStatus,
   MemberStatus,
@@ -19,7 +20,7 @@ import {
   type SetHourCategoryNoteDto,
   type ValidateHourEntriesDto,
 } from "@api/generated/model";
-import { setNoteBodyNoteMax } from "@api/generated/zod/hours/hours";
+import { LogHoursForMemberBody, setNoteBodyNoteMax } from "@api/generated/zod/hours/hours";
 import { buildMyProfile } from "@modules/people/__tests__/handlers";
 import { Role } from "@shared/lib/role";
 
@@ -28,12 +29,14 @@ import {
   BEATRIZ_ID,
   buildBeatrizSummary,
   buildCreatedEvent,
+  buildEntry,
   buildMembers,
   buildOverviewSummary,
   buildPendingEntries,
   buildReviewedEntries,
   buildTecnologiaSummary,
   DIEGO_ID,
+  LOGGED_ENTRY_ID,
   TECNOLOGIA,
 } from "./bank-fixtures";
 
@@ -41,9 +44,10 @@ import {
  * MSW handlers of the bank of hours over a store with state: a review (validate, adjust, reject)
  * takes the entry out of the queue and moves its minutes in the summary of everyone, in the summary
  * of the member and in the list of members, the way the API does, so a screen that reads again shows
- * the new totals. The same goes for the observation of a category (`PUT /members/:id/hours/notes`):
- * it is written in the summary of the member, which comes back with it. The errors follow the
- * contract (`ApiErrorDto`, the code in `error`).
+ * the new totals. An entry logged on behalf of a member (`POST /members/:id/hour-entries`) joins the
+ * queue and the same totals as pending. The same goes for the observation of a category (`PUT
+ * /members/:id/hours/notes`): it is written in the summary of the member, which comes back with it.
+ * The errors follow the contract (`ApiErrorDto`, the code in `error`).
  */
 
 export interface BankStore {
@@ -285,6 +289,49 @@ export function applyReview(
   return reviewed;
 }
 
+/** Adds a new pending entry to the pending status and to its category of `summary`. */
+function addPendingToSummary(
+  summary: HoursSummaryResponseDto,
+  entry: MemberHourEntryResponseDto,
+): void {
+  for (const total of summary.byStatus) {
+    if (total.status === HourEntryStatus.pending) {
+      total.entries += 1;
+      total.declaredMinutes += entry.declaredMinutes;
+    }
+  }
+  for (const total of summary.byCategory) {
+    if (total.category === entry.category) {
+      total.entries += 1;
+      total.declaredMinutes += entry.declaredMinutes;
+      total.pendingMinutes += entry.declaredMinutes;
+    }
+  }
+}
+
+/**
+ * What the API does when an entry is logged on behalf of a member: it joins the queue, and its
+ * minutes go in as pending in the summary of everyone, in the summary of the member and in her row.
+ */
+function addPendingEntry(store: BankStore, entry: MemberHourEntryResponseDto): void {
+  store.entries = [...store.entries, entry];
+  addPendingToSummary(store.summary, entry);
+  const memberSummary = store.memberSummaries.get(entry.personId);
+  if (memberSummary !== undefined) addPendingToSummary(memberSummary, entry);
+
+  store.members = store.members.map((row) =>
+    row.personId === entry.personId
+      ? {
+          ...row,
+          entries: row.entries + 1,
+          declaredMinutes: row.declaredMinutes + entry.declaredMinutes,
+          pendingEntries: row.pendingEntries + 1,
+          pendingMinutes: row.pendingMinutes + entry.declaredMinutes,
+        }
+      : row,
+  );
+}
+
 function sortMembers(members: HoursMemberTotalDto[]): HoursMemberTotalDto[] {
   return [...members].sort(
     (a, b) =>
@@ -347,6 +394,30 @@ export function bankHandlers(store: BankStore, spies: BankSpies = createBankSpie
         summary,
         entries: { ...paginate(entries, url), total: entries.length },
       });
+    }),
+
+    http.post("*/members/:id/hour-entries", async ({ request, params }) => {
+      await record(request);
+      const personId = String(params.id);
+      const row = store.members.find((item) => item.personId === personId);
+      if (row === undefined || row.member === null) return apiError(404, "MEMBER_NOT_FOUND");
+
+      const body = LogHoursForMemberBody.parse(await request.json());
+      const entry = buildEntry({
+        id: LOGGED_ENTRY_ID,
+        personId,
+        member: row.member,
+        date: body.date,
+        activity: body.activity,
+        category: body.category,
+        declaredMinutes: body.declaredMinutes,
+        notes: body.notes ?? null,
+        origin: HourEntryOrigin.on_behalf,
+        createdAt: "2026-03-16T15:00:00.000Z",
+      });
+      addPendingEntry(store, entry);
+      const { member: _member, ...response } = entry;
+      return HttpResponse.json(response, { status: 201 });
     }),
 
     http.put("*/members/:id/hours/notes", async ({ request, params }) => {

@@ -461,7 +461,8 @@ export function logHoursForMemberHandler({
   networkError = false,
   delay,
   onCall,
-}: HandlerOptions<LogCall> = {}) {
+  onCreated,
+}: LogHandlerOptions = {}) {
   return http.post("*/members/:id/hour-entries", async ({ request, params }) => {
     const json: unknown = await request.json();
     const memberId = String(params.id);
@@ -470,15 +471,14 @@ export function logHoursForMemberHandler({
 
     if (networkError) return HttpResponse.error();
     if (error) return apiErrorResponse(error);
-    return HttpResponse.json(
-      createdEntry(LogMyHoursBody.parse(json), {
-        id: entryId(11),
-        personId: memberId,
-        createdById: DIRECTOR_ID,
-        origin: "on_behalf",
-      }),
-      { status: 201 },
-    );
+    const entry = createdEntry(LogMyHoursBody.parse(json), {
+      id: entryId(11),
+      personId: memberId,
+      createdById: DIRECTOR_ID,
+      origin: "on_behalf",
+    });
+    onCreated?.(entry);
+    return HttpResponse.json(entry, { status: 201 });
   });
 }
 
@@ -858,6 +858,48 @@ export function createHoursStore() {
       }),
       logMyHoursHandler({ onCreated: add }),
       removeMyHourEntryHandler({ onRemoved: remove }),
+    ],
+  };
+}
+
+/**
+ * The hours of Beatriz kept in memory, as the API would, for her sheet (GUS-192). It starts as the
+ * Figma ("Membro · detalhe"): `MEMBER_SUMMARY_ALL`, `MEMBER_SUMMARY_MONTH` and the three
+ * `MEMBER_ENTRIES`. An entry logged on her behalf (`POST /members/:id/hour-entries`) goes into her
+ * entries, in the order of the API, and into her summaries as pending (the whole history, and March
+ * when it is in March). `GET /members/:id/hours` answers any id from that state, as
+ * `memberHoursHandler` does; `onLog` sees each `POST`.
+ */
+export function createMemberHoursStore({ onLog }: { onLog?: (call: LogCall) => void } = {}) {
+  const state = {
+    entries: [...MEMBER_ENTRIES],
+    all: MEMBER_SUMMARY_ALL,
+    month: MEMBER_SUMMARY_MONTH,
+  };
+
+  function add(entry: HourEntryResponseDto) {
+    state.entries = [...state.entries, entry].sort(byNewestDay);
+    state.all = withPendingEntry(state.all, entry, 1);
+    if (entry.date.startsWith("2026-03")) state.month = withPendingEntry(state.month, entry, 1);
+  }
+
+  return {
+    handlers: [
+      http.get("*/members/:id/hours", ({ request }) => {
+        const search = new URL(request.url).searchParams;
+        const from = search.get("from");
+        const to = search.get("to");
+        const isPeriod = from !== null || to !== null;
+        const entries = state.entries.filter(
+          (entry) => (from === null || entry.date >= from) && (to === null || entry.date <= to),
+        );
+        return HttpResponse.json({
+          member: BEATRIZ_REF,
+          summary: isPeriod ? { ...state.month, from, to } : state.all,
+          entries: pageOf(entries, { page: search.get("page"), limit: search.get("limit") }),
+        });
+      }),
+      logHoursForMemberHandler({ onCall: onLog, onCreated: add }),
     ],
   };
 }

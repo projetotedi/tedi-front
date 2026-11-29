@@ -26,9 +26,9 @@ export type NewAssignmentButtonProps = AssignmentScope & {
  * What the screen that mounts it has already decided goes in the props: `member` (the sheet of a
  * member, so the member comes filled in and fixed), `lessonClass` (the screen of a class) or
  * `lesson` (the screen of a lesson). Without any of them the dialog asks for everything, which is
- * what the list of members needs. The first place it is mounted is the screen of the class (by a
- * slot of `app/`, which is the only one that knows both modules); the screens of the members and of
- * the lessons put it in their headers when they exist (see `docs/ARCHITECTURE.md`).
+ * what the list of members needs. It is mounted on the screen of the class and on the sheet of a
+ * member (GUS-192), both by a slot of `app/`, which is the only one that knows both modules; the
+ * list of members and the screen of a lesson do not draw it yet (see `docs/ARCHITECTURE.md`).
  */
 export function NewAssignmentButton(props: NewAssignmentButtonProps): ReactElement | null {
   const { t } = useTranslation("assignments");

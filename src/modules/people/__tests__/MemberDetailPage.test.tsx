@@ -35,6 +35,10 @@ const DATA_TITLE = "Dados do membro";
 const RECORD_TITLE = "Registro e permissões";
 /** The tag the stand-in of the slot of the header gives, with the id of the member. */
 const SLOT_TAG = `Horas aprovadas (slot) ${MEMBER_ID}`;
+/** What the stand-in of the actions of other modules says, with the id and the name it got. */
+const SLOT_ACTIONS = `Ações do membro (slot) ${MEMBER_ID} ${MEMBER_NAME}`;
+/** The stand-in of the actions, whatever member it got. */
+const ANY_SLOT_ACTIONS = /Ações do membro \(slot\)/;
 /** The regions the stand-ins of the blocks of other modules draw. */
 const SLOT_BLOCKS = [
   "Alocações em aulas (slot)",
@@ -199,21 +203,6 @@ describe("MemberDetailPage", () => {
       expect(tags(header(seed.name))).toEqual(["Coordenadora", "Ativa", seedTag]);
     });
 
-    it.each([
-      ["coordinator", Role.coordinator],
-      ["director", Role.director],
-    ])(
-      "has no + Lançar horas nor + Nova alocação in the header, for the %s: they come with GUS-192",
-      async (_label, role) => {
-        await renderPage({ role });
-
-        for (const name of ["+ Lançar horas", "+ Nova alocação"]) {
-          expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
-          expect(screen.queryByRole("link", { name })).not.toBeInTheDocument();
-        }
-      },
-    );
-
     it("puts the tags of other modules after the department, for this member", async () => {
       await renderPage();
 
@@ -235,6 +224,19 @@ describe("MemberDetailPage", () => {
       await renderPage();
 
       expect(actionsOf()).toEqual(["Inativar", "Editar membro"]);
+    });
+
+    it("puts the actions of other modules after Editar membro, in the same container, with the id and the name of the member", async () => {
+      await renderPage();
+
+      expect(actionsOf()).toEqual(["Inativar", "Editar membro"]);
+      const edit = within(header()).getByRole("button", { name: "Editar membro" });
+      const slotActions = within(header()).getByText(SLOT_ACTIONS);
+      expect(slotActions.parentElement).toBe(edit.parentElement);
+      expect(
+        edit.compareDocumentPosition(slotActions) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+      expect(screen.getAllByText(ANY_SLOT_ACTIONS)).toHaveLength(1);
     });
 
     it("gives a director Editar membro but not Inativar", async () => {
@@ -587,7 +589,7 @@ describe("MemberDetailPage", () => {
       expect(screen.queryByText(/vão aparecer aqui|vai aparecer aqui/)).not.toBeInTheDocument();
     });
 
-    it("asks for no block before the member is loaded", async () => {
+    it("asks for no block and no action before the member is loaded", async () => {
       const deferred = createDeferred();
       server.use(meHandler(), getMemberHandler({ delay: deferred.promise }));
       await renderRoutes(peopleRoutes, { route: MEMBER_ROUTE });
@@ -597,11 +599,13 @@ describe("MemberDetailPage", () => {
         expect(screen.queryByRole("region", { name }), name).not.toBeInTheDocument();
       }
       expect(screen.queryByText(SLOT_TAG)).not.toBeInTheDocument();
+      expect(screen.queryByText(ANY_SLOT_ACTIONS)).not.toBeInTheDocument();
 
       deferred.resolve();
 
       expect(await screen.findByRole("region", { name: SLOT_BLOCKS[0] })).toBeInTheDocument();
       expect(screen.getByText(SLOT_TAG)).toBeInTheDocument();
+      expect(within(header()).getByText(SLOT_ACTIONS)).toBeInTheDocument();
     });
   });
 
@@ -628,6 +632,31 @@ describe("MemberDetailPage", () => {
       expect(screen.queryByRole("alert")).not.toBeInTheDocument();
       expect(screen.queryByRole("button", { name: "Tentar de novo" })).not.toBeInTheDocument();
     });
+
+    it.each([
+      [
+        "403 FORBIDDEN_SCOPE, for a director",
+        Role.director,
+        FORBIDDEN_SCOPE_ERROR,
+        /Você não tem acesso/,
+      ],
+      ["404 MEMBER_NOT_FOUND", Role.coordinator, MEMBER_NOT_FOUND_ERROR, "Membro não encontrado"],
+      [
+        "500",
+        Role.coordinator,
+        { statusCode: 500, error: "INTERNAL_SERVER_ERROR" },
+        "Não foi possível carregar o membro. Tente novamente.",
+      ],
+    ])(
+      "asks for no action of other modules when the member could not be read (%s)",
+      async (_label, role, error, message) => {
+        server.use(meHandler({ user: buildMeUser({ role }) }), getMemberHandler({ error }));
+        await renderRoutes(peopleRoutes, { route: MEMBER_ROUTE });
+
+        expect(await screen.findByText(message)).toBeInTheDocument();
+        expect(screen.queryByText(ANY_SLOT_ACTIONS)).not.toBeInTheDocument();
+      },
+    );
 
     it("gets the forbidden page too when the permission was taken away after the route opened", async () => {
       server.use(

@@ -15,8 +15,10 @@ export interface MemberDetailHeaderProps {
    */
   tags?: ReactNode;
   /**
-   * The buttons of the actions area, on the right of the name. The container exists only when
-   * there is something in it, so a person with no permission for any action sees no empty box.
+   * The buttons of the actions area, on the right of the name: the ones of the record, then the ones
+   * of other modules that come by the slot of the page. Only each piece knows whether it draws
+   * anything (its own permission), so the container is always drawn and hides itself when it is
+   * empty (`empty:hidden`): a person with no permission for any action sees no empty box.
    */
   actions?: ReactNode;
 }
@@ -34,9 +36,9 @@ export interface MemberDetailHeaderProps {
  *
  * The actions go on the right of this row, in the order of the Figma: Inativar (`danger`,
  * `members.deactivate`) and Editar membro (`secondary`, `members.edit`), both of GUS-194, then
- * + Lançar horas (`secondary`, `hours.logForOthers`) and + Nova alocação (`primary`,
- * `assignments.create`), which come with GUS-192. Each one is shown only with `useCan`, never by
- * comparing the profile.
+ * + Lançar horas (`secondary`, `hours.logForOthers`, of `hours`) and + Nova alocação (`primary`,
+ * `assignments.create`, of `assignments`), which come by the slot of the page (GUS-192). Each one
+ * is shown only with `useCan` in its own module, never by comparing the profile.
  */
 export function MemberDetailHeader({
   member,
@@ -74,7 +76,7 @@ export function MemberDetailHeader({
             {tags}
           </ul>
         </div>
-        {actions ? <div className="flex flex-wrap gap-3">{actions}</div> : null}
+        <div className="flex flex-wrap gap-3 empty:hidden">{actions}</div>
       </div>
     </Card>
   );
