@@ -5,15 +5,25 @@
  * Documentação da API do projeto TEDI
  * OpenAPI spec version: 0.1.0
  */
+import type { AbsenceJustificationResponseDto } from "./absenceJustificationResponseDto.ts";
 import type { AttendanceLessonRefResponseDto } from "./attendanceLessonRefResponseDto.ts";
 import type { MemberAttendanceCorrectionResponseDto } from "./memberAttendanceCorrectionResponseDto.ts";
 import type { MemberAttendanceStatus } from "./memberAttendanceStatus.ts";
 
 export interface MemberAttendanceHistoryItemResponseDto {
+  /** The id of the attendance, the one PATCH /member-attendance/:id/justify takes (GUS-200). */
+  attendanceId: string;
   /** When it was signed the last time (the first signature or a correction). */
   confirmedAt: string;
   /** The corrections of the attendance, the oldest first. Empty when it was never corrected (the corrections made before this history existed were not kept). The reason of each one is null unless the caller can correct attendance. */
   corrections: MemberAttendanceCorrectionResponseDto[];
+  /**
+   * Null when not justified, or when the caller cannot correct attendance (it may carry health data): read justified.
+   * @nullable
+   */
+  justification: AbsenceJustificationResponseDto | null;
+  /** Whether the absence is justified (GUS-200). False for a presence. Always told, also to whoever does not see the justification itself. */
+  justified: boolean;
   lesson: AttendanceLessonRefResponseDto;
   /** present or absent. A presence generates the lesson hours of the member (an hour entry of origin attendance); an absence generates nothing. */
   status: MemberAttendanceStatus;

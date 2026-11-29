@@ -16,6 +16,12 @@ export const ListMemberAttendanceResponseItem = zod
     assignmentId: zod
       .uuid()
       .describe("The confirmed assignment of the line: the id the PUT takes in assignmentId."),
+    attendanceId: zod
+      .uuid()
+      .nullable()
+      .describe(
+        "The id of the attendance, the one PATCH /member-attendance/:id/justify takes (GUS-200). Null while it is not signed.",
+      ),
     confirmedAt: zod.iso
       .datetime({ offset: true })
       .nullable()
@@ -74,6 +80,40 @@ export const ListMemberAttendanceResponseItem = zod
       .describe(
         "The hour entry the presence generated; its history is GET /hour-entries/:id/history (a reversed one stays there). Null for an absence and while it is not signed.",
       ),
+    justification: zod
+      .object({
+        justifiedAt: zod.iso
+          .datetime({ offset: true })
+          .describe("When the absence was justified the last time."),
+        justifiedBy: zod
+          .object({
+            id: zod.uuid(),
+            name: zod.string(),
+          })
+          .nullable()
+          .describe("Who justified the absence the last time. Null when the person was removed."),
+        note: zod
+          .string()
+          .nullable()
+          .describe("Free text of the justification. Null when it has none."),
+        reason: zod
+          .enum(["health", "other"])
+          .describe(
+            "Why the person missed the lesson: health or other (the note says more). The front translates by the value.",
+          )
+          .describe(
+            "Why the person missed the lesson: health or other (the note says more). The front translates by the value.",
+          ),
+      })
+      .nullable()
+      .describe(
+        "Null when not justified, or when the caller cannot correct attendance (it may carry health data): read justified.",
+      ),
+    justified: zod
+      .boolean()
+      .describe(
+        "Whether the absence is justified (GUS-200). False while it is not signed or for a presence. Always told, also to whoever does not see the justification itself.",
+      ),
     person: zod
       .object({
         id: zod.uuid(),
@@ -98,7 +138,7 @@ export const ListMemberAttendanceResponseItem = zod
       ),
   })
   .describe(
-    "A confirmed assignment of the lesson, the teacher first, with the attendance of its member and the corrections of it. status, confirmedBy, confirmedAt and hourEntryId are null while the attendance is not signed.",
+    "A confirmed assignment of the lesson, the teacher first, with the attendance of its member, whether its absence is justified and the corrections of it. attendanceId, status, confirmedBy, confirmedAt and hourEntryId are null while the attendance is not signed.",
   );
 export const ListMemberAttendanceResponse = zod.array(ListMemberAttendanceResponseItem);
 
@@ -152,6 +192,12 @@ export const ConfirmMemberAttendanceResponseItem = zod
     assignmentId: zod
       .uuid()
       .describe("The confirmed assignment of the line: the id the PUT takes in assignmentId."),
+    attendanceId: zod
+      .uuid()
+      .nullable()
+      .describe(
+        "The id of the attendance, the one PATCH /member-attendance/:id/justify takes (GUS-200). Null while it is not signed.",
+      ),
     confirmedAt: zod.iso
       .datetime({ offset: true })
       .nullable()
@@ -210,6 +256,40 @@ export const ConfirmMemberAttendanceResponseItem = zod
       .describe(
         "The hour entry the presence generated; its history is GET /hour-entries/:id/history (a reversed one stays there). Null for an absence and while it is not signed.",
       ),
+    justification: zod
+      .object({
+        justifiedAt: zod.iso
+          .datetime({ offset: true })
+          .describe("When the absence was justified the last time."),
+        justifiedBy: zod
+          .object({
+            id: zod.uuid(),
+            name: zod.string(),
+          })
+          .nullable()
+          .describe("Who justified the absence the last time. Null when the person was removed."),
+        note: zod
+          .string()
+          .nullable()
+          .describe("Free text of the justification. Null when it has none."),
+        reason: zod
+          .enum(["health", "other"])
+          .describe(
+            "Why the person missed the lesson: health or other (the note says more). The front translates by the value.",
+          )
+          .describe(
+            "Why the person missed the lesson: health or other (the note says more). The front translates by the value.",
+          ),
+      })
+      .nullable()
+      .describe(
+        "Null when not justified, or when the caller cannot correct attendance (it may carry health data): read justified.",
+      ),
+    justified: zod
+      .boolean()
+      .describe(
+        "Whether the absence is justified (GUS-200). False while it is not signed or for a presence. Always told, also to whoever does not see the justification itself.",
+      ),
     person: zod
       .object({
         id: zod.uuid(),
@@ -234,7 +314,7 @@ export const ConfirmMemberAttendanceResponseItem = zod
       ),
   })
   .describe(
-    "A confirmed assignment of the lesson, the teacher first, with the attendance of its member and the corrections of it. status, confirmedBy, confirmedAt and hourEntryId are null while the attendance is not signed.",
+    "A confirmed assignment of the lesson, the teacher first, with the attendance of its member, whether its absence is justified and the corrections of it. attendanceId, status, confirmedBy, confirmedAt and hourEntryId are null while the attendance is not signed.",
   );
 export const ConfirmMemberAttendanceResponse = zod.array(ConfirmMemberAttendanceResponseItem);
 
@@ -308,10 +388,10 @@ export const ListStudentAttendanceResponseItem = zod
             reason: zod
               .enum(["health", "other"])
               .describe(
-                "Why the student missed the lesson: health or other (the note says more). The front translates by the value.",
+                "Why the person missed the lesson: health or other (the note says more). The front translates by the value.",
               )
               .describe(
-                "Why the student missed the lesson: health or other (the note says more). The front translates by the value.",
+                "Why the person missed the lesson: health or other (the note says more). The front translates by the value.",
               ),
           })
           .nullable()
@@ -477,10 +557,10 @@ export const SignStudentAttendanceResponseItem = zod
             reason: zod
               .enum(["health", "other"])
               .describe(
-                "Why the student missed the lesson: health or other (the note says more). The front translates by the value.",
+                "Why the person missed the lesson: health or other (the note says more). The front translates by the value.",
               )
               .describe(
-                "Why the student missed the lesson: health or other (the note says more). The front translates by the value.",
+                "Why the person missed the lesson: health or other (the note says more). The front translates by the value.",
               ),
           })
           .nullable()
@@ -544,6 +624,169 @@ export const SignStudentAttendanceResponseItem = zod
   );
 export const SignStudentAttendanceResponse = zod.array(SignStudentAttendanceResponseItem);
 
+export const JustifyMemberAbsenceParams = zod.object({
+  id: zod
+    .uuid()
+    .describe(
+      "Id of the attendance of the member: attendanceId of the list of the lesson or of the history of the member.",
+    ),
+});
+
+export const justifyMemberAbsenceBodyNoteMax = 500;
+
+export const JustifyMemberAbsenceBody = zod
+  .object({
+    note: zod
+      .string()
+      .max(justifyMemberAbsenceBodyNoteMax)
+      .nullish()
+      .describe(
+        "A note about the absence. Optional; trimmed, and empty becomes null. Omitted or empty, it clears the note of a previous justification: justifying replaces it as a whole. It may carry health data: it never goes to an event, and only some read it: of a student, whoever takes the roll call of the lesson; of a member, whoever can correct attendance.",
+      ),
+    reason: zod
+      .enum(["health", "other"])
+      .describe(
+        "Why the person missed the lesson: health or other (the note says more). The front translates by the value.",
+      )
+      .describe(
+        "Why the person missed the lesson: health or other (the note says more). The front translates by the value.",
+      ),
+  })
+  .describe(
+    "The justification of an absence: why, and optionally a note. Justifying again replaces it; the same reason and note change nothing. The absence stays an absence.",
+  );
+
+export const JustifyMemberAbsenceResponseItem = zod
+  .object({
+    assignmentId: zod
+      .uuid()
+      .describe("The confirmed assignment of the line: the id the PUT takes in assignmentId."),
+    attendanceId: zod
+      .uuid()
+      .nullable()
+      .describe(
+        "The id of the attendance, the one PATCH /member-attendance/:id/justify takes (GUS-200). Null while it is not signed.",
+      ),
+    confirmedAt: zod.iso
+      .datetime({ offset: true })
+      .nullable()
+      .describe("When it was signed the last time. Null while it is not signed."),
+    confirmedBy: zod
+      .object({
+        id: zod.uuid(),
+        name: zod.string(),
+      })
+      .nullable()
+      .describe(
+        "Who signed the attendance the last time (the first signature or a correction). Null while it is not signed, or when the person was removed.",
+      ),
+    corrections: zod
+      .array(
+        zod.object({
+          correctedAt: zod.iso.datetime({ offset: true }).describe("When it was corrected."),
+          correctedBy: zod
+            .object({
+              id: zod.uuid(),
+              name: zod.string(),
+            })
+            .nullable()
+            .describe("Who corrected it. Null when the person was removed."),
+          fromStatus: zod
+            .enum(["present", "absent"])
+            .describe(
+              "present or absent. A presence generates the lesson hours of the member (an hour entry of origin attendance); an absence generates nothing.",
+            )
+            .describe(
+              "present or absent. A presence generates the lesson hours of the member (an hour entry of origin attendance); an absence generates nothing.",
+            ),
+          id: zod.uuid(),
+          reason: zod
+            .string()
+            .nullable()
+            .describe(
+              "Why it was corrected. Null when no reason was given, or when the caller cannot correct attendance (it may carry health data).",
+            ),
+          toStatus: zod
+            .enum(["present", "absent"])
+            .describe(
+              "present or absent. A presence generates the lesson hours of the member (an hour entry of origin attendance); an absence generates nothing.",
+            )
+            .describe(
+              "present or absent. A presence generates the lesson hours of the member (an hour entry of origin attendance); an absence generates nothing.",
+            ),
+        }),
+      )
+      .describe(
+        "The corrections of the attendance, the oldest first. Empty while it is not signed or was never corrected (the corrections made before this history existed were not kept). The reason of each one is null unless the caller can correct attendance.",
+      ),
+    hourEntryId: zod
+      .uuid()
+      .nullable()
+      .describe(
+        "The hour entry the presence generated; its history is GET /hour-entries/:id/history (a reversed one stays there). Null for an absence and while it is not signed.",
+      ),
+    justification: zod
+      .object({
+        justifiedAt: zod.iso
+          .datetime({ offset: true })
+          .describe("When the absence was justified the last time."),
+        justifiedBy: zod
+          .object({
+            id: zod.uuid(),
+            name: zod.string(),
+          })
+          .nullable()
+          .describe("Who justified the absence the last time. Null when the person was removed."),
+        note: zod
+          .string()
+          .nullable()
+          .describe("Free text of the justification. Null when it has none."),
+        reason: zod
+          .enum(["health", "other"])
+          .describe(
+            "Why the person missed the lesson: health or other (the note says more). The front translates by the value.",
+          )
+          .describe(
+            "Why the person missed the lesson: health or other (the note says more). The front translates by the value.",
+          ),
+      })
+      .nullable()
+      .describe(
+        "Null when not justified, or when the caller cannot correct attendance (it may carry health data): read justified.",
+      ),
+    justified: zod
+      .boolean()
+      .describe(
+        "Whether the absence is justified (GUS-200). False while it is not signed or for a presence. Always told, also to whoever does not see the justification itself.",
+      ),
+    person: zod
+      .object({
+        id: zod.uuid(),
+        name: zod.string(),
+      })
+      .nullable()
+      .describe("The member. Null when the person was removed."),
+    role: zod
+      .enum(["teacher", "monitor"])
+      .describe("What the member does in the lesson: the teacher gives it and a monitor helps."),
+    status: zod
+      .union([
+        zod
+          .enum(["present", "absent"])
+          .describe(
+            "present or absent. A presence generates the lesson hours of the member (an hour entry of origin attendance); an absence generates nothing.",
+          ),
+        zod.null(),
+      ])
+      .describe(
+        "present or absent. A presence generates the lesson hours of the member (an hour entry of origin attendance); an absence generates nothing.",
+      ),
+  })
+  .describe(
+    "A confirmed assignment of the lesson, the teacher first, with the attendance of its member, whether its absence is justified and the corrections of it. attendanceId, status, confirmedBy, confirmedAt and hourEntryId are null while the attendance is not signed.",
+  );
+export const JustifyMemberAbsenceResponse = zod.array(JustifyMemberAbsenceResponseItem);
+
 export const GetMemberAttendanceHistoryParams = zod.object({
   id: zod.uuid().describe("Person id of the member."),
 });
@@ -559,6 +802,11 @@ export const GetMemberAttendanceHistoryResponse = zod.object({
   items: zod
     .array(
       zod.object({
+        attendanceId: zod
+          .uuid()
+          .describe(
+            "The id of the attendance, the one PATCH /member-attendance/:id/justify takes (GUS-200).",
+          ),
         confirmedAt: zod.iso
           .datetime({ offset: true })
           .describe("When it was signed the last time (the first signature or a correction)."),
@@ -601,6 +849,42 @@ export const GetMemberAttendanceHistoryResponse = zod.object({
           .describe(
             "The corrections of the attendance, the oldest first. Empty when it was never corrected (the corrections made before this history existed were not kept). The reason of each one is null unless the caller can correct attendance.",
           ),
+        justification: zod
+          .object({
+            justifiedAt: zod.iso
+              .datetime({ offset: true })
+              .describe("When the absence was justified the last time."),
+            justifiedBy: zod
+              .object({
+                id: zod.uuid(),
+                name: zod.string(),
+              })
+              .nullable()
+              .describe(
+                "Who justified the absence the last time. Null when the person was removed.",
+              ),
+            note: zod
+              .string()
+              .nullable()
+              .describe("Free text of the justification. Null when it has none."),
+            reason: zod
+              .enum(["health", "other"])
+              .describe(
+                "Why the person missed the lesson: health or other (the note says more). The front translates by the value.",
+              )
+              .describe(
+                "Why the person missed the lesson: health or other (the note says more). The front translates by the value.",
+              ),
+          })
+          .nullable()
+          .describe(
+            "Null when not justified, or when the caller cannot correct attendance (it may carry health data): read justified.",
+          ),
+        justified: zod
+          .boolean()
+          .describe(
+            "Whether the absence is justified (GUS-200). False for a presence. Always told, also to whoever does not see the justification itself.",
+          ),
         lesson: zod.object({
           date: zod.iso.date(),
           endTime: zod
@@ -627,7 +911,17 @@ export const GetMemberAttendanceHistoryResponse = zod.object({
     ),
   totals: zod.object({
     absent: zod.int(),
+    justifiedAbsences: zod
+      .int()
+      .describe(
+        "How many of the absences are justified (GUS-200). They are counted in absent too, and generate no hours.",
+      ),
     present: zod.int(),
+    scheduleConflicts: zod
+      .int()
+      .describe(
+        "How many pairs of the confirmed assignments of the member overlap in time, in lessons from today on (America/Sao_Paulo) that are not cancelled: the same day and the half-open intervals [start, end). An alert only (RF-052): nothing is blocked and no assignment is refused. Not limited to the items of this history.",
+      ),
   }),
 });
 
@@ -721,10 +1015,10 @@ export const CorrectStudentAttendanceResponse = zod
         reason: zod
           .enum(["health", "other"])
           .describe(
-            "Why the student missed the lesson: health or other (the note says more). The front translates by the value.",
+            "Why the person missed the lesson: health or other (the note says more). The front translates by the value.",
           )
           .describe(
-            "Why the student missed the lesson: health or other (the note says more). The front translates by the value.",
+            "Why the person missed the lesson: health or other (the note says more). The front translates by the value.",
           ),
       })
       .nullable()
@@ -773,15 +1067,15 @@ export const JustifyAbsenceBody = zod
       .max(justifyAbsenceBodyNoteMax)
       .nullish()
       .describe(
-        "A note about the absence. Optional; trimmed, and empty becomes null. Omitted or empty, it clears the note of a previous justification: justifying replaces it as a whole. It may carry health data: it never goes to an event, and only whoever takes the roll call of the lesson reads it.",
+        "A note about the absence. Optional; trimmed, and empty becomes null. Omitted or empty, it clears the note of a previous justification: justifying replaces it as a whole. It may carry health data: it never goes to an event, and only some read it: of a student, whoever takes the roll call of the lesson; of a member, whoever can correct attendance.",
       ),
     reason: zod
       .enum(["health", "other"])
       .describe(
-        "Why the student missed the lesson: health or other (the note says more). The front translates by the value.",
+        "Why the person missed the lesson: health or other (the note says more). The front translates by the value.",
       )
       .describe(
-        "Why the student missed the lesson: health or other (the note says more). The front translates by the value.",
+        "Why the person missed the lesson: health or other (the note says more). The front translates by the value.",
       ),
   })
   .describe(
@@ -850,10 +1144,10 @@ export const JustifyAbsenceResponse = zod
         reason: zod
           .enum(["health", "other"])
           .describe(
-            "Why the student missed the lesson: health or other (the note says more). The front translates by the value.",
+            "Why the person missed the lesson: health or other (the note says more). The front translates by the value.",
           )
           .describe(
-            "Why the student missed the lesson: health or other (the note says more). The front translates by the value.",
+            "Why the person missed the lesson: health or other (the note says more). The front translates by the value.",
           ),
       })
       .nullable()

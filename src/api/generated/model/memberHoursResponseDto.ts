@@ -12,6 +12,12 @@ import type { MemberRefDto } from "./memberRefDto.ts";
 export interface MemberHoursResponseDto {
   entries: HourEntriesPageDto;
   member: MemberRefDto;
+  /**
+   * The monthly cap of planning hours of a member, in minutes (RF-069): an alert only, nothing is blocked. The same for every member and every period asked; the front compares it with the planning of a month (bankMinutes plus pendingMinutes of the category planning). Null when no cap is configured.
+   * @minimum 1
+   * @nullable
+   */
+  planningCapMinutes: number | null;
   /** The totals of the member in the period, by status and by category. */
   summary: HoursSummaryResponseDto;
 }

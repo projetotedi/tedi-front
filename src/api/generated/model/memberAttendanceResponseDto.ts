@@ -5,17 +5,23 @@
  * Documentação da API do projeto TEDI
  * OpenAPI spec version: 0.1.0
  */
+import type { AbsenceJustificationResponseDto } from "./absenceJustificationResponseDto.ts";
 import type { AssignmentRole } from "./assignmentRole.ts";
 import type { MemberAttendanceCorrectionResponseDto } from "./memberAttendanceCorrectionResponseDto.ts";
 import type { MemberAttendanceStatus } from "./memberAttendanceStatus.ts";
 import type { PersonRefDto } from "./personRefDto.ts";
 
 /**
- * A confirmed assignment of the lesson, the teacher first, with the attendance of its member and the corrections of it. status, confirmedBy, confirmedAt and hourEntryId are null while the attendance is not signed.
+ * A confirmed assignment of the lesson, the teacher first, with the attendance of its member, whether its absence is justified and the corrections of it. attendanceId, status, confirmedBy, confirmedAt and hourEntryId are null while the attendance is not signed.
  */
 export interface MemberAttendanceResponseDto {
   /** The confirmed assignment of the line: the id the PUT takes in assignmentId. */
   assignmentId: string;
+  /**
+   * The id of the attendance, the one PATCH /member-attendance/:id/justify takes (GUS-200). Null while it is not signed.
+   * @nullable
+   */
+  attendanceId: string | null;
   /**
    * When it was signed the last time. Null while it is not signed.
    * @nullable
@@ -33,6 +39,13 @@ export interface MemberAttendanceResponseDto {
    * @nullable
    */
   hourEntryId: string | null;
+  /**
+   * Null when not justified, or when the caller cannot correct attendance (it may carry health data): read justified.
+   * @nullable
+   */
+  justification: AbsenceJustificationResponseDto | null;
+  /** Whether the absence is justified (GUS-200). False while it is not signed or for a presence. Always told, also to whoever does not see the justification itself. */
+  justified: boolean;
   /**
    * The member. Null when the person was removed.
    * @nullable
