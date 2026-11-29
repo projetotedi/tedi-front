@@ -464,6 +464,14 @@ describe("the actions of the header of the sheet of a member, filled by the app"
   /** Any action of the hours or of the allocations, wherever it is on the screen. */
   const OTHER_MODULE_ACTION = { name: /Lançar horas|Nova alocação/ };
 
+  /** The container of the actions of the header: what follows the block of the name and the tags. */
+  function actionsContainer(): HTMLElement {
+    const name = within(card(MEMBER_NAME)).getByRole("heading", { level: 2, name: MEMBER_NAME });
+    const container = name.parentElement?.nextElementSibling;
+    if (!(container instanceof HTMLElement)) throw new Error("No actions in the header");
+    return container;
+  }
+
   it("puts the actions in the order of the Figma: Inativar, Editar membro, + Lançar horas, + Nova alocação, in one container", async () => {
     await renderMember();
 
@@ -475,7 +483,7 @@ describe("the actions of the header of the sheet of a member, filled by the app"
     ]);
     const buttons = within(card(MEMBER_NAME)).getAllByRole("button");
     for (const button of buttons) {
-      expect(button.parentElement, button.textContent ?? "").toBe(buttons[0].parentElement);
+      expect(button.parentElement, button.textContent ?? "").toBe(actionsContainer());
     }
     const header = within(card(MEMBER_NAME));
     expect(header.getByRole("button", { name: "Lançar horas" })).toHaveClass("button--secondary");
@@ -523,6 +531,8 @@ describe("the actions of the header of the sheet of a member, filled by the app"
 
     expect(headerActions()).toEqual([]);
     expect(screen.queryByRole("button", OTHER_MODULE_ACTION)).not.toBeInTheDocument();
+    expect(actionsContainer()).toBeEmptyDOMElement();
+    expect(actionsContainer()).toHaveClass("empty:hidden");
   });
 
   it.each([

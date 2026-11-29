@@ -16,9 +16,9 @@ export interface MemberDetailHeaderProps {
   tags?: ReactNode;
   /**
    * The buttons of the actions area, on the right of the name: the ones of the record, then the ones
-   * of other modules that come by the slot of the page. A piece without its permission draws nothing,
-   * so the container hides itself when it is empty (`empty:hidden`): a person with no permission for
-   * any action sees no empty box.
+   * of other modules that come by the slot of the page. Only each piece knows whether it draws
+   * anything (its own permission), so the container is always drawn and hides itself when it is
+   * empty (`empty:hidden`): a person with no permission for any action sees no empty box.
    */
   actions?: ReactNode;
 }
@@ -76,7 +76,7 @@ export function MemberDetailHeader({
             {tags}
           </ul>
         </div>
-        {actions ? <div className="flex flex-wrap gap-3 empty:hidden">{actions}</div> : null}
+        <div className="flex flex-wrap gap-3 empty:hidden">{actions}</div>
       </div>
     </Card>
   );
