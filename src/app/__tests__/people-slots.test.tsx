@@ -12,7 +12,9 @@ import {
 } from "@api/generated/model";
 import {
   buildMemberAssignment,
+  listLessonsHandler,
   listMemberAssignmentsHandler,
+  listMembersHandler,
 } from "@modules/assignments/__tests__/handlers";
 import { memberAttendanceHistoryHandler } from "@modules/attendance/__tests__/handlers";
 import { buildMeUser, meHandler } from "@modules/auth/__tests__/handlers";
@@ -20,16 +22,19 @@ import { renderRoutes, server, setupAuthTestServer } from "@modules/auth/__tests
 import {
   ANA_ID,
   createHoursStore,
+  createMemberHoursStore,
   linkOptionsHandlers,
   memberHoursHandler,
   myHourEntriesHandler,
   myHoursSummaryHandler,
+  type LogCall,
   type MemberHoursCall,
 } from "@modules/hours/__tests__/entries-handlers";
 import { hoursRoutes } from "@modules/hours";
 import { createPeopleRoutes } from "@modules/people";
 import {
   buildMemberDetail,
+  FORBIDDEN_SCOPE_ERROR,
   getMemberHandler,
   MEMBER_ID,
   MEMBER_NAME,
@@ -146,8 +151,8 @@ interface RenderMemberOptions {
   handlers?: Parameters<typeof server.use>;
 }
 
-/** The sheet of Beatriz with the real slots and the data of the Figma. */
-async function renderMember({ user = coordinator(), handlers = [] }: RenderMemberOptions = {}) {
+/** The sheet of Beatriz with the real slots and the data of the Figma, waiting for nothing but the session. */
+function mountMember({ user = coordinator(), handlers = [] }: RenderMemberOptions = {}) {
   server.use(
     ...handlers,
     meHandler({ user }),
@@ -156,7 +161,12 @@ async function renderMember({ user = coordinator(), handlers = [] }: RenderMembe
     memberHoursHandler(),
     memberAttendanceHistoryHandler(),
   );
-  const view = await renderRoutes(routes, { route: MEMBER_ROUTE });
+  return renderRoutes(routes, { route: MEMBER_ROUTE });
+}
+
+/** The sheet of Beatriz with the real slots and the data of the Figma, once her header is drawn. */
+async function renderMember(options: RenderMemberOptions = {}) {
+  const view = await mountMember(options);
   await screen.findByRole("heading", { level: 2, name: MEMBER_NAME });
   return view;
 }
@@ -437,5 +447,206 @@ describe("the slots of the sheet of a member, filled by the app", () => {
     expect(await within(view).findByText("Beatriz Nunes Carvalho")).toBeInTheDocument();
     expect(await screen.findByText("Horas por categoria do membro")).toBeInTheDocument();
     expect(screen.queryByRole("heading", { level: 2, name: MEMBER_NAME })).not.toBeInTheDocument();
+  });
+});
+
+describe("the actions of the header of the sheet of a member, filled by the app", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  /** What the buttons of the header of the sheet show, in the order they are read. */
+  const headerActions = () =>
+    within(card(MEMBER_NAME))
+      .queryAllByRole("button")
+      .map((button) => button.textContent);
+
+  /** Any action of the hours or of the allocations, wherever it is on the screen. */
+  const OTHER_MODULE_ACTION = { name: /Lançar horas|Nova alocação/ };
+
+  it("puts the actions in the order of the Figma: Inativar, Editar membro, + Lançar horas, + Nova alocação, in one container", async () => {
+    await renderMember();
+
+    expect(headerActions()).toEqual([
+      "Inativar",
+      "Editar membro",
+      "+ Lançar horas",
+      "+ Nova alocação",
+    ]);
+    const buttons = within(card(MEMBER_NAME)).getAllByRole("button");
+    for (const button of buttons) {
+      expect(button.parentElement, button.textContent ?? "").toBe(buttons[0].parentElement);
+    }
+    const header = within(card(MEMBER_NAME));
+    expect(header.getByRole("button", { name: "Lançar horas" })).toHaveClass("button--secondary");
+    expect(header.getByRole("button", { name: "Nova alocação" })).toHaveClass("button--primary");
+  });
+
+  it.each([
+    [
+      "coordinator",
+      coordinator,
+      ["Inativar", "Editar membro", "+ Lançar horas", "+ Nova alocação"],
+    ],
+    ["director", director, ["Editar membro", "+ Lançar horas", "+ Nova alocação"]],
+  ])(
+    "gives the %s + Lançar horas and + Nova alocação after Editar membro",
+    async (_label, user, actions) => {
+      await renderMember({ user: user() });
+
+      expect(headerActions()).toEqual(actions);
+    },
+  );
+
+  it.each([
+    ["hours.logForOthers", ["Inativar", "Editar membro", "+ Nova alocação"]],
+    ["assignments.create", ["Inativar", "Editar membro", "+ Lançar horas"]],
+  ] as const)(
+    "shows each action only with its permission (without %s)",
+    async (permission, actions) => {
+      const user = coordinator();
+      await renderMember({
+        user: { ...user, permissions: { ...user.permissions, [permission]: "none" } },
+      });
+
+      expect(headerActions()).toEqual(actions);
+    },
+  );
+
+  it("gives a profile with neither permission no action", async () => {
+    await renderMember({
+      user: buildMeUser({
+        role: Role.coordinator,
+        permissions: { ...buildMeUser({ role: Role.member }).permissions, "members.view": "all" },
+      }),
+    });
+
+    expect(headerActions()).toEqual([]);
+    expect(screen.queryByRole("button", OTHER_MODULE_ACTION)).not.toBeInTheDocument();
+  });
+
+  it("shows no + Lançar horas nor + Nova alocação to the director when GET /members/:id answers 403 FORBIDDEN_SCOPE", async () => {
+    await mountMember({
+      user: director(),
+      handlers: [getMemberHandler({ error: FORBIDDEN_SCOPE_ERROR })],
+    });
+
+    expect(await screen.findByText(/Você não tem acesso/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", OTHER_MODULE_ACTION)).not.toBeInTheDocument();
+  });
+
+  it("shows the actions only once the member is read", async () => {
+    let release = () => {};
+    const held = new Promise<void>((done) => {
+      release = done;
+    });
+    await mountMember({ user: director(), handlers: [getMemberHandler({ delay: held })] });
+
+    expect(await screen.findByText("Carregando o membro…")).toBeInTheDocument();
+    expect(screen.queryByRole("button", OTHER_MODULE_ACTION)).not.toBeInTheDocument();
+
+    release();
+
+    expect(await screen.findByRole("button", { name: "Lançar horas" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Nova alocação" })).toBeInTheDocument();
+  });
+
+  it("shows no action when the member could not be read, only the error and Tentar de novo", async () => {
+    await mountMember({
+      handlers: [getMemberHandler({ error: { statusCode: 500, error: "INTERNAL_SERVER_ERROR" } })],
+    });
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Não foi possível carregar o membro. Tente novamente.",
+    );
+    expect(screen.getByRole("button", { name: "Tentar de novo" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", OTHER_MODULE_ACTION)).not.toBeInTheDocument();
+  });
+
+  it("lets the director log hours on behalf of a member of her department from the sheet: the entry shows as Pendente in Lançamentos de horas and in Pendentes, with no reload", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 2, 16, 12));
+    const onLog = vi.fn<(call: LogCall) => void>();
+    const store = createMemberHoursStore({ onLog });
+    const user = userEvent.setup();
+    const { router } = await renderMember({
+      user: director(),
+      handlers: [...store.handlers, ...linkOptionsHandlers()],
+    });
+    await screen.findByRole("table", { name: "Lançamentos de horas" });
+    await waitFor(() =>
+      expect(fieldsOf("Banco de horas")).toEqual([
+        ["Horas validadas", "42h30"],
+        ["Pendentes", "1h30"],
+        ["Planejamento no mês", "4h30"],
+      ]),
+    );
+    const location = router.state.location;
+
+    const logHours = within(card(MEMBER_NAME)).getByRole("button", { name: "Lançar horas" });
+    await user.click(logHours);
+
+    const dialog = await screen.findByRole("dialog", { name: `Lançar horas para ${MEMBER_NAME}` });
+    expect(dialog).toHaveAccessibleDescription(
+      /Você está lançando em nome de Beatriz Nunes Carvalho\./,
+    );
+    expect(
+      within(dialog).getByRole("button", { name: /Vínculo \(Turma\) — opcional/ }),
+    ).toBeInTheDocument();
+    await user.type(
+      within(dialog).getByRole("textbox", { name: /^Atividade/ }),
+      "Montagem do estande da feira de tecnologia",
+    );
+    await user.click(within(dialog).getByRole("button", { name: /Categoria/ }));
+    await user.click(await screen.findByRole("option", { name: "Evento" }));
+    await user.type(within(dialog).getByRole("textbox", { name: /^Horas/ }), "3h");
+    await user.click(within(dialog).getByRole("button", { name: "Lançar horas" }));
+
+    expect(await screen.findByText(`Horas lançadas para ${MEMBER_NAME}`)).toBeInTheDocument();
+    expect(onLog).toHaveBeenCalledExactlyOnceWith({
+      memberId: MEMBER_ID,
+      body: expect.objectContaining({
+        category: "event",
+        date: "2026-03-16",
+        declaredMinutes: 180,
+      }),
+    });
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    await waitFor(() => expect(logHours).toHaveFocus());
+
+    await waitFor(() =>
+      expect(rowsOf("Lançamentos de horas")[0]).toMatchObject({
+        Data: "16/03",
+        Categoria: "Evento",
+        Status: "Pendente",
+      }),
+    );
+    await waitFor(() =>
+      expect(fieldsOf("Banco de horas")).toEqual([
+        ["Horas validadas", "42h30"],
+        ["Pendentes", "4h30"],
+        ["Planejamento no mês", "4h30"],
+      ]),
+    );
+    expect(screen.getByText("42h30 aprovadas")).toBeInTheDocument();
+    expect(router.state.location).toBe(location);
+  });
+
+  it("opens Nova alocação from the sheet with the member filled in and fixed, without asking for the members", async () => {
+    const onMembers = vi.fn();
+    const user = userEvent.setup();
+    await renderMember({
+      handlers: [listLessonsHandler(), listMembersHandler({ onCall: onMembers })],
+    });
+
+    await user.click(within(card(MEMBER_NAME)).getByRole("button", { name: "Nova alocação" }));
+
+    const dialog = await screen.findByRole("dialog", { name: "Nova alocação de membro" });
+    expect(within(dialog).getByLabelText(/^Membro/)).toHaveValue(MEMBER_NAME);
+    expect(within(dialog).getByLabelText(/^Membro/)).toHaveAttribute("readonly");
+    await waitFor(() =>
+      expect(within(dialog).queryByText("Carregando as turmas…")).not.toBeInTheDocument(),
+    );
+    expect(onMembers).not.toHaveBeenCalled();
   });
 });

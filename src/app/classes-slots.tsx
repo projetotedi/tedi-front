@@ -14,10 +14,10 @@ import { ClassLessonsCard, GenerateLessonsButton, NewLessonButton } from "@modul
  *   "Gerar aulas" abre o "Editar turma" (`onEditClass`);
  * - "+ Nova alocação" (GUS-159), do `assignments`, depois de "+ Nova aula": abre o diálogo com a
  *   turma da tela já fixada, e o membro e a aula a escolher. Só aparece com `assignments.create`
- *   (diretor e coordenação). É a única entrada que o diálogo tem hoje, porque as telas que a
- *   desenham (listagem de membros, ficha do membro, detalhe da aula) ainda não existem; o slot só é
- *   pedido para turma não arquivada (RN-27), que também cobre a A11 na tela, já que a API aceita
- *   alocação em aula de turma arquivada;
+ *   (diretor e coordenação). A ficha do membro também o desenha (GUS-192, com o membro fixo); a
+ *   listagem de membros e o detalhe da aula ainda não. O slot só é pedido para turma não arquivada
+ *   (RN-27), que também cobre a A11 na tela, já que a API aceita alocação em aula de turma
+ *   arquivada;
  * - o card "Aulas da turma" (GUS-157), do `lessons`, pela turma da rota. A coluna Professor dele já
  *   lê o professor confirmado (`teacher`), então mostra a alocação sem recarregar.
  */
