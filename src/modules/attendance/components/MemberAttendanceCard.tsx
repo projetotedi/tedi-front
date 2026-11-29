@@ -15,10 +15,14 @@ export interface MemberAttendanceCardProps {
 }
 
 /**
- * The card "Presença" of the sheet of a member (GUS-169, GUS-188): the pair of the Figma, Presenças,
- * and under it the lessons with the attendance of the member, the latest first, each with its tag
- * Presente or Ausente. The Figma also has Faltas justificadas and Conflitos de horário, which the API
- * does not have (GUS-200): they are not drawn, and the absences are not counted in their place.
+ * The card "Presença" of the sheet of a member (GUS-169, GUS-188, GUS-206): the three pairs of the
+ * Figma, Presenças, Faltas justificadas and Conflitos de horário, each the total the API counts
+ * (GUS-200), zero included; and under them the lessons with the attendance of the member, the latest
+ * first, each with its tag Presente or Ausente. A justified absence is counted in `absent` too and
+ * generates no hours. Conflitos de horário are the pairs of confirmed assignments that overlap, from
+ * today on, counted by the API over all the confirmed assignments and not over the list. The reason
+ * of a justified absence (`justification`) is not shown, and justifying is not done here (GUS-206,
+ * decision 4).
  *
  * Only with `members.view`, the guard of the route: without it nothing is drawn and nothing is asked.
  * It asks the API by itself, so the failure is the card's, with "Tentar de novo". A 403 is told in
@@ -73,7 +77,11 @@ export function MemberAttendanceCard({ memberId }: MemberAttendanceCardProps): R
   return (
     <DetailsCard
       title={title}
-      fields={[{ label: t("history.fields.present"), value: history.totals.present }]}
+      fields={[
+        { label: t("history.fields.present"), value: history.totals.present },
+        { label: t("history.fields.justifiedAbsences"), value: history.totals.justifiedAbsences },
+        { label: t("history.fields.scheduleConflicts"), value: history.totals.scheduleConflicts },
+      ]}
       footer={
         history.items.length === 0 ? (
           <p className="text-base text-muted">{t("history.empty")}</p>

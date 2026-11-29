@@ -37,14 +37,22 @@ function renderCard(options: Parameters<typeof renderWithProviders>[1] = {}) {
 }
 
 describe("MemberAttendanceCard", () => {
-  it("shows Presenças as a pair, as in the Figma, and the lessons under it, the latest first", async () => {
+  it("shows Presenças, Faltas justificadas and Conflitos de horário as pairs, in the order of the Figma, and the lessons under them", async () => {
     server.use(memberAttendanceHistoryHandler());
     await renderCard();
 
     const list = await screen.findByRole("list", { name: LIST });
 
     expect(screen.getByRole("heading", { level: 2, name: TITLE })).toBeInTheDocument();
+    const terms = screen.getAllByRole("term");
+    expect(terms.map((term) => term.textContent)).toEqual([
+      "Presenças",
+      "Faltas justificadas",
+      "Conflitos de horário",
+    ]);
     expect(valueOf("Presenças")).toHaveTextContent(/^9$/);
+    expect(valueOf("Faltas justificadas")).toHaveTextContent(/^1$/);
+    expect(valueOf("Conflitos de horário")).toHaveTextContent(/^0$/);
     const items = within(list).getAllByRole("listitem");
     expect(items).toHaveLength(10);
     expect(items[0]).toHaveTextContent("Teclado, mouse e janelas");
@@ -52,25 +60,35 @@ describe("MemberAttendanceCard", () => {
     expect(within(items[0]).getByText("Presente")).toBeInTheDocument();
     expect(within(items[3]).getByText("Ausente")).toBeInTheDocument();
     expect(items[9]).toHaveTextContent("Aplicativos de banco");
-    // The list is under the pair, in the same card.
+    // The list is under the last pair, in the same card.
     expect(
-      screen.getByRole("term").compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING,
+      terms[terms.length - 1].compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
   });
 
-  it("has only the pair Presenças: no Faltas justificadas, no Conflitos de horário and no count of absences", async () => {
-    server.use(memberAttendanceHistoryHandler());
+  it("takes each pair from its own total of the API", async () => {
+    server.use(
+      memberAttendanceHistoryHandler({
+        response: buildMemberAttendanceHistory({
+          totals: { present: 7, absent: 3, justifiedAbsences: 2, scheduleConflicts: 4 },
+        }),
+      }),
+    );
     await renderCard();
 
     await screen.findByRole("list", { name: LIST });
 
-    expect(screen.getAllByRole("term").map((term) => term.textContent)).toEqual(["Presenças"]);
-    expect(
-      screen.queryByText(/Faltas|Conflitos|\d+ faltas?\b|presenças ·/i),
-    ).not.toBeInTheDocument();
+    expect(screen.getAllByRole("term").map((term) => term.textContent)).toEqual([
+      "Presenças",
+      "Faltas justificadas",
+      "Conflitos de horário",
+    ]);
+    expect(valueOf("Presenças")).toHaveTextContent(/^7$/);
+    expect(valueOf("Faltas justificadas")).toHaveTextContent(/^2$/);
+    expect(valueOf("Conflitos de horário")).toHaveTextContent(/^4$/);
   });
 
-  it("shows 0 and Nenhuma presença registrada for a member with no attendance", async () => {
+  it("shows 0 in the three pairs and Nenhuma presença registrada for a member with no attendance", async () => {
     server.use(
       memberAttendanceHistoryHandler({
         response: buildMemberAttendanceHistory({
@@ -83,7 +101,38 @@ describe("MemberAttendanceCard", () => {
 
     expect(await screen.findByText("Nenhuma presença registrada.")).toBeInTheDocument();
     expect(valueOf("Presenças")).toHaveTextContent(/^0$/);
+    expect(valueOf("Faltas justificadas")).toHaveTextContent(/^0$/);
+    expect(valueOf("Conflitos de horário")).toHaveTextContent(/^0$/);
     expect(screen.queryByRole("list")).not.toBeInTheDocument();
+  });
+
+  it("shows the conflicts of the API even with no attendance in the list", async () => {
+    server.use(
+      memberAttendanceHistoryHandler({
+        response: buildMemberAttendanceHistory({
+          totals: { present: 0, absent: 0, justifiedAbsences: 0, scheduleConflicts: 2 },
+          items: [],
+        }),
+      }),
+    );
+    await renderCard();
+
+    expect(await screen.findByText("Nenhuma presença registrada.")).toBeInTheDocument();
+    expect(valueOf("Conflitos de horário")).toHaveTextContent(/^2$/);
+  });
+
+  it("does not show the reason of a justified absence", async () => {
+    const history = buildMemberAttendanceHistory();
+    expect(history.items.find(({ justified }) => justified)?.justification?.note).toBe(
+      "Consulta médica marcada.",
+    );
+    server.use(memberAttendanceHistoryHandler({ response: history }));
+    await renderCard();
+
+    await screen.findByRole("list", { name: LIST });
+
+    expect(screen.queryByText("Consulta médica marcada.")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Saúde|Motivo/)).not.toBeInTheDocument();
   });
 
   it("asks GET /members/:id/attendance for the member it was given, once", async () => {

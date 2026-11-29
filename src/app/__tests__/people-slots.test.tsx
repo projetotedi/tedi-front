@@ -278,7 +278,11 @@ describe("the slots of the sheet of a member, filled by the app", () => {
         ["Planejamento no mês", "4h30"],
       ]);
 
-      expect(fieldsOf("Presença")).toEqual([["Presenças", "9"]]);
+      expect(fieldsOf("Presença")).toEqual([
+        ["Presenças", "9"],
+        ["Faltas justificadas", "1"],
+        ["Conflitos de horário", "0"],
+      ]);
 
       expect(screen.queryByText(/em breve/i)).not.toBeInTheDocument();
     },

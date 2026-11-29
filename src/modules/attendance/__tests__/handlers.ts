@@ -1,6 +1,8 @@
 import { http, HttpResponse } from "msw";
 
 import {
+  AbsenceJustificationReason,
+  type AbsenceJustificationResponseDto,
   AssignmentRole,
   EnrollmentStatus,
   LessonStatus,
@@ -214,7 +216,10 @@ export function attendanceApi({
   };
 }
 
-/** The lessons of the history of the Figma, the latest first: 9 presences and 1 absence. */
+/**
+ * The lessons of the history of the Figma, the latest first: 9 presences and 1 absence, justified,
+ * and no schedule conflict.
+ */
 const HISTORY_LESSONS: [string, string, "present" | "absent"][] = [
   ["Teclado, mouse e janelas", "2026-03-10", "present"],
   ["Conhecendo o computador", "2026-03-03", "present"],
@@ -228,12 +233,26 @@ const HISTORY_LESSONS: [string, string, "present" | "absent"][] = [
   ["Aplicativos de banco", "2026-01-08", "present"],
 ];
 
-/** `GET /members/:id/attendance` of the sheet of the Figma: 9 presences, 1 absence, 10 lessons. */
+/**
+ * The justification of the absence of the Figma as the coordinator receives it: she can correct
+ * attendance, so the API gives her the reason and the note.
+ */
+const HISTORY_JUSTIFICATION: AbsenceJustificationResponseDto = {
+  reason: AbsenceJustificationReason.health,
+  note: "Consulta médica marcada.",
+  justifiedBy: { id: USER_ID, name: "Ana Coordenadora" },
+  justifiedAt: "2026-02-20T12:00:00.000Z",
+};
+
+/**
+ * `GET /members/:id/attendance` of the sheet of the Figma: 9 presences, 1 absence that is justified,
+ * no schedule conflict, 10 lessons.
+ */
 export function buildMemberAttendanceHistory(
   overrides: Partial<MemberAttendanceHistoryResponseDto> = {},
 ): MemberAttendanceHistoryResponseDto {
   return {
-    totals: { present: 9, absent: 1, justifiedAbsences: 0, scheduleConflicts: 0 },
+    totals: { present: 9, absent: 1, justifiedAbsences: 1, scheduleConflicts: 0 },
     items: HISTORY_LESSONS.map(([title, date, status], index) => ({
       lesson: {
         id: `01952ef7-0000-7000-8000-0000000001${String(index).padStart(2, "0")}`,
@@ -246,8 +265,8 @@ export function buildMemberAttendanceHistory(
       confirmedAt: `${date}T14:00:00.000Z`,
       corrections: [],
       attendanceId: `01952ef7-0000-7000-8000-0000000002${String(index).padStart(2, "0")}`,
-      justified: false,
-      justification: null,
+      justified: status === "absent",
+      justification: status === "absent" ? HISTORY_JUSTIFICATION : null,
     })),
     ...overrides,
   };
