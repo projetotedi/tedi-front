@@ -41,7 +41,6 @@ import {
   toUpdateStudentBody,
   type StudentFormValues,
 } from "../schemas/student.schema";
-import { RequiredLabel } from "./RequiredLabel";
 
 /** The phone of the Figma: below 768px the form takes the whole screen, in one column. */
 const MOBILE_QUERY = "(max-width: 47.99rem)";
@@ -289,7 +288,7 @@ function StudentForm({
           control={control}
           render={({ field, fieldState }) => (
             <TextField
-              label={<RequiredLabel>{t("student.personal.fullName")}</RequiredLabel>}
+              label={t("student.personal.fullName")}
               value={field.value}
               onChange={field.onChange}
               onBlur={field.onBlur}
@@ -308,7 +307,7 @@ function StudentForm({
             control={control}
             render={({ field, fieldState }) => (
               <DatePicker
-                label={<RequiredLabel>{t("student.personal.birthDate")}</RequiredLabel>}
+                label={t("student.personal.birthDate")}
                 value={field.value}
                 onChange={field.onChange}
                 onBlur={field.onBlur}

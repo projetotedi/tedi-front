@@ -120,6 +120,9 @@ describe("EditMemberDialog", () => {
       expect(screen.getByText("CPF atual: ***.***.789-00. Preencha só para trocar.")).toBeVisible();
       expect(field("Endereço")).toHaveValue("Rua Domingos de Morais, 45 — apto 32");
       expect(field("RA")).toHaveValue("202400003");
+      // Required, with the asterisk drawn by the field itself: none of its own in the label.
+      expect(field("RA")).toBeRequired();
+      expect(screen.getByText("RA", { selector: "label" }).textContent).toBe("RA");
       expect(field("Período")).toHaveValue("5");
       expect(field("Link do termo de voluntariado")).toHaveValue(
         "https://drive.google.com/file/d/termo-beatriz/view",

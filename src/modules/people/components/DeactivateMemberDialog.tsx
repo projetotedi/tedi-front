@@ -20,7 +20,6 @@ import {
   type DeactivateMemberFieldName,
   type DeactivateMemberFormValues,
 } from "../schemas/member.schema";
-import { RequiredLabel } from "./RequiredLabel";
 
 /** What the dialog needs of the member: both the row of the list and the record have it. */
 export type DeactivateMemberTarget = Pick<MemberListItemResponseDto, "id" | "name" | "joinedAt">;
@@ -152,7 +151,7 @@ export function DeactivateMemberDialog({
             control={control}
             render={({ field, fieldState }) => (
               <DatePicker
-                label={<RequiredLabel>{t("member.deactivate.exitDate")}</RequiredLabel>}
+                label={t("member.deactivate.exitDate")}
                 value={field.value}
                 onChange={field.onChange}
                 onBlur={field.onBlur}
@@ -170,7 +169,7 @@ export function DeactivateMemberDialog({
             control={control}
             render={({ field, fieldState }) => (
               <TextField
-                label={<RequiredLabel>{t("member.deactivate.reason")}</RequiredLabel>}
+                label={t("member.deactivate.reason")}
                 description={t("member.deactivate.reasonHelp")}
                 value={field.value}
                 onChange={field.onChange}

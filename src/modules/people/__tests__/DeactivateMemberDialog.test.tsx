@@ -63,6 +63,13 @@ describe("DeactivateMemberDialog", () => {
     await waitFor(() => expect(reasonField()).toHaveFocus());
   });
 
+  it("marks the reason as required, with no asterisk of its own: a required field draws its own", async () => {
+    await renderDialog();
+
+    expect(reasonField()).toBeRequired();
+    expect(screen.getByRole("dialog").textContent).not.toContain("*");
+  });
+
   it("asks the exit date, today by default, and warns against health data in the reason and the note", async () => {
     await renderDialog();
 

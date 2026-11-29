@@ -12,7 +12,6 @@ import {
   type MemberFormFieldName,
   type MemberFormValues,
 } from "../schemas/member.schema";
-import { RequiredLabel } from "./RequiredLabel";
 import { StateSelect } from "./StateSelect";
 
 export interface MemberDataFieldsProps {
@@ -89,7 +88,7 @@ export function MemberDataFields({
       control={control}
       render={({ field, fieldState }) => (
         <TextField
-          label={extra.isRequired ? <RequiredLabel>{label}</RequiredLabel> : label}
+          label={label}
           type={extra.type}
           value={field.value}
           onChange={(value) => field.onChange(extra.format ? extra.format(value) : value)}
@@ -113,7 +112,7 @@ export function MemberDataFields({
       control={control}
       render={({ field, fieldState }) => (
         <DatePicker
-          label={<RequiredLabel>{label}</RequiredLabel>}
+          label={label}
           value={field.value}
           onChange={field.onChange}
           onBlur={field.onBlur}

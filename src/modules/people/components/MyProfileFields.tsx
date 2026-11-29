@@ -10,7 +10,6 @@ import {
   type MyProfileFormFieldName,
   type MyProfileFormValues,
 } from "../schemas/member.schema";
-import { RequiredLabel } from "./RequiredLabel";
 import { StateSelect } from "./StateSelect";
 
 export interface MyProfileFieldsProps {
@@ -47,7 +46,7 @@ export function MyProfileFields({ control }: MyProfileFieldsProps): ReactElement
       control={control}
       render={({ field, fieldState }) => (
         <TextField
-          label={extra.isRequired ? <RequiredLabel>{label}</RequiredLabel> : label}
+          label={label}
           type={extra.type}
           value={field.value}
           onChange={(value) => field.onChange(extra.format ? extra.format(value) : value)}

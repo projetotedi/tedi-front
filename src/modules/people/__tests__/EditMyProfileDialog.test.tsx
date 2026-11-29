@@ -123,6 +123,8 @@ describe("EditMyProfileDialog", () => {
       for (const name of ["Endereço", "Cidade"]) {
         expect(field(name), name).not.toBeRequired();
       }
+      // The asterisk of a required field is drawn by the field itself: none of its own in the text.
+      expect(screen.getByRole("dialog").textContent).not.toContain("*");
     });
 
     it("checks the form first and puts the focus on the first field with a problem", async () => {

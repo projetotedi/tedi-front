@@ -73,6 +73,13 @@ describe("StudentFormDialog", () => {
       expect(onCall).not.toHaveBeenCalled();
     });
 
+    it("marks the name and the birth date as required, with no asterisk of its own: a required field draws its own", async () => {
+      await renderCreate();
+
+      expect(nameField()).toBeRequired();
+      expect(screen.getByRole("dialog").textContent).not.toContain("*");
+    });
+
     it("shows the age beside the birth date", async () => {
       const user = userEvent.setup();
       await renderCreate();
