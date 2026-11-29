@@ -73,7 +73,10 @@ describe("MemberAttendanceCard", () => {
   it("shows 0 and Nenhuma presença registrada for a member with no attendance", async () => {
     server.use(
       memberAttendanceHistoryHandler({
-        response: buildMemberAttendanceHistory({ totals: { present: 0, absent: 0 }, items: [] }),
+        response: buildMemberAttendanceHistory({
+          totals: { present: 0, absent: 0, justifiedAbsences: 0, scheduleConflicts: 0 },
+          items: [],
+        }),
       }),
     );
     await renderCard();

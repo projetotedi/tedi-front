@@ -292,10 +292,18 @@ function completedCoursesOf(
   );
 }
 
+/** The overall attendance of the Resumo in the Figma. */
+const STUDENT_ATTENDANCE_RATE = 0.92;
+
 /**
  * The answer of `GET /students/:id/enrollments`: the enrollments as given (the Figma by default) and
  * the summary worked out from them the way the API does, unless `summary` says otherwise.
  * `buildStudentEnrollments([])` is a student with no enrollment.
+ *
+ * `attendanceRate` is the one field the enrollments do not give: the API sums the presences and the
+ * roll calls, and the rates of the items do not carry those counts. So it is the 92% of the Figma
+ * while some enrollment has a roll call and `null` while none has, and a test about the number
+ * passes its own.
  */
 export function buildStudentEnrollments(
   enrollments: StudentEnrollmentItemResponseDto[] = [
@@ -312,6 +320,9 @@ export function buildStudentEnrollments(
       activeClasses: enrollments.filter(({ status }) => status === EnrollmentStatus.active).length,
       completedCourses: completedCoursesOf(enrollments),
       firstEnrollmentAt: enrolledAt[0] ?? null,
+      attendanceRate: enrollments.some(({ attendanceRate }) => attendanceRate !== null)
+        ? STUDENT_ATTENDANCE_RATE
+        : null,
       ...summary,
     },
   };
