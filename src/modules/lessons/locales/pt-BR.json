@@ -52,7 +52,18 @@
     "reasonHint": "Obrigatório. Aparece na ficha da aula e no calendário da turma.",
     "back": "Voltar",
     "submit": "Cancelar aula",
-    "submitting": "Cancelando…"
+    "submitting": "Cancelando…",
+    "impact": {
+      "loading": "Contando as alocações e as candidaturas da aula…",
+      "error": "Não foi possível contar as alocações e as candidaturas da aula. Ao cancelar, elas são atualizadas do mesmo jeito.",
+      "none": "Nenhuma alocação nem candidatura pendente é afetada.",
+      "assignments_one": "{{count}} alocação será cancelada",
+      "assignments_other": "{{count}} alocações serão canceladas",
+      "applications_one": "{{count}} candidatura pendente vai expirar",
+      "applications_other": "{{count}} candidaturas pendentes vão expirar",
+      "both": "{{assignments}} e {{applications}}.",
+      "single": "{{text}}."
+    }
   },
   "reschedule": {
     "title": "Remarcar aula",

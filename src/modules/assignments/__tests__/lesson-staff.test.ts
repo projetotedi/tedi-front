@@ -33,7 +33,7 @@ describe("findConfirmedTeacher", () => {
     expect(findConfirmedTeacher([pending])).toBeNull();
   });
 
-  it.each([AssignmentStatus.declined, AssignmentStatus.cancelled])(
+  it.each([AssignmentStatus.declined, AssignmentStatus.cancelled, AssignmentStatus.expired])(
     "does not count a %s teacher",
     (status) => {
       expect(findConfirmedTeacher([buildLessonAssignment({ status })])).toBeNull();
@@ -94,14 +94,16 @@ describe("countPendingApplications", () => {
     expect(countPendingApplications([pendingDirect])).toBe(0);
   });
 
-  it.each([AssignmentStatus.confirmed, AssignmentStatus.declined, AssignmentStatus.cancelled])(
-    "does not count an application that is already %s",
-    (status) => {
-      const decided = buildLessonAssignment({ status, source: AssignmentSource.application });
+  it.each([
+    AssignmentStatus.confirmed,
+    AssignmentStatus.declined,
+    AssignmentStatus.cancelled,
+    AssignmentStatus.expired,
+  ])("does not count an application that is already %s", (status) => {
+    const decided = buildLessonAssignment({ status, source: AssignmentSource.application });
 
-      expect(countPendingApplications([decided])).toBe(0);
-    },
-  );
+    expect(countPendingApplications([decided])).toBe(0);
+  });
 });
 
 describe("isActiveAssignment", () => {
@@ -110,6 +112,7 @@ describe("isActiveAssignment", () => {
     [AssignmentStatus.confirmed, true],
     [AssignmentStatus.declined, false],
     [AssignmentStatus.cancelled, false],
+    [AssignmentStatus.expired, false],
   ])("is %s active? %s", (status, expected) => {
     expect(isActiveAssignment(status)).toBe(expected);
   });

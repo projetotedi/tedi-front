@@ -41,7 +41,7 @@ export function countPendingApplications(
 
 /**
  * Whether an assignment still holds its place in the lesson, and so can be cancelled: pending and
- * confirmed do, declined and cancelled are final (A5).
+ * confirmed do, declined, cancelled and expired are final (A5).
  */
 export function isActiveAssignment(status: AssignmentStatus): boolean {
   return status === AssignmentStatus.pending || status === AssignmentStatus.confirmed;

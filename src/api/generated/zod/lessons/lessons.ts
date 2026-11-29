@@ -146,7 +146,7 @@ export const GenerateClassLessonsResponse = zod.object({
             }),
           })
           .describe(
-            "Who is confirmed in the lesson against who is expected (F5.4): the teacher against the one a lesson has, and the monitors against expectedMonitors. Only confirmed assignments count: a pending one is not staff yet.",
+            "Who is confirmed in the lesson against who is expected (F5.4): the teacher against the one a lesson has, and the monitors against expectedMonitors. Only confirmed assignments count: a pending one is not staff yet. A cancelled lesson counts nobody: cancelling it cancels its assignments (GUS-179).",
           ),
         createdAt: zod.iso.datetime({ offset: true }),
         createdById: zod.uuid().describe("Id of the person who created the lesson."),
@@ -481,7 +481,7 @@ export const ListLessonsResponse = zod.object({
         })
         .nullable()
         .describe(
-          "The CONFIRMED teacher of the lesson (F5.2, RN-02): her id and her name. Null when the lesson has none, and the front shows a dash: a pending assignment is a candidate, not the teacher. A cancelled lesson keeps the teacher that was confirmed in it, because cancelling a lesson does not cancel its assignments.",
+          "The CONFIRMED teacher of the lesson (F5.2, RN-02): her id and her name. Null when the lesson has none, and the front shows a dash: a pending assignment is a candidate, not the teacher. A cancelled lesson has none either: cancelling a lesson cancels its assignments (GUS-179).",
         ),
       title: zod.string().describe("The lesson's own title (RN-18)."),
     }),
@@ -676,7 +676,7 @@ export const CreateLessonResponse = zod.object({
       }),
     })
     .describe(
-      "Who is confirmed in the lesson against who is expected (F5.4): the teacher against the one a lesson has, and the monitors against expectedMonitors. Only confirmed assignments count: a pending one is not staff yet.",
+      "Who is confirmed in the lesson against who is expected (F5.4): the teacher against the one a lesson has, and the monitors against expectedMonitors. Only confirmed assignments count: a pending one is not staff yet. A cancelled lesson counts nobody: cancelling it cancels its assignments (GUS-179).",
     ),
   createdAt: zod.iso.datetime({ offset: true }),
   createdById: zod.uuid().describe("Id of the person who created the lesson."),
@@ -861,7 +861,7 @@ export const ListLessonsCalendarResponseItem = zod.object({
     })
     .nullable()
     .describe(
-      "The CONFIRMED teacher of the lesson (F5.2, RN-02): her id and her name. Null when the lesson has none, and the front shows a dash: a pending assignment is a candidate, not the teacher. A cancelled lesson keeps the teacher that was confirmed in it, because cancelling a lesson does not cancel its assignments.",
+      "The CONFIRMED teacher of the lesson (F5.2, RN-02): her id and her name. Null when the lesson has none, and the front shows a dash: a pending assignment is a candidate, not the teacher. A cancelled lesson has none either: cancelling a lesson cancels its assignments (GUS-179).",
     ),
   title: zod.string().describe("The lesson's own title (RN-18)."),
 });
@@ -958,7 +958,7 @@ export const GetLessonResponse = zod.object({
       }),
     })
     .describe(
-      "Who is confirmed in the lesson against who is expected (F5.4): the teacher against the one a lesson has, and the monitors against expectedMonitors. Only confirmed assignments count: a pending one is not staff yet.",
+      "Who is confirmed in the lesson against who is expected (F5.4): the teacher against the one a lesson has, and the monitors against expectedMonitors. Only confirmed assignments count: a pending one is not staff yet. A cancelled lesson counts nobody: cancelling it cancels its assignments (GUS-179).",
     ),
   createdAt: zod.iso.datetime({ offset: true }),
   createdById: zod.uuid().describe("Id of the person who created the lesson."),
@@ -1218,7 +1218,7 @@ export const UpdateLessonResponse = zod.object({
       }),
     })
     .describe(
-      "Who is confirmed in the lesson against who is expected (F5.4): the teacher against the one a lesson has, and the monitors against expectedMonitors. Only confirmed assignments count: a pending one is not staff yet.",
+      "Who is confirmed in the lesson against who is expected (F5.4): the teacher against the one a lesson has, and the monitors against expectedMonitors. Only confirmed assignments count: a pending one is not staff yet. A cancelled lesson counts nobody: cancelling it cancels its assignments (GUS-179).",
     ),
   createdAt: zod.iso.datetime({ offset: true }),
   createdById: zod.uuid().describe("Id of the person who created the lesson."),
@@ -1408,7 +1408,7 @@ export const CancelLessonResponse = zod.object({
       }),
     })
     .describe(
-      "Who is confirmed in the lesson against who is expected (F5.4): the teacher against the one a lesson has, and the monitors against expectedMonitors. Only confirmed assignments count: a pending one is not staff yet.",
+      "Who is confirmed in the lesson against who is expected (F5.4): the teacher against the one a lesson has, and the monitors against expectedMonitors. Only confirmed assignments count: a pending one is not staff yet. A cancelled lesson counts nobody: cancelling it cancels its assignments (GUS-179).",
     ),
   createdAt: zod.iso.datetime({ offset: true }),
   createdById: zod.uuid().describe("Id of the person who created the lesson."),
@@ -1634,7 +1634,7 @@ export const RescheduleLessonResponse = zod.object({
       }),
     })
     .describe(
-      "Who is confirmed in the lesson against who is expected (F5.4): the teacher against the one a lesson has, and the monitors against expectedMonitors. Only confirmed assignments count: a pending one is not staff yet.",
+      "Who is confirmed in the lesson against who is expected (F5.4): the teacher against the one a lesson has, and the monitors against expectedMonitors. Only confirmed assignments count: a pending one is not staff yet. A cancelled lesson counts nobody: cancelling it cancels its assignments (GUS-179).",
     ),
   createdAt: zod.iso.datetime({ offset: true }),
   createdById: zod.uuid().describe("Id of the person who created the lesson."),

@@ -5,24 +5,26 @@ import { Link } from "react-router-dom";
 import { useListMyAssignments } from "@api/generated/assignments/assignments";
 import type { MyAssignmentResponseDto } from "@api/generated/model";
 import { DataTable, type Column } from "@shared/components/DataTable";
-import { Alert, Badge, Button, Card, Skeleton } from "@shared/ui";
+import { Alert, Button, Card, Skeleton } from "@shared/ui";
 
 import {
   MY_LESSON_STATUS_LABEL_KEYS,
-  assignmentStatusTone,
   lessonLabel,
   ASSIGNMENT_ROLE_LABEL_KEYS,
 } from "../lib/assignment-labels";
 import { formatLessonDay } from "../lib/format";
+import { AssignmentStatusTag } from "./AssignmentStatusTag";
 import { LINK_CLASSES } from "./link-classes";
 
 /**
  * "Minhas próximas aulas": the lessons of the member in the next four weeks, soonest first as the
  * API sends them, with the day, the time, the class, the lesson, the role and the status (Confirmada,
- * Aguardando confirmação). A declined or cancelled assignment is listed too, with its own tag, so the
- * member sees what happened to what they asked for (the Figma says they follow it here). Under the
- * table, the note that says what the list is and "Ver calendário ›", which takes to the calendar of
- * lessons.
+ * Aguardando confirmação). A declined, cancelled or expired assignment is listed too, with its own
+ * tag, so the member sees what happened to what they asked for (the Figma says they follow it here);
+ * when the lesson was cancelled the tag has the reason under it, "Motivo: aula cancelada". The API
+ * does not send the assignment of a cancelled lesson in this list yet (GUS-201): the card draws it
+ * as soon as it does. Under the table, the note that says what the list is and "Ver calendário ›",
+ * which takes to the calendar of lessons.
  *
  * The read is `GET /me/assignments` with no period, the same query as the numbers on top of the page,
  * so it is one request. It asks nothing of the permission: the route is for who has
@@ -65,8 +67,12 @@ export function MyUpcomingLessonsCard(): ReactElement {
     {
       header: t("myLessons.upcoming.columns.status"),
       headerClassName: "uppercase",
-      render: ({ status }) => (
-        <Badge tone={assignmentStatusTone(status)}>{t(MY_LESSON_STATUS_LABEL_KEYS[status])}</Badge>
+      render: ({ status, statusReason }) => (
+        <AssignmentStatusTag
+          status={status}
+          labelKey={MY_LESSON_STATUS_LABEL_KEYS[status]}
+          statusReason={statusReason}
+        />
       ),
     },
   ];

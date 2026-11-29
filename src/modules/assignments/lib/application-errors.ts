@@ -104,9 +104,10 @@ export function toApplySubmitError(error: unknown): ApplySubmitError {
  * read the same way (code and status together):
  *
  * - 409 `ROLE_FULL`: the place of that role was filled by another confirmation;
- * - 409 `APPLICATION_NOT_PENDING` and 404 `APPLICATION_NOT_FOUND`: somebody else decided it first,
- *   or it is gone;
- * - 409 `LESSON_CANCELLED`: the lesson was cancelled, so it can only be declined;
+ * - 409 `APPLICATION_NOT_PENDING`: somebody else decided it first, or it expired when its lesson was
+ *   cancelled or happened (GUS-179); 404 `APPLICATION_NOT_FOUND`: it is gone;
+ * - 409 `LESSON_CANCELLED`: the lesson was cancelled before its applications were expired with it
+ *   (GUS-179); the queue is read again;
  * - 409 `MEMBER_INACTIVE`: the member is no longer active;
  * - a failed connection or a gateway: `network`. Anything else: `unknown`.
  */

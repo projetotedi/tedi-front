@@ -25,6 +25,7 @@ export * from "./assignmentLessonResponseDto.ts";
 export * from "./assignmentRole.ts";
 export * from "./assignmentSource.ts";
 export * from "./assignmentStatus.ts";
+export * from "./assignmentStatusReason.ts";
 export * from "./attendanceCorrectionResponseDto.ts";
 export * from "./attendanceLessonRefResponseDto.ts";
 export * from "./availableStudentItemResponseDto.ts";

@@ -81,12 +81,24 @@ export const ListPendingApplicationsResponse = zod.object({
                   "direct is made by a coordinator or a director; application is a member who applied.",
                 ),
               status: zod
-                .enum(["pending", "confirmed", "declined", "cancelled"])
+                .enum(["pending", "confirmed", "declined", "cancelled", "expired"])
                 .describe(
                   "Where the assignment stands: pending waits for a decision, confirmed puts the member in the lesson (and records who confirmed it and when), declined (a refused application) and cancelled are final.",
                 )
                 .describe(
-                  "pending waits for a decision; confirmed counts in the coverage of the lesson; declined (a refused application) and cancelled are final.",
+                  "pending waits for a decision; confirmed counts in the coverage of the lesson; declined (a refused application), cancelled and expired (an application nobody decided before its lesson was cancelled or happened, GUS-179) are final. In the list of a lesson, a pending application of a lesson before today is answered as expired.",
+                ),
+              statusReason: zod
+                .union([
+                  zod
+                    .enum(["lesson_cancelled"])
+                    .describe(
+                      "Why the system ended the assignment, a stable code for the front to translate: lesson_cancelled when the cancellation of the lesson made it cancelled or expired (GUS-179). Null for what a person decided.",
+                    ),
+                  zod.null(),
+                ])
+                .describe(
+                  "Why the system ended the assignment, a stable code for the front to translate: lesson_cancelled when the cancellation of the lesson made it cancelled or expired (GUS-179). Null for what a person decided.",
                 ),
               updatedAt: zod.iso.datetime({ offset: true }),
             }),
@@ -155,7 +167,7 @@ export const ListPendingApplicationsResponse = zod.object({
       }),
     )
     .describe(
-      "One group per lesson with a pending application, the soonest lesson first (by date, start time and id); a past or cancelled lesson is listed too, so its applications can be declined.",
+      "One group per lesson with a pending application, the soonest lesson first (by date, start time and id). A lesson before today or cancelled is left out: its applications expired (GUS-179).",
     ),
   total: zod
     .int()
@@ -211,12 +223,24 @@ export const ApproveApplicationResponse = zod.object({
       "direct is made by a coordinator or a director; application is a member who applied.",
     ),
   status: zod
-    .enum(["pending", "confirmed", "declined", "cancelled"])
+    .enum(["pending", "confirmed", "declined", "cancelled", "expired"])
     .describe(
       "Where the assignment stands: pending waits for a decision, confirmed puts the member in the lesson (and records who confirmed it and when), declined (a refused application) and cancelled are final.",
     )
     .describe(
-      "pending waits for a decision; confirmed counts in the coverage of the lesson; declined (a refused application) and cancelled are final.",
+      "pending waits for a decision; confirmed counts in the coverage of the lesson; declined (a refused application), cancelled and expired (an application nobody decided before its lesson was cancelled or happened, GUS-179) are final. In the list of a lesson, a pending application of a lesson before today is answered as expired.",
+    ),
+  statusReason: zod
+    .union([
+      zod
+        .enum(["lesson_cancelled"])
+        .describe(
+          "Why the system ended the assignment, a stable code for the front to translate: lesson_cancelled when the cancellation of the lesson made it cancelled or expired (GUS-179). Null for what a person decided.",
+        ),
+      zod.null(),
+    ])
+    .describe(
+      "Why the system ended the assignment, a stable code for the front to translate: lesson_cancelled when the cancellation of the lesson made it cancelled or expired (GUS-179). Null for what a person decided.",
     ),
   updatedAt: zod.iso.datetime({ offset: true }),
 });
@@ -268,12 +292,24 @@ export const RejectApplicationResponse = zod.object({
       "direct is made by a coordinator or a director; application is a member who applied.",
     ),
   status: zod
-    .enum(["pending", "confirmed", "declined", "cancelled"])
+    .enum(["pending", "confirmed", "declined", "cancelled", "expired"])
     .describe(
       "Where the assignment stands: pending waits for a decision, confirmed puts the member in the lesson (and records who confirmed it and when), declined (a refused application) and cancelled are final.",
     )
     .describe(
-      "pending waits for a decision; confirmed counts in the coverage of the lesson; declined (a refused application) and cancelled are final.",
+      "pending waits for a decision; confirmed counts in the coverage of the lesson; declined (a refused application), cancelled and expired (an application nobody decided before its lesson was cancelled or happened, GUS-179) are final. In the list of a lesson, a pending application of a lesson before today is answered as expired.",
+    ),
+  statusReason: zod
+    .union([
+      zod
+        .enum(["lesson_cancelled"])
+        .describe(
+          "Why the system ended the assignment, a stable code for the front to translate: lesson_cancelled when the cancellation of the lesson made it cancelled or expired (GUS-179). Null for what a person decided.",
+        ),
+      zod.null(),
+    ])
+    .describe(
+      "Why the system ended the assignment, a stable code for the front to translate: lesson_cancelled when the cancellation of the lesson made it cancelled or expired (GUS-179). Null for what a person decided.",
     ),
   updatedAt: zod.iso.datetime({ offset: true }),
 });
@@ -325,12 +361,24 @@ export const CancelAssignmentResponse = zod.object({
       "direct is made by a coordinator or a director; application is a member who applied.",
     ),
   status: zod
-    .enum(["pending", "confirmed", "declined", "cancelled"])
+    .enum(["pending", "confirmed", "declined", "cancelled", "expired"])
     .describe(
       "Where the assignment stands: pending waits for a decision, confirmed puts the member in the lesson (and records who confirmed it and when), declined (a refused application) and cancelled are final.",
     )
     .describe(
-      "pending waits for a decision; confirmed counts in the coverage of the lesson; declined (a refused application) and cancelled are final.",
+      "pending waits for a decision; confirmed counts in the coverage of the lesson; declined (a refused application), cancelled and expired (an application nobody decided before its lesson was cancelled or happened, GUS-179) are final. In the list of a lesson, a pending application of a lesson before today is answered as expired.",
+    ),
+  statusReason: zod
+    .union([
+      zod
+        .enum(["lesson_cancelled"])
+        .describe(
+          "Why the system ended the assignment, a stable code for the front to translate: lesson_cancelled when the cancellation of the lesson made it cancelled or expired (GUS-179). Null for what a person decided.",
+        ),
+      zod.null(),
+    ])
+    .describe(
+      "Why the system ended the assignment, a stable code for the front to translate: lesson_cancelled when the cancellation of the lesson made it cancelled or expired (GUS-179). Null for what a person decided.",
     ),
   updatedAt: zod.iso.datetime({ offset: true }),
 });
@@ -382,12 +430,24 @@ export const ConfirmAssignmentResponse = zod.object({
       "direct is made by a coordinator or a director; application is a member who applied.",
     ),
   status: zod
-    .enum(["pending", "confirmed", "declined", "cancelled"])
+    .enum(["pending", "confirmed", "declined", "cancelled", "expired"])
     .describe(
       "Where the assignment stands: pending waits for a decision, confirmed puts the member in the lesson (and records who confirmed it and when), declined (a refused application) and cancelled are final.",
     )
     .describe(
-      "pending waits for a decision; confirmed counts in the coverage of the lesson; declined (a refused application) and cancelled are final.",
+      "pending waits for a decision; confirmed counts in the coverage of the lesson; declined (a refused application), cancelled and expired (an application nobody decided before its lesson was cancelled or happened, GUS-179) are final. In the list of a lesson, a pending application of a lesson before today is answered as expired.",
+    ),
+  statusReason: zod
+    .union([
+      zod
+        .enum(["lesson_cancelled"])
+        .describe(
+          "Why the system ended the assignment, a stable code for the front to translate: lesson_cancelled when the cancellation of the lesson made it cancelled or expired (GUS-179). Null for what a person decided.",
+        ),
+      zod.null(),
+    ])
+    .describe(
+      "Why the system ended the assignment, a stable code for the front to translate: lesson_cancelled when the cancellation of the lesson made it cancelled or expired (GUS-179). Null for what a person decided.",
     ),
   updatedAt: zod.iso.datetime({ offset: true }),
 });
@@ -459,12 +519,24 @@ export const ApplyToLessonResponse = zod.object({
       "direct is made by a coordinator or a director; application is a member who applied.",
     ),
   status: zod
-    .enum(["pending", "confirmed", "declined", "cancelled"])
+    .enum(["pending", "confirmed", "declined", "cancelled", "expired"])
     .describe(
       "Where the assignment stands: pending waits for a decision, confirmed puts the member in the lesson (and records who confirmed it and when), declined (a refused application) and cancelled are final.",
     )
     .describe(
-      "pending waits for a decision; confirmed counts in the coverage of the lesson; declined (a refused application) and cancelled are final.",
+      "pending waits for a decision; confirmed counts in the coverage of the lesson; declined (a refused application), cancelled and expired (an application nobody decided before its lesson was cancelled or happened, GUS-179) are final. In the list of a lesson, a pending application of a lesson before today is answered as expired.",
+    ),
+  statusReason: zod
+    .union([
+      zod
+        .enum(["lesson_cancelled"])
+        .describe(
+          "Why the system ended the assignment, a stable code for the front to translate: lesson_cancelled when the cancellation of the lesson made it cancelled or expired (GUS-179). Null for what a person decided.",
+        ),
+      zod.null(),
+    ])
+    .describe(
+      "Why the system ended the assignment, a stable code for the front to translate: lesson_cancelled when the cancellation of the lesson made it cancelled or expired (GUS-179). Null for what a person decided.",
     ),
   updatedAt: zod.iso.datetime({ offset: true }),
 });
@@ -516,12 +588,24 @@ export const ListLessonAssignmentsResponseItem = zod.object({
       "direct is made by a coordinator or a director; application is a member who applied.",
     ),
   status: zod
-    .enum(["pending", "confirmed", "declined", "cancelled"])
+    .enum(["pending", "confirmed", "declined", "cancelled", "expired"])
     .describe(
       "Where the assignment stands: pending waits for a decision, confirmed puts the member in the lesson (and records who confirmed it and when), declined (a refused application) and cancelled are final.",
     )
     .describe(
-      "pending waits for a decision; confirmed counts in the coverage of the lesson; declined (a refused application) and cancelled are final.",
+      "pending waits for a decision; confirmed counts in the coverage of the lesson; declined (a refused application), cancelled and expired (an application nobody decided before its lesson was cancelled or happened, GUS-179) are final. In the list of a lesson, a pending application of a lesson before today is answered as expired.",
+    ),
+  statusReason: zod
+    .union([
+      zod
+        .enum(["lesson_cancelled"])
+        .describe(
+          "Why the system ended the assignment, a stable code for the front to translate: lesson_cancelled when the cancellation of the lesson made it cancelled or expired (GUS-179). Null for what a person decided.",
+        ),
+      zod.null(),
+    ])
+    .describe(
+      "Why the system ended the assignment, a stable code for the front to translate: lesson_cancelled when the cancellation of the lesson made it cancelled or expired (GUS-179). Null for what a person decided.",
     ),
   updatedAt: zod.iso.datetime({ offset: true }),
 });
@@ -552,7 +636,7 @@ export const CreateAssignmentBody = zod
       .describe("What the member does in the lesson: the teacher gives it and a monitor helps.")
       .describe("What the member does in the lesson: the teacher gives it and a monitor helps."),
     status: zod
-      .enum(["pending", "confirmed", "declined", "cancelled"])
+      .enum(["pending", "confirmed", "declined", "cancelled", "expired"])
       .describe(
         "Where the assignment stands: pending waits for a decision, confirmed puts the member in the lesson (and records who confirmed it and when), declined (a refused application) and cancelled are final.",
       )
@@ -607,12 +691,24 @@ export const CreateAssignmentResponse = zod.object({
       "direct is made by a coordinator or a director; application is a member who applied.",
     ),
   status: zod
-    .enum(["pending", "confirmed", "declined", "cancelled"])
+    .enum(["pending", "confirmed", "declined", "cancelled", "expired"])
     .describe(
       "Where the assignment stands: pending waits for a decision, confirmed puts the member in the lesson (and records who confirmed it and when), declined (a refused application) and cancelled are final.",
     )
     .describe(
-      "pending waits for a decision; confirmed counts in the coverage of the lesson; declined (a refused application) and cancelled are final.",
+      "pending waits for a decision; confirmed counts in the coverage of the lesson; declined (a refused application), cancelled and expired (an application nobody decided before its lesson was cancelled or happened, GUS-179) are final. In the list of a lesson, a pending application of a lesson before today is answered as expired.",
+    ),
+  statusReason: zod
+    .union([
+      zod
+        .enum(["lesson_cancelled"])
+        .describe(
+          "Why the system ended the assignment, a stable code for the front to translate: lesson_cancelled when the cancellation of the lesson made it cancelled or expired (GUS-179). Null for what a person decided.",
+        ),
+      zod.null(),
+    ])
+    .describe(
+      "Why the system ended the assignment, a stable code for the front to translate: lesson_cancelled when the cancellation of the lesson made it cancelled or expired (GUS-179). Null for what a person decided.",
     ),
   updatedAt: zod.iso.datetime({ offset: true }),
 });
@@ -685,12 +781,24 @@ export const ListMyAssignmentsResponse = zod.object({
             "direct is made by a coordinator or a director; application is a member who applied.",
           ),
         status: zod
-          .enum(["pending", "confirmed", "declined", "cancelled"])
+          .enum(["pending", "confirmed", "declined", "cancelled", "expired"])
           .describe(
             "Where the assignment stands: pending waits for a decision, confirmed puts the member in the lesson (and records who confirmed it and when), declined (a refused application) and cancelled are final.",
           )
           .describe(
-            "The latest status of the member in the lesson: the active one (pending or confirmed) when there is one, else the latest declined or cancelled.",
+            "The latest status of the member in the lesson: the active one (pending or confirmed) when there is one, else the latest declined, cancelled or expired. A pending application of a lesson before today is answered as expired (GUS-179).",
+          ),
+        statusReason: zod
+          .union([
+            zod
+              .enum(["lesson_cancelled"])
+              .describe(
+                "Why the system ended the assignment, a stable code for the front to translate: lesson_cancelled when the cancellation of the lesson made it cancelled or expired (GUS-179). Null for what a person decided.",
+              ),
+            zod.null(),
+          ])
+          .describe(
+            "Why the system ended the assignment, a stable code for the front to translate: lesson_cancelled when the cancellation of the lesson made it cancelled or expired (GUS-179). Null for what a person decided.",
           ),
       }),
     )
@@ -710,7 +818,7 @@ export const ListMyAssignmentsResponse = zod.object({
     pending: zod
       .int()
       .describe(
-        "Items with status pending (Aguardando confirmação): an application or a direct assignment still waiting.",
+        "Items with status pending (Aguardando confirmação): an application or a direct assignment still waiting. An expired application is not one (GUS-179).",
       ),
     upcoming: zod
       .int()
@@ -841,10 +949,24 @@ export const ListMemberAssignmentsResponseItem = zod.object({
       "direct is made by a coordinator or a director; application is a member who applied.",
     ),
   status: zod
-    .enum(["pending", "confirmed", "declined", "cancelled"])
+    .enum(["pending", "confirmed", "declined", "cancelled", "expired"])
     .describe(
       "Where the assignment stands: pending waits for a decision, confirmed puts the member in the lesson (and records who confirmed it and when), declined (a refused application) and cancelled are final.",
     )
-    .describe("Every status is listed, the cancelled and the declined ones too."),
+    .describe(
+      "Every status is listed, the cancelled, declined and expired ones too. A pending application of a lesson before today is answered as expired (GUS-179).",
+    ),
+  statusReason: zod
+    .union([
+      zod
+        .enum(["lesson_cancelled"])
+        .describe(
+          "Why the system ended the assignment, a stable code for the front to translate: lesson_cancelled when the cancellation of the lesson made it cancelled or expired (GUS-179). Null for what a person decided.",
+        ),
+      zod.null(),
+    ])
+    .describe(
+      "Why the system ended the assignment, a stable code for the front to translate: lesson_cancelled when the cancellation of the lesson made it cancelled or expired (GUS-179). Null for what a person decided.",
+    ),
 });
 export const ListMemberAssignmentsResponse = zod.array(ListMemberAssignmentsResponseItem);

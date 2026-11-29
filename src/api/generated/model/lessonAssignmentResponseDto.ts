@@ -8,6 +8,7 @@
 import type { AssignmentRole } from "./assignmentRole.ts";
 import type { AssignmentSource } from "./assignmentSource.ts";
 import type { AssignmentStatus } from "./assignmentStatus.ts";
+import type { AssignmentStatusReason } from "./assignmentStatusReason.ts";
 import type { PersonRefDto } from "./personRefDto.ts";
 
 export interface LessonAssignmentResponseDto {
@@ -50,7 +51,9 @@ export interface LessonAssignmentResponseDto {
   role: AssignmentRole;
   /** direct is made by a coordinator or a director; application is a member who applied. */
   source: AssignmentSource;
-  /** pending waits for a decision; confirmed counts in the coverage of the lesson; declined (a refused application) and cancelled are final. */
+  /** pending waits for a decision; confirmed counts in the coverage of the lesson; declined (a refused application), cancelled and expired (an application nobody decided before its lesson was cancelled or happened, GUS-179) are final. In the list of a lesson, a pending application of a lesson before today is answered as expired. */
   status: AssignmentStatus;
+  /** Why the system ended the assignment, a stable code for the front to translate: lesson_cancelled when the cancellation of the lesson made it cancelled or expired (GUS-179). Null for what a person decided. */
+  statusReason: AssignmentStatusReason | null;
   updatedAt: string;
 }

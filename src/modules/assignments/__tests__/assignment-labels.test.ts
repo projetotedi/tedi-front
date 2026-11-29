@@ -1,18 +1,25 @@
 import { beforeAll, describe, expect, it } from "vitest";
 
-import { AssignmentRole, AssignmentSource, AssignmentStatus } from "@api/generated/model";
+import {
+  AssignmentRole,
+  AssignmentSource,
+  AssignmentStatus,
+  AssignmentStatusReason,
+} from "@api/generated/model";
 import i18n from "@shared/i18n";
 
 import {
   APPLY_ROLE_ORDER,
   ASSIGNABLE_STATUSES,
   ASSIGNMENT_ROLE_LABEL_KEYS,
+  ASSIGNMENT_STATUS_REASON_LABEL_KEYS,
   assignmentRoleTone,
   assignmentStatusLabelKey,
   assignmentStatusTone,
   lessonLabel,
   MY_LESSON_STATUS_LABEL_KEYS,
   ROLE_INLINE_KEYS,
+  statusReasonLabelKey,
 } from "../lib/assignment-labels";
 import ptBR from "../locales/pt-BR.json";
 import "../index";
@@ -54,6 +61,7 @@ describe("assignmentStatusLabelKey", () => {
     [AssignmentStatus.confirmed, "status.confirmed", "Confirmada"],
     [AssignmentStatus.declined, "status.declined", "Recusada"],
     [AssignmentStatus.cancelled, "status.cancelled", "Cancelada"],
+    [AssignmentStatus.expired, "status.expired", "Expirada"],
   ])("gives %s the same label whatever its source", (status, expectedKey, expectedText) => {
     for (const source of Object.values(AssignmentSource)) {
       const key = assignmentStatusLabelKey(status, source);
@@ -63,9 +71,10 @@ describe("assignmentStatusLabelKey", () => {
     }
   });
 
-  it("says Outro status for a status the contract of the front does not know (expired)", () => {
-    // What the back already sends (GUS-184): the type is the contract, the value comes from JSON.
-    const fromTheBack: AssignmentStatus = JSON.parse('"expired"');
+  it("says Outro status for a status the contract of the front does not know", () => {
+    // What the back may send before the front has it: the type is the contract, the value comes from
+    // JSON. `archived` is made up: `expired` is part of the contract now.
+    const fromTheBack: AssignmentStatus = JSON.parse('"archived"');
 
     for (const source of Object.values(AssignmentSource)) {
       const key = assignmentStatusLabelKey(fromTheBack, source);
@@ -90,12 +99,13 @@ describe("assignmentStatusTone", () => {
     [AssignmentStatus.pending, "warning"],
     [AssignmentStatus.declined, "danger"],
     [AssignmentStatus.cancelled, "neutral"],
+    [AssignmentStatus.expired, "neutral"],
   ])("gives %s the tone %s", (status, tone) => {
     expect(assignmentStatusTone(status)).toBe(tone);
   });
 
-  it("gives a status the contract of the front does not know (expired) the quiet tone", () => {
-    const fromTheBack: AssignmentStatus = JSON.parse('"expired"');
+  it("gives a status the contract of the front does not know the quiet tone", () => {
+    const fromTheBack: AssignmentStatus = JSON.parse('"archived"');
 
     expect(assignmentStatusTone(fromTheBack)).toBe("neutral");
   });
@@ -144,7 +154,48 @@ describe("MY_LESSON_STATUS_LABEL_KEYS", () => {
     expect(text(MY_LESSON_STATUS_LABEL_KEYS.confirmed)).toBe("Confirmada");
     expect(text(MY_LESSON_STATUS_LABEL_KEYS.declined)).toBe("Recusada");
     expect(text(MY_LESSON_STATUS_LABEL_KEYS.cancelled)).toBe("Cancelada");
+    expect(text(MY_LESSON_STATUS_LABEL_KEYS.expired)).toBe("Expirada");
   });
+});
+
+describe("ASSIGNMENT_STATUS_REASON_LABEL_KEYS", () => {
+  it("has a text for every reason of the contract", () => {
+    expect(Object.keys(ASSIGNMENT_STATUS_REASON_LABEL_KEYS).sort()).toEqual(
+      Object.values(AssignmentStatusReason).sort(),
+    );
+    expect(text(ASSIGNMENT_STATUS_REASON_LABEL_KEYS.lesson_cancelled)).toBe("aula cancelada");
+  });
+
+  it("is the line the screens show under the tag, with the reason inside it", () => {
+    expect(text("statusReasonLine")).toBe("Motivo: {{reason}}");
+  });
+});
+
+describe("statusReasonLabelKey", () => {
+  it("is the key of the text of the reason the API gave", () => {
+    expect(statusReasonLabelKey(AssignmentStatusReason.lesson_cancelled)).toBe(
+      "statusReasons.lessonCancelled",
+    );
+  });
+
+  it("is null when there is no reason, so the tag stands alone", () => {
+    expect(statusReasonLabelKey(null)).toBeNull();
+  });
+
+  it("is null when the API does not send the reason at all", () => {
+    expect(statusReasonLabelKey(undefined)).toBeNull();
+  });
+
+  it.each(["archived", "constructor", "toString"])(
+    "is null for %s, a code the contract of the front does not know: no line Motivo",
+    (code) => {
+      // The type is the contract, the value comes from JSON: a code the back may add before the
+      // front has it. `archived` is made up, and the other two are keys every object inherits.
+      const fromTheBack = code as AssignmentStatusReason;
+
+      expect(statusReasonLabelKey(fromTheBack)).toBeNull();
+    },
+  );
 });
 
 describe("lessonLabel", () => {

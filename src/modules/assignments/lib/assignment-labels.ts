@@ -4,6 +4,7 @@ import {
   AssignmentRole,
   AssignmentSource,
   AssignmentStatus,
+  AssignmentStatusReason,
   type AssignmentLessonResponseDto,
 } from "@api/generated/model";
 import type { BadgeProps } from "@shared/ui";
@@ -35,13 +36,14 @@ const ASSIGNMENT_STATUS_LABEL_KEYS = {
   [AssignmentStatus.confirmed]: "status.confirmed",
   [AssignmentStatus.declined]: "status.declined",
   [AssignmentStatus.cancelled]: "status.cancelled",
+  [AssignmentStatus.expired]: "status.expired",
 } as const satisfies Record<AssignmentStatus, string>;
 
 /**
  * The label of a status the API sends and the contract of the front does not know yet ("Outro
- * status"): the back already answers `expired` (GUS-184 brings it to the front). The type says the
- * status is one of the contract, but the value comes from the network, so a tag with no text would
- * be read as nothing.
+ * status"): the back may add one before the front is synchronized with it. The type says the status
+ * is one of the contract, but the value comes from the network, so a tag with no text would be read
+ * as nothing.
  */
 const UNKNOWN_STATUS_LABEL_KEY = "status.unknown";
 
@@ -74,8 +76,8 @@ function unknownStatusTone(_status: never): BadgeProps["tone"] {
 
 /**
  * The tone of the tag of each status, the same on every screen that shows one: confirmed is green,
- * pending (and applied) is yellow, declined is red and cancelled is quiet, as is a status the
- * contract of the front does not know yet.
+ * pending (and applied) is yellow, declined is red, and cancelled and expired are quiet, as is a
+ * status the contract of the front does not know yet.
  */
 export function assignmentStatusTone(status: AssignmentStatus): BadgeProps["tone"] {
   switch (status) {
@@ -86,6 +88,7 @@ export function assignmentStatusTone(status: AssignmentStatus): BadgeProps["tone
     case AssignmentStatus.declined:
       return "danger";
     case AssignmentStatus.cancelled:
+    case AssignmentStatus.expired:
       return "neutral";
     default:
       return unknownStatusTone(status);
@@ -104,8 +107,9 @@ export function assignmentRoleTone(role: AssignmentRole): BadgeProps["tone"] {
 
 /**
  * The statuses the form offers for a new assignment, the confirmed one first (it is the one the
- * form starts with, F5). `declined` and `cancelled` come out of a decision about an assignment that
- * exists, so the API refuses them on a new one (400 `VALIDATION_FAILED`, A8).
+ * form starts with, F5). `declined`, `cancelled` and `expired` come out of a decision about an
+ * assignment that exists (or of the cancellation of its lesson), so the API refuses them on a new
+ * one (400 `VALIDATION_FAILED`, A8).
  */
 export const ASSIGNABLE_STATUSES = [AssignmentStatus.confirmed, AssignmentStatus.pending] as const;
 
@@ -122,7 +126,36 @@ export const MY_LESSON_STATUS_LABEL_KEYS = {
   [AssignmentStatus.confirmed]: "myLessons.status.confirmed",
   [AssignmentStatus.declined]: "myLessons.status.declined",
   [AssignmentStatus.cancelled]: "myLessons.status.cancelled",
+  [AssignmentStatus.expired]: "myLessons.status.expired",
 } as const satisfies Record<AssignmentStatus, string>;
+
+/**
+ * The key of the text of each reason the system gives for ending an assignment, under
+ * `statusReasons`. The API sends a stable code and the front translates it: the screen shows
+ * "Motivo: aula cancelada" next to the tag, so the person sees why a place went away without anyone
+ * having decided it.
+ */
+export const ASSIGNMENT_STATUS_REASON_LABEL_KEYS = {
+  [AssignmentStatusReason.lesson_cancelled]: "statusReasons.lessonCancelled",
+} as const satisfies Record<AssignmentStatusReason, string>;
+
+/**
+ * The key of the text of the reason of a status, or `null` when there is none to say: the status
+ * came from what a person decided, or from the date (an application nobody decided before its
+ * lesson happened), and then the tag stands alone. It is `null` too for a code the contract of the
+ * front does not know and for a reason the API does not send: like the status, the type says the
+ * reason is one of the contract, but the value comes from the network, and a line "Motivo:" with no
+ * text, or with the key of a translation as its text, would be worse than no line.
+ */
+export function statusReasonLabelKey(
+  reason: AssignmentStatusReason | null | undefined,
+): string | null {
+  if (reason === null || reason === undefined) return null;
+
+  return Object.prototype.hasOwnProperty.call(ASSIGNMENT_STATUS_REASON_LABEL_KEYS, reason)
+    ? ASSIGNMENT_STATUS_REASON_LABEL_KEYS[reason]
+    : null;
+}
 
 /**
  * The name of a lesson as the screens of this module show it: "Aula 3 · Arquivos e pastas", the

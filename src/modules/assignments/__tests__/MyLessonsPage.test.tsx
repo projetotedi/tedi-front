@@ -3,7 +3,13 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { AssignmentRole, AssignmentStatus } from "@api/generated/model";
+import {
+  AssignmentRole,
+  AssignmentSource,
+  AssignmentStatus,
+  AssignmentStatusReason,
+  LessonStatus,
+} from "@api/generated/model";
 import { Role } from "@shared/lib/role";
 
 import { MyLessonsPage } from "../pages/MyLessonsPage";
@@ -225,6 +231,7 @@ describe("MyLessonsPage", () => {
             buildMyAssignment(1, { status: AssignmentStatus.pending }),
             buildMyAssignment(2, { status: AssignmentStatus.declined }),
             buildMyAssignment(3, { status: AssignmentStatus.cancelled }),
+            buildMyAssignment(4, { status: AssignmentStatus.expired }),
           ]),
         }),
       );
@@ -235,6 +242,81 @@ describe("MyLessonsPage", () => {
       expect(table.getByText("Aguardando confirmação")).toHaveClass("bg-tedi-warning");
       expect(table.getByText("Recusada")).toHaveClass("bg-danger-soft");
       expect(table.getByText("Cancelada")).toHaveClass("bg-tedi-neutral");
+      expect(table.getByText("Expirada")).toHaveClass("bg-tedi-neutral");
+    });
+
+    it("lists a cancelled assignment as Cancelada with the reason aula cancelada, out of the totals", async () => {
+      server.use(
+        listMyAssignmentsHandler({
+          response: buildMyAssignments([
+            buildMyAssignment(0, { role: AssignmentRole.teacher }),
+            buildMyAssignment(1, {
+              lesson: buildAssignmentLesson(1, { status: LessonStatus.cancelled }),
+              status: AssignmentStatus.cancelled,
+              statusReason: AssignmentStatusReason.lesson_cancelled,
+            }),
+          ]),
+        }),
+      );
+      await renderPage();
+
+      const cells = cellsOf(upcomingTable());
+      expect(cells.map((row) => row.at(-1))).toEqual([
+        "Confirmada",
+        "CanceladaMotivo: aula cancelada",
+      ]);
+      const cancelled = within(within(upcomingTable()).getAllByRole("row")[2]);
+      expect(cancelled.getByText("Cancelada")).toHaveClass("bg-tedi-neutral");
+      expect(cancelled.getByText("Motivo: aula cancelada")).toBeVisible();
+      expect(tiles().slice(0, 3)).toEqual([
+        "Próximas aulas (4 semanas)1",
+        "Confirmadas1",
+        "Aguardando confirmação0",
+      ]);
+    });
+
+    it("lists an expired application as Expirada with the reason, out of the totals", async () => {
+      server.use(
+        listMyAssignmentsHandler({
+          response: buildMyAssignments([
+            buildMyAssignment(0, { role: AssignmentRole.teacher }),
+            buildMyAssignment(2, {
+              lesson: buildAssignmentLesson(2, { status: LessonStatus.cancelled }),
+              source: AssignmentSource.application,
+              status: AssignmentStatus.expired,
+              statusReason: AssignmentStatusReason.lesson_cancelled,
+            }),
+          ]),
+        }),
+      );
+      await renderPage();
+
+      const expired = within(within(upcomingTable()).getAllByRole("row")[2]);
+      expect(expired.getByText("Expirada")).toHaveClass("bg-tedi-neutral");
+      expect(expired.getByText("Motivo: aula cancelada")).toBeVisible();
+      expect(tiles().slice(0, 3)).toEqual([
+        "Próximas aulas (4 semanas)1",
+        "Confirmadas1",
+        "Aguardando confirmação0",
+      ]);
+    });
+
+    it("shows only Expirada, with no reason line, when the application expired by the date", async () => {
+      server.use(
+        listMyAssignmentsHandler({
+          response: buildMyAssignments([
+            buildMyAssignment(0, {
+              source: AssignmentSource.application,
+              status: AssignmentStatus.expired,
+              statusReason: null,
+            }),
+          ]),
+        }),
+      );
+      await renderPage();
+
+      expect(cellsOf(upcomingTable()).map((row) => row.at(-1))).toEqual(["Expirada"]);
+      expect(screen.queryByText(/^Motivo:/)).not.toBeInTheDocument();
     });
 
     it("lists a declined assignment too, with its tag, so the member sees what happened to it", async () => {

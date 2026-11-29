@@ -196,6 +196,7 @@ export function buildMyAssignment(
     role: AssignmentRole.monitor,
     source: AssignmentSource.application,
     status: AssignmentStatus.confirmed,
+    statusReason: null,
     ...overrides,
   };
 }
@@ -283,6 +284,7 @@ export function buildApplication(
     role: AssignmentRole.monitor,
     source: AssignmentSource.application,
     status: AssignmentStatus.pending,
+    statusReason: null,
     note: "Posso chegar 15 min antes para ligar os computadores.",
     createdAt: "2026-03-20T15:00:00.000Z",
     createdById: PEOPLE.beatriz.id,
@@ -659,6 +661,7 @@ export function createApplicationsBackend(seed: BackendSeed = {}) {
           role: body.role,
           source: AssignmentSource.application,
           status: AssignmentStatus.pending,
+          statusReason: null,
         },
       ].sort(byDay);
       const group = state.groups.find((candidate) => candidate.lesson.id === id);

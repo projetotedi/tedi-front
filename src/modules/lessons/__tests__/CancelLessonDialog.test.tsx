@@ -1,19 +1,24 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw";
+import { useState, type ReactElement } from "react";
 import { describe, expect, it, vi } from "vitest";
 
+import { useListPendingApplications } from "@api/generated/assignments/assignments";
 import { getGetLessonQueryKey } from "@api/generated/lessons/lessons";
-import { LessonStatus } from "@api/generated/model";
+import { AssignmentSource, AssignmentStatus, LessonStatus } from "@api/generated/model";
 
 import { CancelLessonDialog } from "../components/CancelLessonDialog";
 import {
   buildCancelledLesson,
   buildLesson,
+  buildLessonAssignmentRow,
   CLASS_ARCHIVED_ERROR,
   cancelLessonHandler,
   LESSON_CANCELLED_ERROR,
   LESSON_ID,
   LESSON_NOT_FOUND_ERROR,
+  listLessonAssignmentsHandler,
   VALIDATION_ERROR,
   type CancelLessonCall,
 } from "./handlers";
@@ -33,6 +38,26 @@ async function renderCancel() {
   );
   await screen.findByRole("dialog", { name: "Cancelar aula" });
   return { ...view, onClose, onCancelled };
+}
+
+/** What the button "Candidaturas pendentes (N)" does in the app: it reads the queue of applications. */
+function QueueProbe(): ReactElement {
+  const { data } = useListPendingApplications({ status: "pending" });
+  return <p>Candidaturas: {data === undefined ? "?" : data.total}</p>;
+}
+
+/** Opens and closes the dialog from outside, as the screens do, to look at what a new opening reads. */
+function Opener(): ReactElement {
+  const [isOpen, setIsOpen] = useState(true);
+
+  return (
+    <>
+      <button type="button" onClick={() => setIsOpen(true)}>
+        Abrir de novo
+      </button>
+      {isOpen ? <CancelLessonDialog lessonId={LESSON_ID} onClose={() => setIsOpen(false)} /> : null}
+    </>
+  );
 }
 
 describe("CancelLessonDialog", () => {
@@ -65,6 +90,15 @@ describe("CancelLessonDialog", () => {
       expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     });
 
+    it("describes the danger button with the warning, so the person hears what cancelling does when the focus gets there", async () => {
+      await renderCancel();
+      await screen.findByText("Nenhuma alocação nem candidatura pendente é afetada.");
+
+      expect(button("Cancelar aula")).toHaveAccessibleDescription(
+        /Cancelar a aula estorna as horas.*As horas já lançadas.*Nenhuma alocação nem candidatura pendente é afetada\./,
+      );
+    });
+
     it("draws no asterisk of its own: a required field draws its own", async () => {
       await renderCancel();
 
@@ -75,6 +109,233 @@ describe("CancelLessonDialog", () => {
       await renderCancel();
 
       expect(reasonField()).toHaveFocus();
+    });
+  });
+
+  describe("who is affected", () => {
+    const withList = (...list: Parameters<typeof listLessonAssignmentsHandler>[0][]) =>
+      server.use(...list.map((options) => listLessonAssignmentsHandler(options)));
+
+    it("asks the assignments of that lesson when it opens", async () => {
+      const onCall = vi.fn<(call: { id: string }) => void>();
+      withList({ onCall });
+
+      await renderCancel();
+      await screen.findByText("Nenhuma alocação nem candidatura pendente é afetada.");
+
+      expect(onCall).toHaveBeenCalledExactlyOnceWith({ id: LESSON_ID });
+    });
+
+    it("says how many assignments will be cancelled and how many pending applications will expire", async () => {
+      withList({
+        response: [
+          buildLessonAssignmentRow(),
+          buildLessonAssignmentRow({
+            status: AssignmentStatus.pending,
+            source: AssignmentSource.application,
+          }),
+        ],
+      });
+      await renderCancel();
+
+      expect(
+        await screen.findByText("1 alocação será cancelada e 1 candidatura pendente vai expirar."),
+      ).toBeVisible();
+    });
+
+    it("writes the plural of each count on its own", async () => {
+      const pendingApplication = () =>
+        buildLessonAssignmentRow({
+          status: AssignmentStatus.pending,
+          source: AssignmentSource.application,
+        });
+      withList({
+        response: [
+          buildLessonAssignmentRow(),
+          buildLessonAssignmentRow({ status: AssignmentStatus.confirmed }),
+          pendingApplication(),
+          pendingApplication(),
+          pendingApplication(),
+        ],
+      });
+      await renderCancel();
+
+      expect(
+        await screen.findByText(
+          "2 alocações serão canceladas e 3 candidaturas pendentes vão expirar.",
+        ),
+      ).toBeVisible();
+    });
+
+    it("says only the assignments when there is no pending application, and only the applications when there is no assignment", async () => {
+      withList({ response: [buildLessonAssignmentRow()] });
+      const first = await renderCancel();
+      expect(await screen.findByText("1 alocação será cancelada.")).toBeVisible();
+      first.unmount();
+
+      withList({
+        response: [
+          buildLessonAssignmentRow({
+            status: AssignmentStatus.pending,
+            source: AssignmentSource.application,
+          }),
+        ],
+      });
+      await renderCancel();
+      expect(await screen.findByText("1 candidatura pendente vai expirar.")).toBeVisible();
+    });
+
+    it("says none is affected when nobody is in the lesson", async () => {
+      await renderCancel();
+
+      expect(
+        await screen.findByText("Nenhuma alocação nem candidatura pendente é afetada."),
+      ).toBeVisible();
+    });
+
+    it("says none is affected when everybody is already out: declined, cancelled and expired", async () => {
+      withList({
+        response: [
+          buildLessonAssignmentRow({ status: AssignmentStatus.declined }),
+          buildLessonAssignmentRow({ status: AssignmentStatus.cancelled }),
+          buildLessonAssignmentRow({
+            status: AssignmentStatus.expired,
+            source: AssignmentSource.application,
+          }),
+        ],
+      });
+      await renderCancel();
+
+      expect(
+        await screen.findByText("Nenhuma alocação nem candidatura pendente é afetada."),
+      ).toBeVisible();
+    });
+
+    it("counts a pending direct assignment as an assignment and a pending application as an application", async () => {
+      withList({
+        response: [
+          buildLessonAssignmentRow({
+            status: AssignmentStatus.pending,
+            source: AssignmentSource.direct,
+          }),
+          buildLessonAssignmentRow({
+            status: AssignmentStatus.pending,
+            source: AssignmentSource.application,
+          }),
+        ],
+      });
+      await renderCancel();
+
+      expect(
+        await screen.findByText("1 alocação será cancelada e 1 candidatura pendente vai expirar."),
+      ).toBeVisible();
+    });
+
+    it("says it is counting while the list is on its way", async () => {
+      const response = createDeferred();
+      withList({ delay: response.promise });
+      await renderCancel();
+
+      expect(screen.getByText("Contando as alocações e as candidaturas da aula…")).toBeVisible();
+
+      response.resolve();
+      expect(
+        await screen.findByText("Nenhuma alocação nem candidatura pendente é afetada."),
+      ).toBeVisible();
+      expect(
+        screen.queryByText("Contando as alocações e as candidaturas da aula…"),
+      ).not.toBeInTheDocument();
+    });
+
+    it("keeps Cancelar aula working when the count fails, and says cancelling updates them anyway", async () => {
+      const onCancel = vi.fn<(call: CancelLessonCall) => void>();
+      withList({ error: { statusCode: 500, error: "INTERNAL", message: "boom" } });
+      server.use(cancelLessonHandler({ onCall: onCancel }));
+      const user = userEvent.setup();
+      const { onClose } = await renderCancel();
+
+      expect(
+        await screen.findByText(
+          "Não foi possível contar as alocações e as candidaturas da aula. Ao cancelar, elas são atualizadas do mesmo jeito.",
+        ),
+      ).toBeVisible();
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      expect(button("Cancelar aula")).toBeEnabled();
+
+      await user.type(reasonField(), "Feriado");
+      await submit(user);
+
+      expect(await screen.findByText("Aula cancelada")).toBeInTheDocument();
+      await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+      expect(onCancel).toHaveBeenCalledExactlyOnceWith({
+        id: LESSON_ID,
+        body: { reason: "Feriado" },
+      });
+    });
+
+    it("says the same when the connection fails", async () => {
+      withList({ networkError: true });
+      await renderCancel();
+
+      expect(
+        await screen.findByText(
+          "Não foi possível contar as alocações e as candidaturas da aula. Ao cancelar, elas são atualizadas do mesmo jeito.",
+        ),
+      ).toBeVisible();
+    });
+
+    it("reads the list again each time the dialog opens, and says it is counting, not the old count, until the new one arrives", async () => {
+      const onCall = vi.fn<(call: { id: string }) => void>();
+      const reread = createDeferred();
+      withList({ onCall });
+      const user = userEvent.setup();
+      const { queryClient } = await renderWithProviders(<Opener />);
+      // As in the app, where what was read less than 30 seconds ago is fresh and not asked again.
+      queryClient.setDefaultOptions({ queries: { retry: false, staleTime: 30_000 } });
+      await screen.findByText("Nenhuma alocação nem candidatura pendente é afetada.");
+      expect(onCall).toHaveBeenCalledTimes(1);
+
+      await user.click(button("Voltar"));
+      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+      withList({
+        onCall,
+        response: [buildLessonAssignmentRow()],
+        delay: reread.promise,
+      });
+      await user.click(button("Abrir de novo"));
+
+      // The list is in the cache, but it is not the one of this moment: the old count is not shown.
+      expect(
+        await screen.findByText("Contando as alocações e as candidaturas da aula…"),
+      ).toBeVisible();
+      expect(
+        screen.queryByText("Nenhuma alocação nem candidatura pendente é afetada."),
+      ).not.toBeInTheDocument();
+
+      reread.resolve();
+      expect(await screen.findByText("1 alocação será cancelada.")).toBeVisible();
+      expect(
+        screen.queryByText("Contando as alocações e as candidaturas da aula…"),
+      ).not.toBeInTheDocument();
+      expect(onCall).toHaveBeenCalledTimes(2);
+    });
+
+    it("keeps the count of the cache when the re-read fails, instead of saying it could not count", async () => {
+      const user = userEvent.setup();
+      withList({ response: [buildLessonAssignmentRow()] });
+      const { queryClient } = await renderWithProviders(<Opener />);
+      queryClient.setDefaultOptions({ queries: { retry: false, staleTime: 30_000 } });
+      await screen.findByText("1 alocação será cancelada.");
+
+      await user.click(button("Voltar"));
+      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+      withList({ networkError: true });
+      await user.click(button("Abrir de novo"));
+
+      expect(await screen.findByText("1 alocação será cancelada.")).toBeVisible();
+      expect(
+        screen.queryByText(/Não foi possível contar as alocações e as candidaturas da aula/),
+      ).not.toBeInTheDocument();
     });
   });
 
@@ -153,6 +414,47 @@ describe("CancelLessonDialog", () => {
         status: LessonStatus.cancelled,
         cancelReason: "Feriado municipal.",
       });
+    });
+
+    it("after cancelling, the queue of applications is read again", async () => {
+      const onQueue = vi.fn();
+      server.use(
+        cancelLessonHandler(),
+        http.get("*/applications", () => {
+          onQueue();
+          return HttpResponse.json({ lessons: [], total: 0 });
+        }),
+      );
+      const user = userEvent.setup();
+      const onClose = vi.fn();
+      await renderWithProviders(
+        <>
+          <QueueProbe />
+          <CancelLessonDialog lessonId={LESSON_ID} onClose={onClose} />
+        </>,
+      );
+      await screen.findByRole("dialog", { name: "Cancelar aula" });
+      await waitFor(() => expect(onQueue).toHaveBeenCalledTimes(1));
+      await user.type(reasonField(), "Feriado");
+
+      await submit(user);
+
+      await screen.findByText("Aula cancelada");
+      await waitFor(() => expect(onQueue).toHaveBeenCalledTimes(2));
+    });
+
+    it("reads the assignments of the lesson again after cancelling", async () => {
+      const onCall = vi.fn<(call: { id: string }) => void>();
+      server.use(listLessonAssignmentsHandler({ onCall }), cancelLessonHandler());
+      const user = userEvent.setup();
+      await renderCancel();
+      await waitFor(() => expect(onCall).toHaveBeenCalledTimes(1));
+      await user.type(reasonField(), "Feriado");
+
+      await submit(user);
+
+      await screen.findByText("Aula cancelada");
+      await waitFor(() => expect(onCall).toHaveBeenCalledTimes(2));
     });
 
     it("refreshes the lists and the class, and leaves the other lessons alone", async () => {
