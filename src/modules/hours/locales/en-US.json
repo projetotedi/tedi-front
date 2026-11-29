@@ -2,6 +2,8 @@
   "entries": {
     "close": "Close",
     "retry": "Try again",
+    "history": "History",
+    "historyLabel": "History of the entry of {{date}}: {{activity}}",
     "loadError": "We could not load your hours.",
     "notValidated": "Not validated yet",
     "categories": {
@@ -26,7 +28,8 @@
       "origin": "Origin",
       "declared": "Declared",
       "validated": "Validated",
-      "status": "Status"
+      "status": "Status",
+      "actions": "Actions"
     },
     "summary": {
       "title": "Hours summary",
@@ -128,8 +131,20 @@
   },
   "myEntries": {
     "title": "My entries",
-    "columns": {
-      "actions": "Actions"
+    "filters": {
+      "label": "Statement filters",
+      "status": {
+        "label": "Status",
+        "all": "All",
+        "allValue": "Status: all",
+        "value": "Status: {{value}}"
+      },
+      "category": {
+        "label": "Category",
+        "all": "All",
+        "allValue": "Category: all",
+        "value": "Category: {{value}}"
+      }
     },
     "reviewNote": {
       "adjusted": "Adjusted by the coordination: “{{note}}”",
@@ -140,6 +155,9 @@
     "loading": "Loading your entries…",
     "emptyTitle": "No entries yet",
     "emptyDescription": "Use + Log hours in your profile to record planning, event and management hours.",
+    "noResultsTitle": "No entries with these filters",
+    "noResultsDescription": "Change the status or the category, or clear the filters to see the whole statement.",
+    "clearFilters": "Clear filters",
     "errorTitle": "We could not load your entries",
     "errorDescription": "Check your connection and try again.",
     "pagination": {
@@ -176,6 +194,8 @@
       "searchPlaceholder": "Search member by name…",
       "period": "Period",
       "periodValue": "{{month}}/{{year}}",
+      "category": "Category",
+      "allCategories": "All",
       "view": "View",
       "all": "Everyone",
       "clearMember": "Back to Everyone"
@@ -218,6 +238,8 @@
       "loading": "Loading members…",
       "empty": "No entries in this period",
       "emptyDescription": "When members log hours, they show up here.",
+      "noResults": "No {{category}} entries in this period",
+      "noResultsDescription": "Pick another category, or All, in the Category filter.",
       "pagination": {
         "nav": "Pages of members",
         "previous": "Previous page",
@@ -238,6 +260,7 @@
       "editNoteLabel": "Edit the note of {{category}}",
       "loading": "Loading categories…",
       "empty": "No entries of this member in the period",
+      "emptyCategory": "No {{category}} entries of this member in the period",
       "labels": {
         "lesson": "Lesson",
         "planning": "Planning",

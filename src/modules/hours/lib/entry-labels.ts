@@ -1,8 +1,4 @@
-import {
-  HourEntryCategory,
-  type HourEntryOrigin,
-  type HourEntryStatus,
-} from "@api/generated/model";
+import { HourEntryCategory, type HourEntryOrigin, HourEntryStatus } from "@api/generated/model";
 
 /** The label of each category of the contract, as a key of the `hours` namespace. */
 export const ENTRY_CATEGORY_LABEL_KEYS = {
@@ -57,6 +53,19 @@ export function toLoggableCategory(value: string): LoggableCategory | null {
 
 /** The categories in the order of the contract: what breaks a tie between two of them. */
 export const CATEGORY_ORDER: readonly HourEntryCategory[] = Object.values(HourEntryCategory);
+
+/** The statuses in the order of the contract, the order of the filter of the statement. */
+export const STATUS_ORDER: readonly HourEntryStatus[] = Object.values(HourEntryStatus);
+
+/** The category a value of a filter stands for, or `null` ("Todas") when it is not one of the contract. */
+export function toCategory(value: string | null): HourEntryCategory | null {
+  return CATEGORY_ORDER.find((category) => category === value) ?? null;
+}
+
+/** The status a value of a filter stands for, or `null` ("Todos") when it is not one of the contract. */
+export function toEntryStatus(value: string | null): HourEntryStatus | null {
+  return STATUS_ORDER.find((status) => status === value) ?? null;
+}
 
 /** The shape of the pills of the hours (the one of the shared `Badge`). */
 export const ENTRY_TAG_SHAPE =

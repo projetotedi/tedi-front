@@ -10,6 +10,9 @@ import {
   ENTRY_ORIGIN_LABEL_KEYS,
   ENTRY_STATUS_LABEL_KEYS,
   LOGGABLE_CATEGORIES,
+  STATUS_ORDER,
+  toCategory,
+  toEntryStatus,
   toLoggableCategory,
 } from "../lib/entry-labels";
 
@@ -78,5 +81,22 @@ describe("entry labels", () => {
     expect(toLoggableCategory("lesson")).toBeNull();
     expect(toLoggableCategory("x")).toBeNull();
     expect(toLoggableCategory("")).toBeNull();
+  });
+
+  it("turns a value of a filter into a category of the contract, lesson included, and anything else into null", () => {
+    expect(toCategory("planning")).toBe("planning");
+    expect(toCategory("lesson")).toBe("lesson");
+    expect(toCategory(null)).toBeNull();
+    expect(toCategory("")).toBeNull();
+    expect(toCategory("xyz")).toBeNull();
+    expect(toCategory("Planning")).toBeNull();
+  });
+
+  it("turns a value of a filter into a status of the contract and anything else into null", () => {
+    expect(STATUS_ORDER).toEqual(["pending", "approved", "adjusted", "rejected"]);
+    expect(toEntryStatus("adjusted")).toBe("adjusted");
+    expect(toEntryStatus(null)).toBeNull();
+    expect(toEntryStatus("")).toBeNull();
+    expect(toEntryStatus("done")).toBeNull();
   });
 });

@@ -26,6 +26,32 @@ const OVERVIEW = getGetHoursOverviewQueryKey();
 const MY_HOURS_AS_MEMBER = getGetMemberHoursQueryKey(ANA_ID, { page: 1 });
 const BEATRIZ_HOURS = getGetMemberHoursQueryKey(BEATRIZ_ID, { page: 1 });
 const OTHER_MEMBER_HOURS = getGetMemberHoursQueryKey(OTHER_MEMBER_ID);
+// The reads under the filters of GUS-183: the statement by status and category, the bank by category.
+const MARCH = { from: "2026-03-01", to: "2026-03-31" } as const;
+const MY_STATEMENT_FILTERED = getListMyHourEntriesQueryKey({
+  page: 1,
+  limit: 20,
+  status: "adjusted",
+  category: "planning",
+});
+const MY_HOURS_AS_MEMBER_PLANNING = getGetMemberHoursQueryKey(ANA_ID, {
+  ...MARCH,
+  page: 1,
+  limit: 1,
+  category: "planning",
+});
+const QUEUE_PLANNING = getListPendingHourEntriesQueryKey({
+  ...MARCH,
+  page: 1,
+  limit: 20,
+  category: "planning",
+});
+const OVERVIEW_PLANNING = getGetHoursOverviewQueryKey({
+  ...MARCH,
+  page: 1,
+  limit: 4,
+  category: "planning",
+});
 
 const ALL_KEYS: QueryKey[] = [
   MY_SUMMARY_ALL,
@@ -37,6 +63,10 @@ const ALL_KEYS: QueryKey[] = [
   MY_HOURS_AS_MEMBER,
   BEATRIZ_HOURS,
   OTHER_MEMBER_HOURS,
+  MY_STATEMENT_FILTERED,
+  MY_HOURS_AS_MEMBER_PLANNING,
+  QUEUE_PLANNING,
+  OVERVIEW_PLANNING,
 ];
 
 /** A cache with something under every key, none of it out of date. */
@@ -51,7 +81,7 @@ function isInvalidated(queryClient: QueryClient, queryKey: QueryKey): boolean | 
 }
 
 describe("entry queries", () => {
-  it("after my own change, invalidates every summary and every page of my entries, my hours as a member, the queue and the overview", async () => {
+  it("after my own change, invalidates every summary and every page of my entries, my hours as a member, the queue and the overview, with or without a filter", async () => {
     const queryClient = seededClient();
 
     await invalidateAfterOwnEntryChange(queryClient, ANA_ID);
@@ -61,9 +91,13 @@ describe("entry queries", () => {
       MY_SUMMARY_MONTH,
       MY_RECENT,
       MY_STATEMENT_PAGE_2,
+      MY_STATEMENT_FILTERED,
       MY_HOURS_AS_MEMBER,
+      MY_HOURS_AS_MEMBER_PLANNING,
       QUEUE,
+      QUEUE_PLANNING,
       OVERVIEW,
+      OVERVIEW_PLANNING,
     ]) {
       expect(isInvalidated(queryClient, queryKey), JSON.stringify(queryKey)).toBe(true);
     }

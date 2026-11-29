@@ -1,6 +1,7 @@
 import { http, HttpResponse } from "msw";
 
 import {
+  HourEntryCategory,
   HourEntryEventType,
   HourEntryOrigin,
   HourEntryStatus,
@@ -9,7 +10,6 @@ import {
   type AdjustHourEntryDto,
   type ApiFieldErrorDto,
   type HourCategoryNoteResponseDto,
-  type HourEntryCategory,
   type HourEntryEventResponseDto,
   type HoursMemberTotalDto,
   type HoursSummaryResponseDto,
@@ -48,6 +48,11 @@ import {
  * queue and the same totals as pending. The same goes for the observation of a category (`PUT
  * /members/:id/hours/notes`): it is written in the summary of the member, which comes back with it.
  * The errors follow the contract (`ApiErrorDto`, the code in `error`).
+ *
+ * With `?category` (GUS-177), the overview, the hours of a member and the queue answer only the
+ * entries of that category in the period: the summaries and the members are worked out from
+ * `entries`, the other categories at zero (C2), and the observations of the member still come for
+ * every category (C3; the overview has none). Without it nothing changes.
  */
 
 export interface BankStore {
@@ -332,6 +337,88 @@ function addPendingEntry(store: BankStore, entry: MemberHourEntryResponseDto): v
   );
 }
 
+/** The entries of `store` in the period and the category of the request, of `personId` when given. */
+function entriesInFilter(
+  store: BankStore,
+  url: URL,
+  personId: string | null = null,
+): MemberHourEntryResponseDto[] {
+  const from = url.searchParams.get("from");
+  const to = url.searchParams.get("to");
+  const category = url.searchParams.get("category");
+  return store.entries.filter(
+    (entry) =>
+      (from === null || entry.date >= from) &&
+      (to === null || entry.date <= to) &&
+      (category === null || entry.category === category) &&
+      (personId === null || entry.personId === personId),
+  );
+}
+
+/**
+ * The summary of `entries` as the API answers it: the four statuses and the seven categories, in the
+ * order of the contract, with the observation `noteOf` gives each category.
+ */
+function summaryOfEntries(
+  entries: MemberHourEntryResponseDto[],
+  url: URL,
+  noteOf: (category: HourEntryCategory) => string | null,
+): HoursSummaryResponseDto {
+  const validatedOf = (items: MemberHourEntryResponseDto[]) =>
+    items.reduce((sum, entry) => sum + (entry.validatedMinutes ?? 0), 0);
+  const declaredOf = (items: MemberHourEntryResponseDto[]) =>
+    items.reduce((sum, entry) => sum + entry.declaredMinutes, 0);
+  const pendingOfItems = (items: MemberHourEntryResponseDto[]) =>
+    items.filter((entry) => entry.status === HourEntryStatus.pending);
+
+  return {
+    from: url.searchParams.get("from"),
+    to: url.searchParams.get("to"),
+    bankMinutes: validatedOf(entries),
+    byStatus: Object.values(HourEntryStatus).map((status) => {
+      const items = entries.filter((entry) => entry.status === status);
+      return {
+        status,
+        entries: items.length,
+        declaredMinutes: declaredOf(items),
+        validatedMinutes: validatedOf(items),
+      };
+    }),
+    byCategory: Object.values(HourEntryCategory).map((category) => {
+      const items = entries.filter((entry) => entry.category === category);
+      return {
+        category,
+        entries: items.length,
+        declaredMinutes: declaredOf(items),
+        bankMinutes: validatedOf(items),
+        pendingMinutes: declaredOf(pendingOfItems(items)),
+        note: noteOf(category),
+      };
+    }),
+  };
+}
+
+/** The rows of "Horas por membro" of `entries`: one per person, with the totals of her entries. */
+function membersOfEntries(
+  store: BankStore,
+  entries: MemberHourEntryResponseDto[],
+): HoursMemberTotalDto[] {
+  return [...new Set(entries.map((entry) => entry.personId))].map((personId) => {
+    const own = entries.filter((entry) => entry.personId === personId);
+    const pending = own.filter((entry) => entry.status === HourEntryStatus.pending);
+    const pendingMinutes = pending.reduce((sum, entry) => sum + entry.declaredMinutes, 0);
+    return {
+      personId,
+      member: store.members.find((row) => row.personId === personId)?.member ?? null,
+      entries: own.length,
+      declaredMinutes: own.reduce((sum, entry) => sum + entry.declaredMinutes, 0),
+      bankMinutes: own.reduce((sum, entry) => sum + (entry.validatedMinutes ?? 0), 0),
+      pendingEntries: pending.length,
+      pendingMinutes,
+    };
+  });
+}
+
 function sortMembers(members: HoursMemberTotalDto[]): HoursMemberTotalDto[] {
   return [...members].sort(
     (a, b) =>
@@ -371,11 +458,14 @@ export function bankHandlers(store: BankStore, spies: BankSpies = createBankSpie
     http.get("*/hours/overview", async ({ request }) => {
       const url = await record(request);
       const search = url.searchParams.get("search");
-      const members = sortMembers(store.members).filter(
+      const isFiltered = url.searchParams.has("category");
+      const entries = isFiltered ? entriesInFilter(store, url) : [];
+      const rows = isFiltered ? membersOfEntries(store, entries) : store.members;
+      const members = sortMembers(rows).filter(
         (row) => search === null || normalize(row.member?.name ?? "").includes(normalize(search)),
       );
       return HttpResponse.json({
-        summary: store.summary,
+        summary: isFiltered ? summaryOfEntries(entries, url, () => null) : store.summary,
         members: { ...paginate(members, url), total: members.length },
       });
     }),
@@ -387,6 +477,16 @@ export function bankHandlers(store: BankStore, spies: BankSpies = createBankSpie
       const row = store.members.find((item) => item.personId === personId);
       if (summary === undefined || row === undefined || row.member === null) {
         return apiError(404, "MEMBER_NOT_FOUND");
+      }
+      if (url.searchParams.has("category")) {
+        const entries = entriesInFilter(store, url, personId);
+        const noteOf = (category: HourEntryCategory) =>
+          summary.byCategory.find((total) => total.category === category)?.note ?? null;
+        return HttpResponse.json({
+          member: row.member,
+          summary: summaryOfEntries(entries, url, noteOf),
+          entries: { ...paginate(entries, url), total: entries.length },
+        });
       }
       const entries = store.entries.filter((entry) => entry.personId === personId);
       return HttpResponse.json({
@@ -450,17 +550,8 @@ export function bankHandlers(store: BankStore, spies: BankSpies = createBankSpie
       const url = await record(request);
       if (spies.queueGate !== null) await spies.queueGate;
       const status = url.searchParams.get("status") ?? HourEntryStatus.pending;
-      const from = url.searchParams.get("from");
-      const to = url.searchParams.get("to");
-      const personId = url.searchParams.get("personId");
-      const entries = store.entries
-        .filter(
-          (entry) =>
-            entry.status === status &&
-            (from === null || entry.date >= from) &&
-            (to === null || entry.date <= to) &&
-            (personId === null || entry.personId === personId),
-        )
+      const entries = entriesInFilter(store, url, url.searchParams.get("personId"))
+        .filter((entry) => entry.status === status)
         .sort((a, b) => a.date.localeCompare(b.date));
       return HttpResponse.json({ ...paginate(entries, url), total: entries.length });
     }),

@@ -2,6 +2,8 @@
   "entries": {
     "close": "Fechar",
     "retry": "Tentar de novo",
+    "history": "Histórico",
+    "historyLabel": "Histórico do lançamento de {{date}}: {{activity}}",
     "loadError": "Não foi possível carregar as suas horas.",
     "notValidated": "Ainda não validado",
     "categories": {
@@ -26,7 +28,8 @@
       "origin": "Origem",
       "declared": "Declarado",
       "validated": "Validado",
-      "status": "Status"
+      "status": "Status",
+      "actions": "Ações"
     },
     "summary": {
       "title": "Resumo de horas",
@@ -132,8 +135,20 @@
   },
   "myEntries": {
     "title": "Meus lançamentos",
-    "columns": {
-      "actions": "Ações"
+    "filters": {
+      "label": "Filtros do extrato",
+      "status": {
+        "label": "Status",
+        "all": "Todos",
+        "allValue": "Status: todos",
+        "value": "Status: {{value}}"
+      },
+      "category": {
+        "label": "Categoria",
+        "all": "Todas",
+        "allValue": "Categoria: todas",
+        "value": "Categoria: {{value}}"
+      }
     },
     "reviewNote": {
       "adjusted": "Ajustado pela coordenação: “{{note}}”",
@@ -144,6 +159,9 @@
     "loading": "Carregando os seus lançamentos…",
     "emptyTitle": "Nenhum lançamento ainda",
     "emptyDescription": "Use + Lançar horas no seu perfil para registrar horas de planejamento, eventos e gestão.",
+    "noResultsTitle": "Nenhum lançamento com esses filtros",
+    "noResultsDescription": "Troque o status ou a categoria, ou limpe os filtros para ver o extrato inteiro.",
+    "clearFilters": "Limpar filtros",
     "errorTitle": "Não foi possível carregar os seus lançamentos",
     "errorDescription": "Verifique a conexão e tente de novo.",
     "pagination": {
@@ -180,6 +198,8 @@
       "searchPlaceholder": "Buscar membro por nome…",
       "period": "Período",
       "periodValue": "{{month}}/{{year}}",
+      "category": "Categoria",
+      "allCategories": "Todas",
       "view": "Visão",
       "all": "Todos",
       "clearMember": "Voltar para Todos"
@@ -223,6 +243,8 @@
       "loading": "Carregando membros…",
       "empty": "Nenhum lançamento neste período",
       "emptyDescription": "Quando os membros lançarem horas, elas aparecem aqui.",
+      "noResults": "Nenhum lançamento de {{category}} neste período",
+      "noResultsDescription": "Escolha outra categoria, ou Todas, no filtro Categoria.",
       "pagination": {
         "nav": "Páginas dos membros",
         "previous": "Página anterior",
@@ -243,6 +265,7 @@
       "editNoteLabel": "Editar a observação de {{category}}",
       "loading": "Carregando categorias…",
       "empty": "Nenhum lançamento deste membro no período",
+      "emptyCategory": "Nenhum lançamento de {{category}} deste membro no período",
       "labels": {
         "lesson": "Aula",
         "planning": "Planejamento",
