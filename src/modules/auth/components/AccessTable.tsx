@@ -103,7 +103,7 @@ export function AccessTable({
       render: (row) => (
         <Link
           to={memberDetailPath(row.id)}
-          className="inline-flex min-h-11 items-center rounded-sm font-medium underline-offset-2 hover:underline outline-hidden focus-visible:ring-3 focus-visible:ring-focus"
+          className="-mx-1 inline-flex min-h-11 items-center rounded-sm px-1 font-medium underline-offset-2 hover:underline outline-hidden focus-visible:ring-3 focus-visible:ring-focus"
         >
           {row.name}
         </Link>

@@ -49,7 +49,7 @@ export function CoursesTable({
       render: (course) => (
         <Link
           to={`/courses/${course.id}`}
-          className="font-medium text-foreground hover:underline focus-visible:underline"
+          className="-mx-1 inline-block rounded-sm px-1 font-medium text-foreground outline-hidden hover:underline focus-visible:underline focus-visible:ring-3 focus-visible:ring-focus"
         >
           {course.name}
         </Link>
