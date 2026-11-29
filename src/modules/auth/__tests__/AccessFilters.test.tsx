@@ -176,12 +176,11 @@ describe("AccessFilters", () => {
     expect(options.map((option) => option.textContent)).toEqual(["Todos"]);
   });
 
-  it("names the Departamento select, with the label only for the screen reader", async () => {
+  it("names the Departamento select by its label", async () => {
     await renderWithProviders(<Harness departments={REVIEW_DEPARTMENTS} />);
 
     const label = screen.getByText("Departamento");
     const trigger = screen.getByRole("button", { name: /Departamento: todos/ });
-    expect(label).toHaveClass("sr-only");
     expect(label.id).not.toBe("");
     expect(trigger.getAttribute("aria-labelledby")?.split(" ")).toContain(label.id);
     expect(trigger).toHaveAccessibleName("Departamento: todos Departamento");

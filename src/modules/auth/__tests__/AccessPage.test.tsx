@@ -1508,12 +1508,16 @@ describe("AccessPage", () => {
         listDepartmentsHandler({ delay: deferred.promise, onCall: onDepartmentsCall }),
       );
 
-      await renderMembersRoute(undefined, `/members?departmentId=${TECHNOLOGY.id}`);
+      const { queryClient } = await renderMembersRoute(
+        undefined,
+        `/members?departmentId=${TECHNOLOGY.id}`,
+      );
 
       expect(await screen.findByText("Carregando membros…")).toBeInTheDocument();
       await waitFor(() => expect(onDepartmentsCall).toHaveBeenCalled());
-      await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
       expect(onMembersCall).not.toHaveBeenCalled();
+      expect(queryClient.isFetching({ queryKey: getListMembersQueryKey() })).toBe(0);
+      expect(screen.getByRole("button", { name: /Departamento: todos/ })).toBeInTheDocument();
 
       deferred.resolve();
 
