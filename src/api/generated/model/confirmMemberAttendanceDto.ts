@@ -8,7 +8,7 @@
 import type { MemberAttendanceEntryDto } from "./memberAttendanceEntryDto.ts";
 
 /**
- * The attendance of confirmed assignments of the lesson of the URL, from 1 to 100 entries, all or none. The first signature of a member signs it; the same status again changes nothing; the other status is a correction (attendance.correct). Present records the lesson hours of the member; correcting to absent reverses them. Nobody signs her own attendance.
+ * The attendance of confirmed assignments of the lesson of the URL, from 1 to 100 entries, all or none. The first signature of a member signs it; the same status again changes nothing; the other status is a correction (attendance.correct), recorded in the corrections of the attendance with an optional reason per entry. Present records the lesson hours of the member; correcting to absent reverses them. Nobody signs her own attendance.
  */
 export interface ConfirmMemberAttendanceDto {
   /**

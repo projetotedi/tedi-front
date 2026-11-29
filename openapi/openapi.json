@@ -1259,7 +1259,7 @@
         "type": "object"
       },
       "ConfirmMemberAttendanceDto": {
-        "description": "The attendance of confirmed assignments of the lesson of the URL, from 1 to 100 entries, all or none. The first signature of a member signs it; the same status again changes nothing; the other status is a correction (attendance.correct). Present records the lesson hours of the member; correcting to absent reverses them. Nobody signs her own attendance.",
+        "description": "The attendance of confirmed assignments of the lesson of the URL, from 1 to 100 entries, all or none. The first signature of a member signs it; the same status again changes nothing; the other status is a correction (attendance.correct), recorded in the corrections of the attendance with an optional reason per entry. Present records the lesson hours of the member; correcting to absent reverses them. Nobody signs her own attendance.",
         "properties": {
           "entries": {
             "description": "From 1 to 100 entries. The same assignment twice, in any letter case, is 400 DUPLICATE_ASSIGNMENT.",
@@ -3685,6 +3685,79 @@
         "required": ["id", "name"],
         "type": "object"
       },
+      "LessonPlanClassItemResponseDto": {
+        "properties": {
+          "classArchivedAt": {
+            "description": "Null while the class is not archived (RN-27). An archived class is still listed: this is the history of the plan.",
+            "example": null,
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "classCode": {
+            "description": "Code of the class, unique inside its edition.",
+            "example": "INFO-A",
+            "type": "string"
+          },
+          "classId": {
+            "example": "01999a3e-7c1b-7000-8000-0000000000c1",
+            "format": "uuid",
+            "type": "string"
+          },
+          "className": {
+            "description": "Optional label of the class. Null when it has none.",
+            "example": null,
+            "nullable": true,
+            "type": "string"
+          },
+          "classStatus": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LessonPlanClassStatus"
+              }
+            ],
+            "description": "Progress of the class (RF-034). Independent of classArchivedAt: an archived class keeps the status it had.",
+            "example": "in_progress"
+          },
+          "courseId": {
+            "description": "Course of the class. It may no longer have this lesson plan in its sequence (RN-18).",
+            "example": "01999a3e-7c1b-7000-8000-000000000002",
+            "format": "uuid",
+            "type": "string"
+          },
+          "courseName": {
+            "example": "Informática Básica",
+            "type": "string"
+          },
+          "editionId": {
+            "example": "01999a3e-7c1b-7000-8000-0000000000e1",
+            "format": "uuid",
+            "type": "string"
+          },
+          "editionName": {
+            "description": "Name of the edition, YYYY.N.",
+            "example": "2026.1",
+            "type": "string"
+          }
+        },
+        "required": [
+          "classId",
+          "classCode",
+          "className",
+          "courseId",
+          "courseName",
+          "editionId",
+          "editionName",
+          "classStatus",
+          "classArchivedAt"
+        ],
+        "type": "object"
+      },
+      "LessonPlanClassStatus": {
+        "description": "Progress of the class (RF-034). Independent of classArchivedAt: an archived class keeps the status it had.",
+        "enum": ["planned", "in_progress", "completed", "cancelled"],
+        "type": "string"
+      },
       "LessonPlanDetailDto": {
         "properties": {
           "archiveReason": {
@@ -3761,7 +3834,7 @@
                 "$ref": "#/components/schemas/LessonPlanUsageStatus"
               }
             ],
-            "description": "Derived: in_use when usedIn is not empty, unused otherwise. Independent of archivedAt: an archived plan can be in_use.",
+            "description": "Derived from the courses only: in_use when usedIn is not empty, unused otherwise. It does not look at usedInClasses (a plan taken out of every course, with lessons already generated, is unused) and is independent of archivedAt: an archived plan can be in_use.",
             "example": "in_use"
           },
           "title": {
@@ -3778,6 +3851,13 @@
             "description": "Courses that have this lesson plan in their sequence, ordered by course name, archived courses included. Empty when the plan is unused.",
             "items": {
               "$ref": "#/components/schemas/LessonPlanUsedInItemResponseDto"
+            },
+            "type": "array"
+          },
+          "usedInClasses": {
+            "description": "Classes that already used this lesson plan: those with at least one lesson generated from it that is not cancelled. Ordered by edition, newest first, then by class code. Archived classes are included and deleted ones are not. Empty when no class used the plan.",
+            "items": {
+              "$ref": "#/components/schemas/LessonPlanClassItemResponseDto"
             },
             "type": "array"
           }
@@ -3797,7 +3877,8 @@
           "updatedAt",
           "status",
           "createdBy",
-          "usedIn"
+          "usedIn",
+          "usedInClasses"
         ],
         "type": "object"
       },
@@ -3808,6 +3889,12 @@
             "format": "date-time",
             "nullable": true,
             "type": "string"
+          },
+          "classCount": {
+            "description": "Classes that already used the plan: those with at least one lesson generated from it that is not cancelled, archived classes included. It is the number of items of usedInClasses on the detail of the plan. It does not change status, which only looks at the courses.",
+            "example": 1,
+            "minimum": 0,
+            "type": "integer"
           },
           "contents": {
             "description": "The contents of the plan, in their order.",
@@ -3862,6 +3949,7 @@
           "expectedDurationMinutes",
           "materialUrl",
           "courseCount",
+          "classCount",
           "status",
           "archivedAt",
           "updatedAt"
@@ -4068,7 +4156,7 @@
         "type": "object"
       },
       "LessonPlanUsageStatus": {
-        "description": "Derived: in_use when usedIn is not empty, unused otherwise. Independent of archivedAt: an archived plan can be in_use.",
+        "description": "Derived from the courses only: in_use when usedIn is not empty, unused otherwise. It does not look at usedInClasses (a plan taken out of every course, with lessons already generated, is unused) and is independent of archivedAt: an archived plan can be in_use.",
         "enum": ["in_use", "unused"],
         "type": "string"
       },
@@ -4499,12 +4587,70 @@
         "required": ["id", "lesson", "role", "status", "statusReason", "source", "createdAt"],
         "type": "object"
       },
+      "MemberAttendanceCorrectionResponseDto": {
+        "properties": {
+          "correctedAt": {
+            "description": "When it was corrected.",
+            "example": "2026-03-10T19:05:00.000Z",
+            "format": "date-time",
+            "type": "string"
+          },
+          "correctedBy": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PersonRefDto"
+              }
+            ],
+            "description": "Who corrected it. Null when the person was removed.",
+            "nullable": true,
+            "type": "object"
+          },
+          "fromStatus": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MemberAttendanceStatus"
+              }
+            ],
+            "description": "present or absent. A presence generates the lesson hours of the member (an hour entry of origin attendance); an absence generates nothing.",
+            "example": "present"
+          },
+          "id": {
+            "example": "01999a3e-7c1b-7000-8000-000000000c11",
+            "format": "uuid",
+            "type": "string"
+          },
+          "reason": {
+            "description": "Why it was corrected. Null when no reason was given, or when the caller cannot correct attendance (it may carry health data).",
+            "example": "Marcado por engano: o monitor não veio.",
+            "nullable": true,
+            "type": "string"
+          },
+          "toStatus": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MemberAttendanceStatus"
+              }
+            ],
+            "description": "present or absent. A presence generates the lesson hours of the member (an hour entry of origin attendance); an absence generates nothing.",
+            "example": "absent"
+          }
+        },
+        "required": ["id", "fromStatus", "toStatus", "reason", "correctedBy", "correctedAt"],
+        "type": "object"
+      },
       "MemberAttendanceEntryDto": {
         "properties": {
           "assignmentId": {
             "description": "A CONFIRMED assignment of the lesson of the URL; any other (pending, declined, cancelled, of another lesson or unknown) is 400 ASSIGNMENT_NOT_CONFIRMED.",
             "example": "01952ef7-0000-7000-8000-000000000006",
             "format": "uuid",
+            "type": "string"
+          },
+          "reason": {
+            "description": "Why the attendance is corrected. Optional; trimmed, and empty or blank becomes null. Only a correction (the other status of a signed attendance) keeps it; on a first signature or the same status again it is ignored. It goes to the corrections of the attendance, never to an event (it may carry health data).",
+            "example": "Marcado por engano: o monitor não veio.",
+            "maxLength": 500,
+            "nullable": true,
             "type": "string"
           },
           "status": {
@@ -4528,6 +4674,13 @@
             "format": "date-time",
             "type": "string"
           },
+          "corrections": {
+            "description": "The corrections of the attendance, the oldest first. Empty when it was never corrected (the corrections made before this history existed were not kept). The reason of each one is null unless the caller can correct attendance.",
+            "items": {
+              "$ref": "#/components/schemas/MemberAttendanceCorrectionResponseDto"
+            },
+            "type": "array"
+          },
           "lesson": {
             "$ref": "#/components/schemas/AttendanceLessonRefResponseDto"
           },
@@ -4541,7 +4694,7 @@
             "example": "absent"
           }
         },
-        "required": ["lesson", "status", "confirmedAt"],
+        "required": ["lesson", "status", "confirmedAt", "corrections"],
         "type": "object"
       },
       "MemberAttendanceHistoryResponseDto": {
@@ -4561,7 +4714,7 @@
         "type": "object"
       },
       "MemberAttendanceResponseDto": {
-        "description": "A confirmed assignment of the lesson, the teacher first, with the attendance of its member. status, confirmedBy, confirmedAt and hourEntryId are null while the attendance is not signed.",
+        "description": "A confirmed assignment of the lesson, the teacher first, with the attendance of its member and the corrections of it. status, confirmedBy, confirmedAt and hourEntryId are null while the attendance is not signed.",
         "properties": {
           "assignmentId": {
             "description": "The confirmed assignment of the line: the id the PUT takes in assignmentId.",
@@ -4585,6 +4738,13 @@
             "description": "Who signed the attendance the last time (the first signature or a correction). Null while it is not signed, or when the person was removed.",
             "nullable": true,
             "type": "object"
+          },
+          "corrections": {
+            "description": "The corrections of the attendance, the oldest first. Empty while it is not signed or was never corrected (the corrections made before this history existed were not kept). The reason of each one is null unless the caller can correct attendance.",
+            "items": {
+              "$ref": "#/components/schemas/MemberAttendanceCorrectionResponseDto"
+            },
+            "type": "array"
           },
           "hourEntryId": {
             "description": "The hour entry the presence generated; its history is GET /hour-entries/:id/history (a reversed one stays there). Null for an absence and while it is not signed.",
@@ -4629,7 +4789,8 @@
           "status",
           "confirmedBy",
           "confirmedAt",
-          "hourEntryId"
+          "hourEntryId",
+          "corrections"
         ],
         "type": "object"
       },
@@ -7086,7 +7247,7 @@
             "type": "string"
           },
           "endDate": {
-            "description": "Omit to keep. Never null. Last day of the class, YYYY-MM-DD. The period that results, with the dates sent and the ones kept, must end on or after it starts (RN-21), else 400 INVALID_PERIOD.",
+            "description": "Omit to keep. Never null. Last day of the class, YYYY-MM-DD. The period that results, with the dates sent and the ones kept, must end on or after it starts (RN-21), else 400 INVALID_PERIOD. Shortening it (a later start or an earlier end) while lessons that are not cancelled fall outside the new period answers 409 CLASS_HAS_LESSONS_OUTSIDE_PERIOD, with the count in details (lessonsOutsidePeriod).",
             "example": "2026-06-27",
             "format": "date",
             "type": "string"
@@ -7410,6 +7571,68 @@
             "maxLength": 500,
             "nullable": true,
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "UpdateMyProfileDto": {
+        "description": "Every field is optional: omit to keep. Null clears address, city and state; every other field is never null. Name, RA, CPF, birth date, department, main function, join date, volunteer term, access profile and participation are not edited here: the whitelist drops them.",
+        "properties": {
+          "address": {
+            "example": "Rua das Acácias, 120, apto 42",
+            "maxLength": 200,
+            "nullable": true,
+            "type": "string"
+          },
+          "city": {
+            "example": "São Paulo",
+            "maxLength": 100,
+            "nullable": true,
+            "type": "string"
+          },
+          "className": {
+            "description": "Class (turma) at the university.",
+            "example": "SI-2024-N",
+            "maxLength": 50,
+            "type": "string"
+          },
+          "course": {
+            "example": "Sistemas de Informação",
+            "maxLength": 100,
+            "type": "string"
+          },
+          "institutionalEmail": {
+            "description": "Trimmed and lower-cased.",
+            "example": "ana.torres@example.edu",
+            "maxLength": 200,
+            "type": "string"
+          },
+          "personalEmail": {
+            "description": "Trimmed and lower-cased. Stored as the e-mail of the person. Unique among people.",
+            "example": "ana.torres@example.com",
+            "maxLength": 200,
+            "type": "string"
+          },
+          "phone": {
+            "description": "Formatting is stripped; stored as 10 to 13 digits (DDD, optional country code).",
+            "example": "(11) 98181-3030",
+            "type": "string"
+          },
+          "semester": {
+            "example": 7,
+            "maximum": 20,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "state": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BrazilianState"
+              }
+            ],
+            "description": "Federative unit (UF). Upper-cased.",
+            "example": "SP",
+            "nullable": true
           }
         },
         "type": "object"
@@ -9349,7 +9572,7 @@
                 }
               }
             },
-            "description": "CLASS_ARCHIVED | COURSE_CHANGE_NOT_ALLOWED | COURSE_ARCHIVED | CLASS_CODE_TAKEN | CAPACITY_BELOW_ENROLLED"
+            "description": "CLASS_ARCHIVED | CLASS_HAS_LESSONS_OUTSIDE_PERIOD | COURSE_CHANGE_NOT_ALLOWED | COURSE_ARCHIVED | CLASS_CODE_TAKEN | CAPACITY_BELOW_ENROLLED"
           },
           "500": {
             "content": {
@@ -14501,7 +14724,7 @@
                 }
               }
             },
-            "description": "The confirmed assignments of the lesson, the teacher first, each with the attendance of its member, who signed it and the hour entry it generated. An attendance not signed yet has status, confirmedBy, confirmedAt and hourEntryId null. Not paginated."
+            "description": "The confirmed assignments of the lesson, the teacher first, each with the attendance of its member, who signed it, the hour entry it generated and its corrections; the reason of a correction only for whoever can correct attendance. An attendance not signed yet has status, confirmedBy, confirmedAt and hourEntryId null and no corrections. Not paginated."
           },
           "400": {
             "content": {
@@ -14592,7 +14815,7 @@
                 }
               }
             },
-            "description": "The attendance of the lesson after the commit, the same list as the GET. All or none: any error writes nothing."
+            "description": "The attendance of the lesson after the commit, the same list as the GET, with the corrections (the reason only for whoever can correct attendance). All or none: any error writes nothing."
           },
           "400": {
             "content": {
@@ -16265,6 +16488,93 @@
               }
             },
             "description": ""
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "tags": ["people"]
+      },
+      "patch": {
+        "operationId": "updateMyProfile",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMyProfileDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyProfileResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            },
+            "description": "VALIDATION_FAILED"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            },
+            "description": "NO_MEMBER_PROFILE | REGISTRATION_NOT_APPROVED | MEMBER_INACTIVE | EMAIL_ALREADY_IN_USE"
           },
           "500": {
             "content": {

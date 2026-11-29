@@ -403,6 +403,166 @@ export const GetMyProfileResponse = zod.object({
     .describe("Null for a person without a member profile (e.g. the seeded admin)."),
 });
 
+export const updateMyProfileBodyAddressMax = 200;
+
+export const updateMyProfileBodyCityMax = 100;
+
+export const updateMyProfileBodyClassNameMax = 50;
+
+export const updateMyProfileBodyCourseMax = 100;
+
+export const updateMyProfileBodyInstitutionalEmailMax = 200;
+
+export const updateMyProfileBodyPersonalEmailMax = 200;
+
+export const updateMyProfileBodySemesterMax = 20;
+
+export const UpdateMyProfileBody = zod
+  .object({
+    address: zod.string().max(updateMyProfileBodyAddressMax).nullish(),
+    city: zod.string().max(updateMyProfileBodyCityMax).nullish(),
+    className: zod
+      .string()
+      .max(updateMyProfileBodyClassNameMax)
+      .optional()
+      .describe("Class (turma) at the university."),
+    course: zod.string().max(updateMyProfileBodyCourseMax).optional(),
+    institutionalEmail: zod
+      .string()
+      .max(updateMyProfileBodyInstitutionalEmailMax)
+      .optional()
+      .describe("Trimmed and lower-cased."),
+    personalEmail: zod
+      .string()
+      .max(updateMyProfileBodyPersonalEmailMax)
+      .optional()
+      .describe(
+        "Trimmed and lower-cased. Stored as the e-mail of the person. Unique among people.",
+      ),
+    phone: zod
+      .string()
+      .optional()
+      .describe("Formatting is stripped; stored as 10 to 13 digits (DDD, optional country code)."),
+    semester: zod.int().min(1).max(updateMyProfileBodySemesterMax).optional(),
+    state: zod
+      .union([
+        zod
+          .enum([
+            "AC",
+            "AL",
+            "AP",
+            "AM",
+            "BA",
+            "CE",
+            "DF",
+            "ES",
+            "GO",
+            "MA",
+            "MT",
+            "MS",
+            "MG",
+            "PA",
+            "PB",
+            "PR",
+            "PE",
+            "PI",
+            "RJ",
+            "RN",
+            "RS",
+            "RO",
+            "RR",
+            "SC",
+            "SP",
+            "SE",
+            "TO",
+          ])
+          .describe("Federative unit (UF). Upper-cased."),
+        zod.null(),
+      ])
+      .optional()
+      .describe("Federative unit (UF). Upper-cased."),
+  })
+  .describe(
+    "Every field is optional: omit to keep. Null clears address, city and state; every other field is never null. Name, RA, CPF, birth date, department, main function, join date, volunteer term, access profile and participation are not edited here: the whitelist drops them.",
+  );
+
+export const UpdateMyProfileResponse = zod.object({
+  accessEnabled: zod.boolean(),
+  address: zod
+    .string()
+    .nullable()
+    .describe("Null for a person without a member profile (e.g. the seeded admin)."),
+  birthDate: zod.iso.date().nullable(),
+  city: zod
+    .string()
+    .nullable()
+    .describe("Null for a person without a member profile (e.g. the seeded admin)."),
+  className: zod
+    .string()
+    .nullable()
+    .describe(
+      "Class (turma) at the university. Null for a person without a member profile (e.g. the seeded admin).",
+    ),
+  course: zod
+    .string()
+    .nullable()
+    .describe("Null for a person without a member profile (e.g. the seeded admin)."),
+  cpfMasked: zod
+    .string()
+    .nullable()
+    .describe(
+      "CPF with only the last five digits visible; the full CPF is never returned (RNF-14). Null for a person without a member profile (e.g. the seeded admin).",
+    ),
+  department: zod
+    .object({
+      id: zod.uuid(),
+      name: zod.string(),
+    })
+    .nullable()
+    .describe("Null without a member profile or without a department."),
+  email: zod.string().nullable(),
+  institutionalEmail: zod
+    .string()
+    .nullable()
+    .describe("Null for a person without a member profile (e.g. the seeded admin)."),
+  joinedAt: zod.iso
+    .date()
+    .nullable()
+    .describe("Null for a person without a member profile (e.g. the seeded admin)."),
+  lastLoginAt: zod.iso
+    .datetime({ offset: true })
+    .nullable()
+    .describe(
+      "The login BEFORE the current one (UTC), not the one that opened this session. Null until the person's second login.",
+    ),
+  mainFunction: zod
+    .string()
+    .nullable()
+    .describe("Null for a person without a member profile (e.g. the seeded admin)."),
+  name: zod.string(),
+  personalEmail: zod
+    .string()
+    .nullable()
+    .describe(
+      "Personal e-mail of the member registration (the same value as email). Null for a person without a member profile (e.g. the seeded admin).",
+    ),
+  phone: zod.string().nullable().describe("Digits only."),
+  ra: zod.string().nullable(),
+  role: zod.enum(["member", "director", "coordinator", "superadmin"]).describe("Access profile."),
+  semester: zod
+    .int()
+    .nullable()
+    .describe("Null for a person without a member profile (e.g. the seeded admin)."),
+  state: zod
+    .string()
+    .nullable()
+    .describe("UF. Null for a person without a member profile (e.g. the seeded admin)."),
+  volunteerTermUrl: zod
+    .string()
+    .nullable()
+    .describe("Null for a person without a member profile (e.g. the seeded admin)."),
+});
+
 export const GetMemberParams = zod.object({
   id: zod.uuid().describe("Person id."),
 });

@@ -294,6 +294,7 @@ export function buildLessonPlanDetail(
     updatedAt: "2026-02-01T12:00:00.000Z",
     status: LessonPlanUsageStatus.in_use,
     usedIn: [],
+    usedInClasses: [],
     ...overrides,
   };
 }
@@ -662,6 +663,7 @@ export function buildLessonPlanListItem(
     expectedDurationMinutes: 120,
     materialUrl: null,
     courseCount: 1,
+    classCount: 0,
     status: LessonPlanListStatus.in_use,
     archivedAt: null,
     updatedAt: "2026-02-01T12:00:00.000Z",

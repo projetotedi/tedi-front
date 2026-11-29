@@ -656,6 +656,8 @@ export const ListLessonPlansQueryParams = zod.object({
     .describe("title is alphabetical; updatedAt puts the plan changed last first."),
 });
 
+export const listLessonPlansResponseDataItemClassCountMin = 0;
+
 export const listLessonPlansResponseDataItemCourseCountMin = 0;
 
 export const ListLessonPlansResponse = zod.object({
@@ -665,6 +667,12 @@ export const ListLessonPlansResponse = zod.object({
         .datetime({ offset: true })
         .nullable()
         .describe("Null while the plan is not archived (RN-27)."),
+      classCount: zod
+        .int()
+        .min(listLessonPlansResponseDataItemClassCountMin)
+        .describe(
+          "Classes that already used the plan: those with at least one lesson generated from it that is not cancelled, archived classes included. It is the number of items of usedInClasses on the detail of the plan. It does not change status, which only looks at the courses.",
+        ),
       contents: zod.array(zod.string()).describe("The contents of the plan, in their order."),
       courseCount: zod
         .number()
@@ -797,10 +805,10 @@ export const GetLessonPlanResponse = zod.object({
   status: zod
     .enum(["in_use", "unused"])
     .describe(
-      "Derived: in_use when usedIn is not empty, unused otherwise. Independent of archivedAt: an archived plan can be in_use.",
+      "Derived from the courses only: in_use when usedIn is not empty, unused otherwise. It does not look at usedInClasses (a plan taken out of every course, with lessons already generated, is unused) and is independent of archivedAt: an archived plan can be in_use.",
     )
     .describe(
-      "Derived: in_use when usedIn is not empty, unused otherwise. Independent of archivedAt: an archived plan can be in_use.",
+      "Derived from the courses only: in_use when usedIn is not empty, unused otherwise. It does not look at usedInClasses (a plan taken out of every course, with lessons already generated, is unused) and is independent of archivedAt: an archived plan can be in_use.",
     ),
   title: zod.string(),
   updatedAt: zod.iso
@@ -837,6 +845,42 @@ export const GetLessonPlanResponse = zod.object({
     )
     .describe(
       "Courses that have this lesson plan in their sequence, ordered by course name, archived courses included. Empty when the plan is unused.",
+    ),
+  usedInClasses: zod
+    .array(
+      zod.object({
+        classArchivedAt: zod.iso
+          .datetime({ offset: true })
+          .nullable()
+          .describe(
+            "Null while the class is not archived (RN-27). An archived class is still listed: this is the history of the plan.",
+          ),
+        classCode: zod.string().describe("Code of the class, unique inside its edition."),
+        classId: zod.uuid(),
+        className: zod
+          .string()
+          .nullable()
+          .describe("Optional label of the class. Null when it has none."),
+        classStatus: zod
+          .enum(["planned", "in_progress", "completed", "cancelled"])
+          .describe(
+            "Progress of the class (RF-034). Independent of classArchivedAt: an archived class keeps the status it had.",
+          )
+          .describe(
+            "Progress of the class (RF-034). Independent of classArchivedAt: an archived class keeps the status it had.",
+          ),
+        courseId: zod
+          .uuid()
+          .describe(
+            "Course of the class. It may no longer have this lesson plan in its sequence (RN-18).",
+          ),
+        courseName: zod.string(),
+        editionId: zod.uuid(),
+        editionName: zod.string().describe("Name of the edition, YYYY.N."),
+      }),
+    )
+    .describe(
+      "Classes that already used this lesson plan: those with at least one lesson generated from it that is not cancelled. Ordered by edition, newest first, then by class code. Archived classes are included and deleted ones are not. Empty when no class used the plan.",
     ),
 });
 

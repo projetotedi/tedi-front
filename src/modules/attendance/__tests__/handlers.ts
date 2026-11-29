@@ -105,7 +105,13 @@ export function buildSigned(
 }
 
 export function buildMembers(): MemberAttendanceResponseDto[] {
-  const pending = { status: null, confirmedBy: null, confirmedAt: null, hourEntryId: null };
+  const pending = {
+    status: null,
+    confirmedBy: null,
+    confirmedAt: null,
+    hourEntryId: null,
+    corrections: [],
+  };
   return [
     {
       assignmentId: "assignment-0",
@@ -133,17 +139,44 @@ export function attendanceApi({
   members = buildMembers(),
 }: Options = {}) {
   const calls: { method: string; path: string; body: unknown }[] = [];
-  const signed = (status: "present" | "absent") => ({
-    status,
-    confirmedBy: { id: USER_ID, name: "Ana Coordenadora" },
-    confirmedAt: "2026-03-10T14:20:00.000Z",
-  });
+  const actor = { id: USER_ID, name: "Ana Coordenadora" };
+  const signedAt = "2026-03-10T14:20:00.000Z";
+  let correctionCount = 0;
+
+  /** Signs a member as the back does: the other status of a signed one is a correction, kept with its reason. */
+  function signMember(
+    member: MemberAttendanceResponseDto,
+    status: "present" | "absent",
+    reason: string | null | undefined,
+  ): MemberAttendanceResponseDto {
+    if (member.status === status) return member;
+    const corrections =
+      member.status === null
+        ? member.corrections
+        : [
+            ...member.corrections,
+            {
+              id: `correction-${(correctionCount += 1)}`,
+              fromStatus: member.status,
+              toStatus: status,
+              correctedBy: actor,
+              correctedAt: signedAt,
+              reason: reason?.trim() || null,
+            },
+          ];
+    return { ...member, status, confirmedBy: actor, confirmedAt: signedAt, corrections };
+  }
 
   async function record(request: Request) {
     const body = await request.json();
     calls.push({ method: request.method, path: new URL(request.url).pathname, body });
     return body as {
-      entries: { enrollmentId?: string; assignmentId?: string; status: "present" | "absent" }[];
+      entries: {
+        enrollmentId?: string;
+        assignmentId?: string;
+        status: "present" | "absent";
+        reason?: string | null;
+      }[];
     };
   }
 
@@ -166,7 +199,7 @@ export function attendanceApi({
         const { entries } = await record(request);
         members = members.map((member) => {
           const entry = entries.find((sent) => sent.assignmentId === member.assignmentId);
-          return entry ? { ...member, ...signed(entry.status) } : member;
+          return entry ? signMember(member, entry.status, entry.reason) : member;
         });
         return HttpResponse.json(members);
       }),
@@ -208,6 +241,7 @@ export function buildMemberAttendanceHistory(
       },
       status,
       confirmedAt: `${date}T14:00:00.000Z`,
+      corrections: [],
     })),
     ...overrides,
   };

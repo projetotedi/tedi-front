@@ -29,6 +29,45 @@ export const ListMemberAttendanceResponseItem = zod
       .describe(
         "Who signed the attendance the last time (the first signature or a correction). Null while it is not signed, or when the person was removed.",
       ),
+    corrections: zod
+      .array(
+        zod.object({
+          correctedAt: zod.iso.datetime({ offset: true }).describe("When it was corrected."),
+          correctedBy: zod
+            .object({
+              id: zod.uuid(),
+              name: zod.string(),
+            })
+            .nullable()
+            .describe("Who corrected it. Null when the person was removed."),
+          fromStatus: zod
+            .enum(["present", "absent"])
+            .describe(
+              "present or absent. A presence generates the lesson hours of the member (an hour entry of origin attendance); an absence generates nothing.",
+            )
+            .describe(
+              "present or absent. A presence generates the lesson hours of the member (an hour entry of origin attendance); an absence generates nothing.",
+            ),
+          id: zod.uuid(),
+          reason: zod
+            .string()
+            .nullable()
+            .describe(
+              "Why it was corrected. Null when no reason was given, or when the caller cannot correct attendance (it may carry health data).",
+            ),
+          toStatus: zod
+            .enum(["present", "absent"])
+            .describe(
+              "present or absent. A presence generates the lesson hours of the member (an hour entry of origin attendance); an absence generates nothing.",
+            )
+            .describe(
+              "present or absent. A presence generates the lesson hours of the member (an hour entry of origin attendance); an absence generates nothing.",
+            ),
+        }),
+      )
+      .describe(
+        "The corrections of the attendance, the oldest first. Empty while it is not signed or was never corrected (the corrections made before this history existed were not kept). The reason of each one is null unless the caller can correct attendance.",
+      ),
     hourEntryId: zod
       .uuid()
       .nullable()
@@ -59,13 +98,15 @@ export const ListMemberAttendanceResponseItem = zod
       ),
   })
   .describe(
-    "A confirmed assignment of the lesson, the teacher first, with the attendance of its member. status, confirmedBy, confirmedAt and hourEntryId are null while the attendance is not signed.",
+    "A confirmed assignment of the lesson, the teacher first, with the attendance of its member and the corrections of it. status, confirmedBy, confirmedAt and hourEntryId are null while the attendance is not signed.",
   );
 export const ListMemberAttendanceResponse = zod.array(ListMemberAttendanceResponseItem);
 
 export const ConfirmMemberAttendanceParams = zod.object({
   id: zod.uuid().describe("Id of the lesson."),
 });
+
+export const confirmMemberAttendanceBodyEntriesItemReasonMax = 500;
 
 export const confirmMemberAttendanceBodyEntriesMax = 100;
 
@@ -78,6 +119,13 @@ export const ConfirmMemberAttendanceBody = zod
             .uuid()
             .describe(
               "A CONFIRMED assignment of the lesson of the URL; any other (pending, declined, cancelled, of another lesson or unknown) is 400 ASSIGNMENT_NOT_CONFIRMED.",
+            ),
+          reason: zod
+            .string()
+            .max(confirmMemberAttendanceBodyEntriesItemReasonMax)
+            .nullish()
+            .describe(
+              "Why the attendance is corrected. Optional; trimmed, and empty or blank becomes null. Only a correction (the other status of a signed attendance) keeps it; on a first signature or the same status again it is ignored. It goes to the corrections of the attendance, never to an event (it may carry health data).",
             ),
           status: zod
             .enum(["present", "absent"])
@@ -96,7 +144,7 @@ export const ConfirmMemberAttendanceBody = zod
       ),
   })
   .describe(
-    "The attendance of confirmed assignments of the lesson of the URL, from 1 to 100 entries, all or none. The first signature of a member signs it; the same status again changes nothing; the other status is a correction (attendance.correct). Present records the lesson hours of the member; correcting to absent reverses them. Nobody signs her own attendance.",
+    "The attendance of confirmed assignments of the lesson of the URL, from 1 to 100 entries, all or none. The first signature of a member signs it; the same status again changes nothing; the other status is a correction (attendance.correct), recorded in the corrections of the attendance with an optional reason per entry. Present records the lesson hours of the member; correcting to absent reverses them. Nobody signs her own attendance.",
   );
 
 export const ConfirmMemberAttendanceResponseItem = zod
@@ -117,6 +165,45 @@ export const ConfirmMemberAttendanceResponseItem = zod
       .describe(
         "Who signed the attendance the last time (the first signature or a correction). Null while it is not signed, or when the person was removed.",
       ),
+    corrections: zod
+      .array(
+        zod.object({
+          correctedAt: zod.iso.datetime({ offset: true }).describe("When it was corrected."),
+          correctedBy: zod
+            .object({
+              id: zod.uuid(),
+              name: zod.string(),
+            })
+            .nullable()
+            .describe("Who corrected it. Null when the person was removed."),
+          fromStatus: zod
+            .enum(["present", "absent"])
+            .describe(
+              "present or absent. A presence generates the lesson hours of the member (an hour entry of origin attendance); an absence generates nothing.",
+            )
+            .describe(
+              "present or absent. A presence generates the lesson hours of the member (an hour entry of origin attendance); an absence generates nothing.",
+            ),
+          id: zod.uuid(),
+          reason: zod
+            .string()
+            .nullable()
+            .describe(
+              "Why it was corrected. Null when no reason was given, or when the caller cannot correct attendance (it may carry health data).",
+            ),
+          toStatus: zod
+            .enum(["present", "absent"])
+            .describe(
+              "present or absent. A presence generates the lesson hours of the member (an hour entry of origin attendance); an absence generates nothing.",
+            )
+            .describe(
+              "present or absent. A presence generates the lesson hours of the member (an hour entry of origin attendance); an absence generates nothing.",
+            ),
+        }),
+      )
+      .describe(
+        "The corrections of the attendance, the oldest first. Empty while it is not signed or was never corrected (the corrections made before this history existed were not kept). The reason of each one is null unless the caller can correct attendance.",
+      ),
     hourEntryId: zod
       .uuid()
       .nullable()
@@ -147,7 +234,7 @@ export const ConfirmMemberAttendanceResponseItem = zod
       ),
   })
   .describe(
-    "A confirmed assignment of the lesson, the teacher first, with the attendance of its member. status, confirmedBy, confirmedAt and hourEntryId are null while the attendance is not signed.",
+    "A confirmed assignment of the lesson, the teacher first, with the attendance of its member and the corrections of it. status, confirmedBy, confirmedAt and hourEntryId are null while the attendance is not signed.",
   );
 export const ConfirmMemberAttendanceResponse = zod.array(ConfirmMemberAttendanceResponseItem);
 
@@ -475,6 +562,45 @@ export const GetMemberAttendanceHistoryResponse = zod.object({
         confirmedAt: zod.iso
           .datetime({ offset: true })
           .describe("When it was signed the last time (the first signature or a correction)."),
+        corrections: zod
+          .array(
+            zod.object({
+              correctedAt: zod.iso.datetime({ offset: true }).describe("When it was corrected."),
+              correctedBy: zod
+                .object({
+                  id: zod.uuid(),
+                  name: zod.string(),
+                })
+                .nullable()
+                .describe("Who corrected it. Null when the person was removed."),
+              fromStatus: zod
+                .enum(["present", "absent"])
+                .describe(
+                  "present or absent. A presence generates the lesson hours of the member (an hour entry of origin attendance); an absence generates nothing.",
+                )
+                .describe(
+                  "present or absent. A presence generates the lesson hours of the member (an hour entry of origin attendance); an absence generates nothing.",
+                ),
+              id: zod.uuid(),
+              reason: zod
+                .string()
+                .nullable()
+                .describe(
+                  "Why it was corrected. Null when no reason was given, or when the caller cannot correct attendance (it may carry health data).",
+                ),
+              toStatus: zod
+                .enum(["present", "absent"])
+                .describe(
+                  "present or absent. A presence generates the lesson hours of the member (an hour entry of origin attendance); an absence generates nothing.",
+                )
+                .describe(
+                  "present or absent. A presence generates the lesson hours of the member (an hour entry of origin attendance); an absence generates nothing.",
+                ),
+            }),
+          )
+          .describe(
+            "The corrections of the attendance, the oldest first. Empty when it was never corrected (the corrections made before this history existed were not kept). The reason of each one is null unless the caller can correct attendance.",
+          ),
         lesson: zod.object({
           date: zod.iso.date(),
           endTime: zod

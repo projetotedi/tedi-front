@@ -42,6 +42,7 @@ import type {
   StudentDetailDto,
   StudentResponseDto,
   UpdateMemberDto,
+  UpdateMyProfileDto,
   UpdateStudentDto,
 } from "../model";
 
@@ -978,6 +979,105 @@ export function useGetMyProfile<
   return withQueryKey(query, queryOptions.queryKey);
 }
 
+export const getUpdateMyProfileUrl = () => {
+  return `/members/me`;
+};
+
+export const updateMyProfile = async (
+  updateMyProfileDto: UpdateMyProfileDto,
+  options?: Parameters<typeof httpClient>[1],
+): Promise<MyProfileResponseDto> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return httpClient<MyProfileResponseDto>(getUpdateMyProfileUrl(), {
+    ...options,
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(updateMyProfileDto),
+  });
+};
+
+export const getUpdateMyProfileMutationKey = () => ["updateMyProfile"] as const;
+
+export const getUpdateMyProfileMutationOptions = <
+  TError = ApiErrorDto,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateMyProfile>>,
+    TError,
+    UpdateMyProfileMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof httpClient>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateMyProfile>>,
+  TError,
+  UpdateMyProfileMutationVariables,
+  TContext
+> => {
+  const mutationKey = getUpdateMyProfileMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateMyProfile>>,
+    UpdateMyProfileMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return updateMyProfile(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateMyProfileMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateMyProfile>>
+>;
+export type UpdateMyProfileMutationBody = UpdateMyProfileDto;
+export type UpdateMyProfileMutationError = ApiErrorDto;
+export type UpdateMyProfileMutationVariables = { data: UpdateMyProfileDto };
+
+export const useUpdateMyProfile = <TError = ApiErrorDto, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof updateMyProfile>>,
+      TError,
+      UpdateMyProfileMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof httpClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof updateMyProfile>>,
+  TError,
+  UpdateMyProfileMutationVariables,
+  TContext
+> => {
+  return useMutation(getUpdateMyProfileMutationOptions(options), queryClient);
+};
 export const getGetMemberUrl = (id: string) => {
   return `/members/${id}`;
 };

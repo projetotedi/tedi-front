@@ -13,6 +13,11 @@ export interface LessonPlanListItemDto {
    * @nullable
    */
   archivedAt: string | null;
+  /**
+   * Classes that already used the plan: those with at least one lesson generated from it that is not cancelled, archived classes included. It is the number of items of usedInClasses on the detail of the plan. It does not change status, which only looks at the courses.
+   * @minimum 0
+   */
+  classCount: number;
   /** The contents of the plan, in their order. */
   contents: string[];
   /**

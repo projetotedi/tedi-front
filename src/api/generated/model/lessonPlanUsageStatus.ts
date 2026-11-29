@@ -7,7 +7,7 @@
  */
 
 /**
- * Derived: in_use when usedIn is not empty, unused otherwise. Independent of archivedAt: an archived plan can be in_use.
+ * Derived from the courses only: in_use when usedIn is not empty, unused otherwise. It does not look at usedInClasses (a plan taken out of every course, with lessons already generated, is unused) and is independent of archivedAt: an archived plan can be in_use.
  */
 export type LessonPlanUsageStatus =
   (typeof LessonPlanUsageStatus)[keyof typeof LessonPlanUsageStatus];

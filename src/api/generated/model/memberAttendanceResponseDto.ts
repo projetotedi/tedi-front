@@ -6,11 +6,12 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { AssignmentRole } from "./assignmentRole.ts";
+import type { MemberAttendanceCorrectionResponseDto } from "./memberAttendanceCorrectionResponseDto.ts";
 import type { MemberAttendanceStatus } from "./memberAttendanceStatus.ts";
 import type { PersonRefDto } from "./personRefDto.ts";
 
 /**
- * A confirmed assignment of the lesson, the teacher first, with the attendance of its member. status, confirmedBy, confirmedAt and hourEntryId are null while the attendance is not signed.
+ * A confirmed assignment of the lesson, the teacher first, with the attendance of its member and the corrections of it. status, confirmedBy, confirmedAt and hourEntryId are null while the attendance is not signed.
  */
 export interface MemberAttendanceResponseDto {
   /** The confirmed assignment of the line: the id the PUT takes in assignmentId. */
@@ -25,6 +26,8 @@ export interface MemberAttendanceResponseDto {
    * @nullable
    */
   confirmedBy: PersonRefDto | null;
+  /** The corrections of the attendance, the oldest first. Empty while it is not signed or was never corrected (the corrections made before this history existed were not kept). The reason of each one is null unless the caller can correct attendance. */
+  corrections: MemberAttendanceCorrectionResponseDto[];
   /**
    * The hour entry the presence generated; its history is GET /hour-entries/:id/history (a reversed one stays there). Null for an absence and while it is not signed.
    * @nullable

@@ -127,6 +127,7 @@ export function buildLessonPlanDetail(
     status: LessonPlanUsageStatus.unused,
     createdBy: { id: plan.createdById, name: LESSON_PLAN_CREATOR_NAME },
     usedIn: [],
+    usedInClasses: [],
     ...overrides,
   };
 }
@@ -1055,6 +1056,7 @@ export function toLessonPlanListItem(
     expectedDurationMinutes: plan.expectedDurationMinutes,
     materialUrl: plan.materialUrl,
     courseCount: plan.courseCount,
+    classCount: 0,
     status: LessonPlanListStatus[plan.usage],
     archivedAt: plan.usage === "archived" ? ARCHIVED_AT : null,
     updatedAt: LIST_UPDATED_AT,

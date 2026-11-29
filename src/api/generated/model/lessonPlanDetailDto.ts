@@ -5,6 +5,7 @@
  * Documentação da API do projeto TEDI
  * OpenAPI spec version: 0.1.0
  */
+import type { LessonPlanClassItemResponseDto } from "./lessonPlanClassItemResponseDto.ts";
 import type { LessonPlanUsageStatus } from "./lessonPlanUsageStatus.ts";
 import type { LessonPlanUsedInItemResponseDto } from "./lessonPlanUsedInItemResponseDto.ts";
 import type { PersonRefDto } from "./personRefDto.ts";
@@ -39,11 +40,13 @@ export interface LessonPlanDetailDto {
   materialUrl: string | null;
   /** @nullable */
   objective: string | null;
-  /** Derived: in_use when usedIn is not empty, unused otherwise. Independent of archivedAt: an archived plan can be in_use. */
+  /** Derived from the courses only: in_use when usedIn is not empty, unused otherwise. It does not look at usedInClasses (a plan taken out of every course, with lessons already generated, is unused) and is independent of archivedAt: an archived plan can be in_use. */
   status: LessonPlanUsageStatus;
   title: string;
   /** The most recent change to the lesson plan or to its contents. */
   updatedAt: string;
   /** Courses that have this lesson plan in their sequence, ordered by course name, archived courses included. Empty when the plan is unused. */
   usedIn: LessonPlanUsedInItemResponseDto[];
+  /** Classes that already used this lesson plan: those with at least one lesson generated from it that is not cancelled. Ordered by edition, newest first, then by class code. Archived classes are included and deleted ones are not. Empty when no class used the plan. */
+  usedInClasses: LessonPlanClassItemResponseDto[];
 }
