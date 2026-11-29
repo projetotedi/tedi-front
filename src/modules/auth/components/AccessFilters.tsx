@@ -102,7 +102,7 @@ export function AccessFilters({
         />
       </div>
       {departmentOptions !== null ? (
-        <div className="w-[190px]">
+        <div className="w-55">
           <Select
             isLabelHidden
             label={t("access.people.filters.department.label")}
