@@ -51,14 +51,16 @@ export interface MemberStatementTableProps {
  * has the pencil turned off (the coordination does not review her own hours). The director sees the
  * table with no column Ações.
  *
- * - **Saving.** The lists are read again inside the mutation, so the dialog stays open until the row
- *   says the new status. Then it closes, a toast says whose entry and from which hours to which
- *   ("Ver histórico" opens its history), and the focus goes to the title, as in the queue (the
- *   toast stays until used or closed, so it is closed when the table leaves the screen: its action
- *   would open a dialog that is no longer there).
- * - **An entry that is no longer there** (somebody reviewed the pending one first, or the reviewed
- *   one was removed or reversed with its lesson) closes the dialog, with a toast that says so; the
- *   lists were read again.
+ * - **Saving.** The lists are read again inside the mutation (the hook awaits it), so the dialog
+ *   stays open, busy, until the row says the new status, in both modes: the revision of a reviewed
+ *   entry waits for the hours of the member (this table among them), and the adjustment of a
+ *   pending one waits for them too, along with the queue. Then the dialog closes, a toast says
+ *   whose entry and from which hours to which ("Ver histórico" opens its history), and the focus
+ *   goes to the title, as in the queue (the toast stays until used or closed, so it is closed when
+ *   the table leaves the screen: its action would open a dialog that is no longer there).
+ * - **An entry that is no longer where the table thought** (somebody reviewed the pending one first,
+ *   or the reviewed one was removed or reversed with its lesson) closes the dialog, with a toast
+ *   that says so, once the lists were read again: the row is already the one of the API.
  * - **States.** Carregando, vazio, erro with "Tentar de novo" and 403, told in words as the sheet of
  *   the member does (`FORBIDDEN_SCOPE`: a director sees only her own department). A failed re-read
  *   with the list in the cache keeps the list. A page past the last one that exists goes back to it.

@@ -75,6 +75,12 @@ const LIMITS = {
 
 type SubmitError = "adjust.errors.generic" | "revise.errors.generic" | "review.errors.selfReview";
 
+// A row of the statement of the member (Lançamentos do membro) opens this dialog too, and it must
+// say the new status by the time the dialog is gone: the adjustment waits for the hours of the member
+// along with the queue. Where she is not on the screen (the queue of everyone, the page of Validação
+// de horas) nothing of hers is being read, so nothing is waited for.
+const WAIT_FOR_MEMBER = { waitForMembers: true } as const;
+
 /**
  * "Ajustar lançamento" and "Editar horas do lançamento": the coordination accepts other minutes than
  * the ones the entry has, with a justification. The declared value stays recorded next to them,
@@ -90,9 +96,12 @@ type SubmitError = "adjust.errors.generic" | "revise.errors.generic" | "review.e
  * entry goes back to Aprovado.
  *
  * The lists are read again inside the mutation (the hook awaits it): the button stays busy and the
- * dialog open until they answer. A refusal of a field shows on the field, with the focus; an entry
- * that is not where the screen thought (`onStale`) closes the dialog; anything else is an alert in
- * the dialog, which stays open.
+ * dialog open until they answer, so the screen already says the new status when the dialog is gone.
+ * The adjustment waits for the queue and for the hours of the member (her totals and her statement,
+ * where she is on the screen); the revision, for the hours of the member. The same goes for an entry
+ * that is not where the screen thought (`onStale`), which closes the dialog once the lists are read.
+ * A refusal of a field shows on the field, with the focus; anything else is an alert in the dialog,
+ * which stays open.
  */
 export function AdjustEntryDialog({
   entry,
@@ -132,8 +141,8 @@ export function AdjustEntryDialog({
 
   const adjust = useAdjustHourEntry({
     mutation: {
-      onSuccess: () => invalidateAfterReview(queryClient, [entry]),
-      onError: (error) => invalidateIfStale(queryClient, error, [entry]),
+      onSuccess: () => invalidateAfterReview(queryClient, [entry], WAIT_FOR_MEMBER),
+      onError: (error) => invalidateIfStale(queryClient, error, [entry], WAIT_FOR_MEMBER),
     },
   });
   const revise = useReviseHourEntry({

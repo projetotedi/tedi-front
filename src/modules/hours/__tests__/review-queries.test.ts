@@ -219,3 +219,139 @@ describe("revision queries", () => {
     expect(queryClient.invalidateQueries).not.toHaveBeenCalled();
   });
 });
+
+/**
+ * A read on the screen that answers at once the first time (the load) and, from then on, only when
+ * `release` is called: the re-read an invalidation asks for, held.
+ */
+function heldRead() {
+  let reads = 0;
+  let release: () => void = () => {};
+  const gate = new Promise<void>((open) => {
+    release = open;
+  });
+  return {
+    queryFn: async () => {
+      reads += 1;
+      if (reads > 1) await gate;
+      return { reads };
+    },
+    release: () => release(),
+    reads: () => reads,
+  };
+}
+
+describe("review queries: waiting for the hours of the member", () => {
+  const memberKey = getGetMemberHoursQueryKey(BEATRIZ_ID, { page: 1, limit: 20 });
+  const queueKey = getListPendingHourEntriesQueryKey({ page: 1, limit: 20 });
+
+  /** The queue answers at once; the hours of the member are held; the overview never answers again. */
+  async function screenWithHeldMember() {
+    const queryClient = new QueryClient();
+    const member = heldRead();
+    const queue = heldRead();
+    queue.release();
+    let overviewReads = 0;
+    const stops = [
+      watch(queryClient, memberKey, member.queryFn),
+      watch(queryClient, queueKey, queue.queryFn),
+      watch(queryClient, getGetHoursOverviewQueryKey(), () => {
+        overviewReads += 1;
+        return overviewReads > 1
+          ? new Promise(() => {})
+          : Promise.resolve({ reads: overviewReads });
+      }),
+    ];
+    await vi.waitFor(() => {
+      for (const key of [memberKey, queueKey, getGetHoursOverviewQueryKey()]) {
+        expect(queryClient.getQueryState(key)?.status, JSON.stringify(key)).toBe("success");
+      }
+    });
+    return { queryClient, member, stop: () => stops.forEach((stopWatching) => stopWatching()) };
+  }
+
+  it("invalidateAfterReview settles with the queue and leaves the hours of the member in the background, by default", async () => {
+    const { queryClient, member, stop } = await screenWithHeldMember();
+
+    await invalidateAfterReview(queryClient, ENTRIES);
+
+    // The hours of the member were asked again, and are still on their way.
+    await vi.waitFor(() => expect(member.reads()).toBe(2));
+    expect(queryClient.getQueryState(memberKey)?.fetchStatus).toBe("fetching");
+    member.release();
+    stop();
+  });
+
+  it("invalidateAfterReview with waitForMembers settles only when the hours of the member were read again too, not the overview", async () => {
+    const { queryClient, member, stop } = await screenWithHeldMember();
+    const settled = vi.fn();
+
+    const review = invalidateAfterReview(queryClient, ENTRIES, { waitForMembers: true }).then(
+      settled,
+    );
+    await vi.waitFor(() => expect(member.reads()).toBe(2));
+
+    // The queue answered; the hours of the member did not: it waits for them.
+    await vi.waitFor(() => expect(queryClient.getQueryState(queueKey)?.dataUpdateCount).toBe(2));
+    expect(settled).not.toHaveBeenCalled();
+
+    member.release();
+    await review;
+
+    expect(settled).toHaveBeenCalledOnce();
+    expect(queryClient.getQueryData(memberKey)).toEqual({ reads: 2 });
+    // The overview never answered again, and did not hold it.
+    expect(queryClient.getQueryState(getGetHoursOverviewQueryKey())?.fetchStatus).toBe("fetching");
+    stop();
+  });
+
+  it("invalidateAfterReview with waitForMembers invalidates each key once, in the same order as without it", async () => {
+    const queryClient = spiedClient();
+
+    await invalidateAfterReview(queryClient, ENTRIES, { waitForMembers: true });
+
+    // A second invalidation of a read on its way would cancel it and ask the API again.
+    expect(invalidatedKeys(queryClient)).toEqual([
+      ["/hour-entries"],
+      ["/hours/overview"],
+      [`/members/${BEATRIZ_ID}/hours`],
+      [`/hour-entries/${ENTRY_0503_ID}/history`],
+      [`/hour-entries/${ENTRY_1403_ID}/history`],
+    ]);
+  });
+
+  it("invalidateIfStale with waitForMembers waits for the hours of the member after a refusal that says the screen is out of date", async () => {
+    const { queryClient, member, stop } = await screenWithHeldMember();
+    const settled = vi.fn();
+
+    const refused = invalidateIfStale(
+      queryClient,
+      { statusCode: 409, error: "ENTRY_NOT_PENDING" },
+      ENTRIES,
+      { waitForMembers: true },
+    ).then(settled);
+    await vi.waitFor(() => expect(member.reads()).toBe(2));
+    await vi.waitFor(() => expect(queryClient.getQueryState(queueKey)?.dataUpdateCount).toBe(2));
+
+    expect(settled).not.toHaveBeenCalled();
+
+    member.release();
+    await refused;
+
+    expect(settled).toHaveBeenCalledOnce();
+    stop();
+  });
+
+  it("invalidateIfStale with waitForMembers still reads nothing after a refusal that changed nothing", async () => {
+    const queryClient = spiedClient();
+
+    await invalidateIfStale(
+      queryClient,
+      { statusCode: 409, error: "SELF_REVIEW_NOT_ALLOWED" },
+      ENTRIES,
+      { waitForMembers: true },
+    );
+
+    expect(queryClient.invalidateQueries).not.toHaveBeenCalled();
+  });
+});

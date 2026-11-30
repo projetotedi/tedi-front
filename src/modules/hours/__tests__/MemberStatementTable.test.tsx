@@ -45,6 +45,8 @@ setupBankTestServer();
 
 const JUSTIFICATION = "Erro de digitação: foram 2h, não 4h.";
 
+type User = ReturnType<typeof userEvent.setup>;
+
 interface RenderOptions extends BankRenderOptions {
   memberId?: string;
   category?: HourEntryCategory | null;
@@ -77,6 +79,17 @@ function row(table: HTMLElement, date: string): HTMLElement {
 function cellsOf(element: HTMLElement): string[] {
   return within(element)
     .getAllByRole("cell")
+    .map((cell) => cell.textContent ?? "");
+}
+
+/**
+ * The cells of a row while a dialog is open: React Aria hides the page behind it from the
+ * accessibility tree, so the row is looked up with `hidden`.
+ */
+function cellsBehindDialog(table: HTMLElement, date: string): string[] {
+  const behind = within(table).getByRole("row", { name: new RegExp(`^${date}`), hidden: true });
+  return within(behind)
+    .getAllByRole("cell", { hidden: true })
     .map((cell) => cell.textContent ?? "");
 }
 
@@ -522,8 +535,58 @@ describe("MemberStatementTable", () => {
         ),
       ).toEqual([{ validatedMinutes: 120, justification: "Feito em dupla." }]);
       expect(requestsTo(spies, "PATCH", `/hour-entries/${ENTRY_1403_ID}/revise`)).toEqual([]);
-      await waitFor(() => expect(cellsOf(row(table, "14/03"))[6]).toBe("Ajustado"));
-      expect(cellsOf(row(table, "14/03"))[5]).toBe("2h");
+      // The dialog waited for the hours of the member: the row says it by the time the toast shows.
+      expect(cellsOf(row(table, "14/03")).slice(4, 7)).toEqual(["4h", "2h", "Ajustado"]);
+    });
+
+    /** Opens the adjustment of the pending entry of 14/03 from its pencil and fills it: 2h and a justification. */
+    async function fillAdjustmentOf1403(user: User, table: HTMLElement): Promise<HTMLElement> {
+      await user.click(pencil(table, "14/03"));
+      const dialog = await screen.findByRole("dialog", { name: "Ajustar lançamento" });
+      await user.type(within(dialog).getByRole("textbox", { name: /Novo valor/ }), "2h");
+      await user.type(
+        within(dialog).getByRole("textbox", { name: /Justificativa/ }),
+        "Feito em dupla.",
+      );
+      return dialog;
+    }
+
+    it("keeps the adjustment of a pending entry open until the hours of the member are read again, so the row says Ajustado when the dialog is gone", async () => {
+      const user = userEvent.setup();
+      const spies = createBankSpies();
+      await renderStatement({ spies });
+      const table = await statementTable();
+      const dialog = await fillAdjustmentOf1403(user, table);
+      const readsBefore = memberReads(spies).length;
+      const gate = createDeferred();
+      spies.memberGate = gate.promise;
+      const save = within(dialog).getByRole("button", { name: "Salvar ajuste" });
+
+      await user.click(save);
+
+      // It was saved, and the hours of the member were asked again: that read is held.
+      await waitFor(() =>
+        expect(requestsTo(spies, "PATCH", `/hour-entries/${ENTRY_1403_ID}/adjust`)).toHaveLength(1),
+      );
+      await waitFor(() => expect(memberReads(spies)).toHaveLength(readsBefore + 1));
+      // The dialog waits for it: still open and busy, with no toast, and the row is still pending.
+      expect(screen.getByRole("dialog", { name: "Ajustar lançamento" })).toBeInTheDocument();
+      expect(save).toHaveAttribute("aria-disabled", "true");
+      expect(screen.queryByText("Lançamento ajustado")).not.toBeInTheDocument();
+      expect(cellsBehindDialog(table, "14/03").slice(4, 7)).toEqual([
+        "4h",
+        "—Ainda não validado",
+        "Pendente",
+      ]);
+
+      spies.memberGate = null;
+      gate.resolve();
+
+      expect(await screen.findByText("Lançamento ajustado")).toBeInTheDocument();
+      expect(screen.queryByRole("dialog", { name: "Ajustar lançamento" })).not.toBeInTheDocument();
+      // Nothing to wait for: the dialog already did, so the row is the one of the API.
+      expect(cellsOf(row(table, "14/03")).slice(4, 7)).toEqual(["4h", "2h", "Ajustado"]);
+      expect(requestsTo(spies, "PATCH", `/hour-entries/${ENTRY_1403_ID}/adjust`)).toHaveLength(1);
     });
 
     it.each([
@@ -705,7 +768,43 @@ describe("MemberStatementTable", () => {
 
       expect(await screen.findByText("Este lançamento já não está pendente.")).toBeInTheDocument();
       expect(screen.queryByRole("dialog", { name: "Ajustar lançamento" })).toBeNull();
-      await waitFor(() => expect(cellsOf(row(table, "14/03"))[6]).toBe("Aprovado"));
+      // The lists were read again before the dialog closed: the row is the one of the API.
+      expect(cellsOf(row(table, "14/03"))[6]).toBe("Aprovado");
+    });
+
+    it("keeps the dialog open until the hours of the member are read again when somebody reviewed the pending entry first, and then closes it with the row already updated", async () => {
+      const user = userEvent.setup();
+      const spies = createBankSpies();
+      const store = withMemberStatement(createBankStore());
+      await renderStatement({ spies, store });
+      const table = await statementTable();
+      const dialog = await fillAdjustmentOf1403(user, table);
+      // Somebody else approved it in the meantime.
+      store.entries = store.entries.map((entry) =>
+        entry.id === ENTRY_1403_ID
+          ? { ...entry, status: HourEntryStatus.approved, validatedMinutes: 240 }
+          : entry,
+      );
+      const readsBefore = memberReads(spies).length;
+      const gate = createDeferred();
+      spies.memberGate = gate.promise;
+
+      await user.click(within(dialog).getByRole("button", { name: "Salvar ajuste" }));
+
+      await waitFor(() =>
+        expect(requestsTo(spies, "PATCH", `/hour-entries/${ENTRY_1403_ID}/adjust`)).toHaveLength(1),
+      );
+      await waitFor(() => expect(memberReads(spies)).toHaveLength(readsBefore + 1));
+      expect(screen.getByRole("dialog", { name: "Ajustar lançamento" })).toBeInTheDocument();
+      expect(screen.queryByText("Este lançamento já não está pendente.")).not.toBeInTheDocument();
+      expect(cellsBehindDialog(table, "14/03")[6]).toBe("Pendente");
+
+      spies.memberGate = null;
+      gate.resolve();
+
+      expect(await screen.findByText("Este lançamento já não está pendente.")).toBeInTheDocument();
+      expect(screen.queryByRole("dialog", { name: "Ajustar lançamento" })).not.toBeInTheDocument();
+      expect(cellsOf(row(table, "14/03"))[6]).toBe("Aprovado");
     });
 
     it("gives the focus back to the pencil when the dialog is closed with Voltar, with nothing sent", async () => {

@@ -10,45 +10,60 @@ import type { HourEntryResponseDto, MemberHourEntryResponseDto } from "@api/gene
 
 import { STALE_QUEUE_ERRORS, toReviewError } from "./review-errors";
 
+export interface ReviewInvalidationOptions {
+  /**
+   * Also wait for the reads of the hours of the member of each entry (`/members/:id/hours`: her
+   * totals and her statement, "Lançamentos do membro"), which otherwise go on in the background. It is
+   * for a review that a row of that statement can open (the adjustment of a pending entry): the row
+   * must say the new status when the dialog is gone. A read nobody is showing is not made, so where
+   * the member is not on the screen there is nothing to wait for.
+   */
+  waitForMembers?: boolean;
+}
+
 /**
  * What a review (validate, adjust, reject, or a refusal that says the queue is out of date) changes:
  * the queue (`/hour-entries`, whatever its filters: the probes of the period too), the overview
  * (`/hours/overview`, any period, search or page), the bank of each member of the entries (their
  * key has the id inside the path, so there is no common prefix) and the history of each entry.
- * It settles when the queue has been read again; the rest goes on in the background
- * (`invalidateQueries` does not reject: `throwOnError` is off by default).
+ * It settles when the queue has been read again, and, with `waitForMembers`, when the hours of the
+ * member of each entry were too; the rest goes on in the background (`invalidateQueries` does not
+ * reject: `throwOnError` is off by default). Every key is invalidated once: a second invalidation of
+ * a read on its way cancels it and asks the API again.
  */
 export async function invalidateAfterReview(
   queryClient: QueryClient,
   entries: ReadonlyArray<Pick<MemberHourEntryResponseDto, "id" | "personId">>,
+  { waitForMembers = false }: ReviewInvalidationOptions = {},
 ): Promise<void> {
   const queueRead = queryClient.invalidateQueries({
     queryKey: getListPendingHourEntriesQueryKey(),
   });
-  void Promise.all([
-    queryClient.invalidateQueries({ queryKey: getGetHoursOverviewQueryKey() }),
-    ...[...new Set(entries.map((entry) => entry.personId))].map((personId) =>
-      queryClient.invalidateQueries({ queryKey: getGetMemberHoursQueryKey(personId) }),
-    ),
-    ...entries.map((entry) =>
-      queryClient.invalidateQueries({ queryKey: getGetHourEntryHistoryQueryKey(entry.id) }),
-    ),
-  ]);
-  await queueRead;
+  const overviewRead = queryClient.invalidateQueries({ queryKey: getGetHoursOverviewQueryKey() });
+  const memberReads = [...new Set(entries.map((entry) => entry.personId))].map((personId) =>
+    queryClient.invalidateQueries({ queryKey: getGetMemberHoursQueryKey(personId) }),
+  );
+  const historyReads = entries.map((entry) =>
+    queryClient.invalidateQueries({ queryKey: getGetHourEntryHistoryQueryKey(entry.id) }),
+  );
+
+  void Promise.all([overviewRead, ...historyReads, ...(waitForMembers ? [] : memberReads)]);
+  await Promise.all([queueRead, ...(waitForMembers ? memberReads : [])]);
 }
 
 /**
  * After a refused review: when the refusal says the queue is out of date (`STALE_QUEUE_ERRORS`,
- * somebody else reviewed or removed an entry), the same as `invalidateAfterReview`; any other
- * refusal changed nothing, so nothing is read again.
+ * somebody else reviewed or removed an entry), the same as `invalidateAfterReview` (with the same
+ * `options`); any other refusal changed nothing, so nothing is read again.
  */
 export async function invalidateIfStale(
   queryClient: QueryClient,
   error: unknown,
   entries: ReadonlyArray<Pick<MemberHourEntryResponseDto, "id" | "personId">>,
+  options: ReviewInvalidationOptions = {},
 ): Promise<void> {
   if (!STALE_QUEUE_ERRORS.has(toReviewError(error))) return;
-  await invalidateAfterReview(queryClient, entries);
+  await invalidateAfterReview(queryClient, entries, options);
 }
 
 /**

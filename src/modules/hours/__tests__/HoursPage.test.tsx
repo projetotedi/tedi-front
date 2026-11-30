@@ -1934,10 +1934,49 @@ describe("HoursPage: Lançamentos do membro in the view of a member", () => {
     await user.click(within(dialog).getByRole("button", { name: "Salvar ajuste" }));
 
     expect(await screen.findByText("Lançamento ajustado")).toBeInTheDocument();
-    expect(await screen.findByText("Lançamentos pendentes de validação (1)")).toBeInTheDocument();
-    await waitFor(() =>
-      expect(cellsOf(statement, "14/03").slice(4, 7)).toEqual(["4h", "2h", "Ajustado"]),
+    // The dialog waited for the queue and for the hours of the member: both say it by the time the toast shows.
+    expect(screen.getByText("Lançamentos pendentes de validação (1)")).toBeInTheDocument();
+    expect(cellsOf(statement, "14/03").slice(4, 7)).toEqual(["4h", "2h", "Ajustado"]);
+  });
+
+  it("keeps the adjustment of the queue open until the hours of the member are read again too, so her statement below says Ajustado when the toast shows", async () => {
+    const user = userEvent.setup();
+    const spies = createBankSpies();
+    await renderHoursPage({ route: BEATRIZ_VIEW, store: storeWithStatement(), spies });
+    const statement = await statementTable();
+    await within(statement).findByText("14/03");
+    const queue = await screen.findByRole("table", {
+      name: /^Lançamentos pendentes de validação, com/,
+    });
+    await within(queue).findByText("14/03");
+    await user.click(
+      within(queue).getByRole("button", { name: "Ajustar lançamento de Beatriz Nunes em 14/03" }),
     );
+    const dialog = await screen.findByRole("dialog", { name: "Ajustar lançamento" });
+    await user.type(within(dialog).getByRole("textbox", { name: /Novo valor/ }), "2h");
+    await user.type(within(dialog).getByRole("textbox", { name: /Justificativa/ }), "Em dupla.");
+    const memberReads = () => requestsTo(spies, "GET", `/members/${BEATRIZ_ID}/hours`);
+    const readsBefore = memberReads().length;
+    const gate = createDeferred();
+    spies.memberGate = gate.promise;
+
+    await user.click(within(dialog).getByRole("button", { name: "Salvar ajuste" }));
+
+    // The two reads of the member on the screen (her totals and her statement) are held.
+    await waitFor(() => expect(memberReads()).toHaveLength(readsBefore + 2));
+    expect(screen.getByRole("dialog", { name: "Ajustar lançamento" })).toBeInTheDocument();
+    expect(screen.queryByText("Lançamento ajustado")).not.toBeInTheDocument();
+    // React Aria hides the page behind the dialog from the accessibility tree: the row is read with `hidden`.
+    const behind = within(statement).getByRole("row", { name: /^14\/03/, hidden: true });
+    expect(within(behind).getAllByRole("cell", { hidden: true })[6]).toHaveTextContent("Pendente");
+
+    spies.memberGate = null;
+    gate.resolve();
+
+    expect(await screen.findByText("Lançamento ajustado")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: "Ajustar lançamento" })).not.toBeInTheDocument();
+    expect(cellsOf(statement, "14/03").slice(4, 7)).toEqual(["4h", "2h", "Ajustado"]);
+    expect(screen.getByText("Lançamentos pendentes de validação (1)")).toBeInTheDocument();
   });
 
   it("closes the toast of Ver histórico when the view goes back to Todos", async () => {
