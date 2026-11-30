@@ -29,6 +29,7 @@ import {
   CLASS_NAME,
   createAssignmentHandler,
   DUPLICATE_ROLE_ERROR,
+  CLASS_NOT_ACTIVE_ERROR,
   LESSON_CANCELLED_ERROR,
   LESSON_ID,
   LESSON_NOT_FOUND_ERROR,
@@ -955,6 +956,7 @@ describe("NewAssignmentDialog", () => {
       ["DUPLICATE_ROLE_IN_LESSON", DUPLICATE_ROLE_ERROR, ptBR.warnings.duplicateRole],
       ["LESSON_TEACHER_TAKEN", TEACHER_TAKEN_ERROR, ptBR.warnings.teacherTaken],
       ["LESSON_CANCELLED", LESSON_CANCELLED_ERROR, ptBR.warnings.lessonCancelled],
+      ["CLASS_NOT_ACTIVE", CLASS_NOT_ACTIVE_ERROR, ptBR.warnings.classNotActive],
       ["MEMBER_INACTIVE", MEMBER_INACTIVE_ERROR, ptBR.warnings.memberInactive],
     ])(
       "shows %s as a warning with the focus, and keeps the dialog open",

@@ -50,6 +50,7 @@
     "duplicateRole": "Este membro já tem um lugar nesta aula, como professor(a) ou monitor(a). Cada membro ocupa um lugar por aula.",
     "teacherTaken": "Esta aula já tem professor(a) confirmado(a). Escolha o papel de monitor(a) ou salve a alocação como pendente.",
     "lessonCancelled": "Esta aula está cancelada e não recebe alocações. Escolha outra aula.",
+    "classNotActive": "Esta turma não está ativa. Só é possível alocar em turma planejada ou em andamento.",
     "memberInactive": "Este membro não está ativo no projeto e não pode ser alocado.",
     "assignmentNotActive": "Esta alocação já não está ativa, então não há o que cancelar."
   },
@@ -201,6 +202,7 @@
       "roleFull": "Este papel acabou de ser preenchido. Escolha outro papel, se ainda houver vaga, ou volte para ver as aulas com vaga.",
       "alreadyApplied": "Você já tem um lugar nesta aula, como professor(a) ou monitor(a). Acompanhe a situação em Minhas aulas.",
       "lessonClosed": "Esta aula não recebe mais candidaturas.",
+      "classNotActive": "Esta turma não está ativa e não recebe mais candidaturas.",
       "lessonNotFound": "Aula não encontrada. Ela pode ter sido removida.",
       "memberInactive": "Seu cadastro de membro não está ativo. Fale com a coordenação.",
       "network": "Não foi possível conectar. Verifique sua conexão e tente novamente.",
@@ -241,6 +243,7 @@
       "notPending": "Esta candidatura já foi decidida ou expirou. A lista foi atualizada.",
       "notFound": "Candidatura não encontrada. Ela pode ter sido removida. A lista foi atualizada.",
       "lessonCancelled": "A aula foi cancelada e a candidatura expirou. A lista foi atualizada.",
+      "classNotActive": "A turma desta aula não está ativa, então a candidatura não pode ser confirmada. Recuse-a se não for mais necessária.",
       "memberInactive": "O cadastro deste membro não está ativo, então a candidatura não pode ser confirmada.",
       "network": "Não foi possível conectar. Verifique sua conexão e tente novamente.",
       "unknown": "Não foi possível concluir a ação. Tente novamente."

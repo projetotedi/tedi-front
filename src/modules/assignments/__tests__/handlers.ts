@@ -391,6 +391,13 @@ export const LESSON_CANCELLED_ERROR: ApiErrorOptions = {
   message: "A cancelled lesson takes no assignments.",
 };
 
+/** The class of the lesson is completed, cancelled or archived (GUS-178): it takes no assignment. */
+export const CLASS_NOT_ACTIVE_ERROR: ApiErrorOptions = {
+  statusCode: 409,
+  error: "CLASS_NOT_ACTIVE",
+  message: "The class is not active.",
+};
+
 export const MEMBER_INACTIVE_ERROR: ApiErrorOptions = {
   statusCode: 409,
   error: "MEMBER_INACTIVE",

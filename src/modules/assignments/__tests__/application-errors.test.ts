@@ -15,6 +15,7 @@ describe("toApplySubmitError", () => {
     [409, "ALREADY_APPLIED", "alreadyApplied"],
     [409, "LESSON_IN_PAST", "lessonClosed"],
     [409, "LESSON_CANCELLED", "lessonClosed"],
+    [409, "CLASS_NOT_ACTIVE", "classNotActive"],
     [409, "MEMBER_INACTIVE", "memberInactive"],
     [404, "LESSON_NOT_FOUND", "lessonNotFound"],
   ])("%i %s is %s", (status, code, kind) => {
@@ -97,6 +98,7 @@ describe("toReviewError", () => {
     [409, "APPLICATION_NOT_PENDING", "notPending"],
     [404, "APPLICATION_NOT_FOUND", "notFound"],
     [409, "LESSON_CANCELLED", "lessonCancelled"],
+    [409, "CLASS_NOT_ACTIVE", "classNotActive"],
     [409, "MEMBER_INACTIVE", "memberInactive"],
   ])("%i %s is %s", (status, code, kind) => {
     expect(toReviewError(apiError(status, code))).toBe(kind);

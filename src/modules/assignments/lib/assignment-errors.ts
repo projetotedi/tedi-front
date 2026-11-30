@@ -10,6 +10,7 @@ export type AssignmentWarningKind =
   | "duplicateRole"
   | "teacherTaken"
   | "lessonCancelled"
+  | "classNotActive"
   | "memberInactive"
   | "assignmentNotActive";
 
@@ -126,6 +127,8 @@ function createWarning(code: unknown): AssignmentWarning | null {
       return warning("teacherTaken");
     case "LESSON_CANCELLED":
       return warning("lessonCancelled");
+    case "CLASS_NOT_ACTIVE":
+      return warning("classNotActive");
     case "MEMBER_INACTIVE":
       return warning("memberInactive");
     default:
@@ -140,8 +143,8 @@ function createWarning(code: unknown): AssignmentWarning | null {
  * with another status is not the refusal it names. A 401 and a 403 are generic too: the button is
  * hidden from who cannot assign, and the session handler takes the person to the login.
  *
- * - 409 `DUPLICATE_ROLE_IN_LESSON`, `LESSON_TEACHER_TAKEN`, `LESSON_CANCELLED` and
- *   `MEMBER_INACTIVE`: a warning, because each is a rule of the system and the person chooses what
+ * - 409 `DUPLICATE_ROLE_IN_LESSON`, `LESSON_TEACHER_TAKEN`, `LESSON_CANCELLED`, `CLASS_NOT_ACTIVE`
+ *   (the class is completed, cancelled or archived, GUS-178/GUS-204) and `MEMBER_INACTIVE`: a warning, because each is a rule of the system and the person chooses what
  *   to do about it;
  * - 400 `MEMBER_NOT_FOUND`: the member field. When the member is fixed (the form was opened from her
  *   sheet) there is no field, and the refusal is the generic alert;

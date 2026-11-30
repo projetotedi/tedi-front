@@ -50,6 +50,7 @@
     "duplicateRole": "This member already has a place in this lesson, as a teacher or as a monitor. Each member takes one place per lesson.",
     "teacherTaken": "This lesson already has a confirmed teacher. Choose the monitor role or save the assignment as pending.",
     "lessonCancelled": "This lesson is cancelled and takes no assignments. Choose another lesson.",
+    "classNotActive": "This class is not active. You can only assign members to a planned or in-progress class.",
     "memberInactive": "This member is not active in the project and cannot be assigned.",
     "assignmentNotActive": "This assignment is no longer active, so there is nothing to cancel."
   },
@@ -201,6 +202,7 @@
       "roleFull": "This role was just filled. Choose another role, if there is still a vacancy, or go back to see the lessons with a vacancy.",
       "alreadyApplied": "You already have a place in this lesson, as teacher or monitor. Follow its status in My lessons.",
       "lessonClosed": "This lesson no longer takes applications.",
+      "classNotActive": "This class is not active and no longer takes applications.",
       "lessonNotFound": "Lesson not found. It may have been removed.",
       "memberInactive": "Your member registration is not active. Talk to the coordination.",
       "network": "Could not connect. Check your connection and try again.",
@@ -241,6 +243,7 @@
       "notPending": "This application was already decided or has expired. The list was updated.",
       "notFound": "Application not found. It may have been removed. The list was updated.",
       "lessonCancelled": "The lesson was cancelled and the application expired. The list was updated.",
+      "classNotActive": "The class of this lesson is not active, so the application cannot be confirmed. Decline it if it is no longer needed.",
       "memberInactive": "This member's registration is not active, so the application cannot be confirmed.",
       "network": "Could not connect. Check your connection and try again.",
       "unknown": "Could not complete the action. Try again."
