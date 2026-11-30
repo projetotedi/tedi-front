@@ -7,7 +7,7 @@
  */
 
 /**
- * created, approved, adjusted, rejected, removed or reversed. reversed: the hours of a presence were reversed, by a correction of the attendance or the cancellation of the lesson. The history cannot be edited or deleted.
+ * created, approved, adjusted, rejected, removed or reversed. reversed: the hours of a presence were reversed, by a correction of the attendance or the cancellation of the lesson. approved and adjusted are also what a revision of the validated minutes of a reviewed entry records: there, fromStatus is not pending. The history cannot be edited or deleted.
  */
 export type HourEntryEventType = (typeof HourEntryEventType)[keyof typeof HourEntryEventType];
 

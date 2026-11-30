@@ -103,22 +103,26 @@ export const ListPendingHourEntriesResponse = zod.object({
       reviewNote: zod
         .string()
         .nullable()
-        .describe("Justification of an adjustment or reason of a rejection. Null otherwise."),
+        .describe(
+          "Justification of the last adjustment or revision that left the entry adjusted, or reason of a rejection. Null otherwise, also for an entry revised back to its declared minutes: that justification stays in the history.",
+        ),
       reviewedAt: zod.iso
         .datetime({ offset: true })
         .nullable()
-        .describe("When the entry was reviewed. Null while it is pending."),
+        .describe("When the entry was reviewed, or last revised. Null while it is pending."),
       reviewedById: zod
         .uuid()
         .nullable()
-        .describe("Id of the person who reviewed the entry. Null while it is pending."),
+        .describe(
+          "Id of the person who reviewed the entry; of the last one who revised it, if it was revised. Null while it is pending.",
+        ),
       status: zod
         .enum(["pending", "approved", "adjusted", "rejected"])
         .describe(
-          "pending until coordination reviews it; approved, adjusted (approved with other minutes) or rejected afterwards. Only a pending entry can be removed.",
+          "pending until coordination reviews it; approved, adjusted (approved with other minutes) or rejected afterwards. Coordination can revise the validated minutes of a reviewed entry: it becomes adjusted, or approved again when they equal the declared minutes. Only a pending entry can be removed.",
         )
         .describe(
-          "pending until coordination reviews it; approved, adjusted (approved with other minutes) or rejected afterwards. Only a pending entry can be removed.",
+          "pending until coordination reviews it; approved, adjusted (approved with other minutes) or rejected afterwards. Coordination can revise the validated minutes of a reviewed entry: it becomes adjusted, or approved again when they equal the declared minutes. Only a pending entry can be removed.",
         ),
       updatedAt: zod.iso.datetime({ offset: true }),
       validatedMinutes: zod
@@ -188,22 +192,26 @@ export const ValidateHourEntriesResponseItem = zod.object({
   reviewNote: zod
     .string()
     .nullable()
-    .describe("Justification of an adjustment or reason of a rejection. Null otherwise."),
+    .describe(
+      "Justification of the last adjustment or revision that left the entry adjusted, or reason of a rejection. Null otherwise, also for an entry revised back to its declared minutes: that justification stays in the history.",
+    ),
   reviewedAt: zod.iso
     .datetime({ offset: true })
     .nullable()
-    .describe("When the entry was reviewed. Null while it is pending."),
+    .describe("When the entry was reviewed, or last revised. Null while it is pending."),
   reviewedById: zod
     .uuid()
     .nullable()
-    .describe("Id of the person who reviewed the entry. Null while it is pending."),
+    .describe(
+      "Id of the person who reviewed the entry; of the last one who revised it, if it was revised. Null while it is pending.",
+    ),
   status: zod
     .enum(["pending", "approved", "adjusted", "rejected"])
     .describe(
-      "pending until coordination reviews it; approved, adjusted (approved with other minutes) or rejected afterwards. Only a pending entry can be removed.",
+      "pending until coordination reviews it; approved, adjusted (approved with other minutes) or rejected afterwards. Coordination can revise the validated minutes of a reviewed entry: it becomes adjusted, or approved again when they equal the declared minutes. Only a pending entry can be removed.",
     )
     .describe(
-      "pending until coordination reviews it; approved, adjusted (approved with other minutes) or rejected afterwards. Only a pending entry can be removed.",
+      "pending until coordination reviews it; approved, adjusted (approved with other minutes) or rejected afterwards. Coordination can revise the validated minutes of a reviewed entry: it becomes adjusted, or approved again when they equal the declared minutes. Only a pending entry can be removed.",
     ),
   updatedAt: zod.iso.datetime({ offset: true }),
   validatedMinutes: zod
@@ -282,22 +290,26 @@ export const AdjustHourEntryResponse = zod.object({
   reviewNote: zod
     .string()
     .nullable()
-    .describe("Justification of an adjustment or reason of a rejection. Null otherwise."),
+    .describe(
+      "Justification of the last adjustment or revision that left the entry adjusted, or reason of a rejection. Null otherwise, also for an entry revised back to its declared minutes: that justification stays in the history.",
+    ),
   reviewedAt: zod.iso
     .datetime({ offset: true })
     .nullable()
-    .describe("When the entry was reviewed. Null while it is pending."),
+    .describe("When the entry was reviewed, or last revised. Null while it is pending."),
   reviewedById: zod
     .uuid()
     .nullable()
-    .describe("Id of the person who reviewed the entry. Null while it is pending."),
+    .describe(
+      "Id of the person who reviewed the entry; of the last one who revised it, if it was revised. Null while it is pending.",
+    ),
   status: zod
     .enum(["pending", "approved", "adjusted", "rejected"])
     .describe(
-      "pending until coordination reviews it; approved, adjusted (approved with other minutes) or rejected afterwards. Only a pending entry can be removed.",
+      "pending until coordination reviews it; approved, adjusted (approved with other minutes) or rejected afterwards. Coordination can revise the validated minutes of a reviewed entry: it becomes adjusted, or approved again when they equal the declared minutes. Only a pending entry can be removed.",
     )
     .describe(
-      "pending until coordination reviews it; approved, adjusted (approved with other minutes) or rejected afterwards. Only a pending entry can be removed.",
+      "pending until coordination reviews it; approved, adjusted (approved with other minutes) or rejected afterwards. Coordination can revise the validated minutes of a reviewed entry: it becomes adjusted, or approved again when they equal the declared minutes. Only a pending entry can be removed.",
     ),
   updatedAt: zod.iso.datetime({ offset: true }),
   validatedMinutes: zod
@@ -322,23 +334,29 @@ export const GetHourEntryHistoryResponseItem = zod.object({
   fromMinutes: zod
     .int()
     .nullable()
-    .describe("The minutes before (declared, for a review or a removal); null for a creation."),
+    .describe(
+      "The minutes before: the declared ones for a first review or a removal; the validated minutes the entry had (0 if it was rejected) for a revision. Null for a creation.",
+    ),
   fromStatus: zod
     .union([
       zod
         .enum(["pending", "approved", "adjusted", "rejected"])
         .describe(
-          "pending until coordination reviews it; approved, adjusted (approved with other minutes) or rejected afterwards. Only a pending entry can be removed.",
+          "pending until coordination reviews it; approved, adjusted (approved with other minutes) or rejected afterwards. Coordination can revise the validated minutes of a reviewed entry: it becomes adjusted, or approved again when they equal the declared minutes. Only a pending entry can be removed.",
         ),
       zod.null(),
     ])
-    .describe("The status before; null for a creation."),
+    .describe(
+      "The status before; null for a creation. Not pending for a revision of the validated minutes of a reviewed entry: that is what tells it from the first review.",
+    ),
   hourEntryId: zod.uuid(),
   id: zod.uuid(),
   note: zod
     .string()
     .nullable()
-    .describe("The justification of an adjustment or the reason of a rejection. Null otherwise."),
+    .describe(
+      "The justification of an adjustment or of a revision, also on an approval that comes from a revision (the entry itself keeps no reviewNote then), or the reason of a rejection. Null otherwise.",
+    ),
   toMinutes: zod
     .int()
     .nullable()
@@ -350,7 +368,7 @@ export const GetHourEntryHistoryResponseItem = zod.object({
       zod
         .enum(["pending", "approved", "adjusted", "rejected"])
         .describe(
-          "pending until coordination reviews it; approved, adjusted (approved with other minutes) or rejected afterwards. Only a pending entry can be removed.",
+          "pending until coordination reviews it; approved, adjusted (approved with other minutes) or rejected afterwards. Coordination can revise the validated minutes of a reviewed entry: it becomes adjusted, or approved again when they equal the declared minutes. Only a pending entry can be removed.",
         ),
       zod.null(),
     ])
@@ -358,10 +376,10 @@ export const GetHourEntryHistoryResponseItem = zod.object({
   type: zod
     .enum(["created", "approved", "adjusted", "rejected", "removed", "reversed"])
     .describe(
-      "created, approved, adjusted, rejected, removed or reversed. reversed: the hours of a presence were reversed, by a correction of the attendance or the cancellation of the lesson. The history cannot be edited or deleted.",
+      "created, approved, adjusted, rejected, removed or reversed. reversed: the hours of a presence were reversed, by a correction of the attendance or the cancellation of the lesson. approved and adjusted are also what a revision of the validated minutes of a reviewed entry records: there, fromStatus is not pending. The history cannot be edited or deleted.",
     )
     .describe(
-      "created, approved, adjusted, rejected, removed or reversed. reversed: the hours of a presence were reversed, by a correction of the attendance or the cancellation of the lesson. The history cannot be edited or deleted.",
+      "created, approved, adjusted, rejected, removed or reversed. reversed: the hours of a presence were reversed, by a correction of the attendance or the cancellation of the lesson. approved and adjusted are also what a revision of the validated minutes of a reviewed entry records: there, fromStatus is not pending. The history cannot be edited or deleted.",
     ),
 });
 export const GetHourEntryHistoryResponse = zod.array(GetHourEntryHistoryResponseItem);
@@ -426,22 +444,123 @@ export const RejectHourEntryResponse = zod.object({
   reviewNote: zod
     .string()
     .nullable()
-    .describe("Justification of an adjustment or reason of a rejection. Null otherwise."),
+    .describe(
+      "Justification of the last adjustment or revision that left the entry adjusted, or reason of a rejection. Null otherwise, also for an entry revised back to its declared minutes: that justification stays in the history.",
+    ),
   reviewedAt: zod.iso
     .datetime({ offset: true })
     .nullable()
-    .describe("When the entry was reviewed. Null while it is pending."),
+    .describe("When the entry was reviewed, or last revised. Null while it is pending."),
   reviewedById: zod
     .uuid()
     .nullable()
-    .describe("Id of the person who reviewed the entry. Null while it is pending."),
+    .describe(
+      "Id of the person who reviewed the entry; of the last one who revised it, if it was revised. Null while it is pending.",
+    ),
   status: zod
     .enum(["pending", "approved", "adjusted", "rejected"])
     .describe(
-      "pending until coordination reviews it; approved, adjusted (approved with other minutes) or rejected afterwards. Only a pending entry can be removed.",
+      "pending until coordination reviews it; approved, adjusted (approved with other minutes) or rejected afterwards. Coordination can revise the validated minutes of a reviewed entry: it becomes adjusted, or approved again when they equal the declared minutes. Only a pending entry can be removed.",
     )
     .describe(
-      "pending until coordination reviews it; approved, adjusted (approved with other minutes) or rejected afterwards. Only a pending entry can be removed.",
+      "pending until coordination reviews it; approved, adjusted (approved with other minutes) or rejected afterwards. Coordination can revise the validated minutes of a reviewed entry: it becomes adjusted, or approved again when they equal the declared minutes. Only a pending entry can be removed.",
+    ),
+  updatedAt: zod.iso.datetime({ offset: true }),
+  validatedMinutes: zod
+    .int()
+    .nullable()
+    .describe("Minutes accepted by coordination. Null until coordination reviews the entry."),
+});
+
+export const ReviseHourEntryParams = zod.object({
+  id: zod.uuid().describe("Id of a reviewed (approved, adjusted or rejected) hour entry."),
+});
+
+export const reviseHourEntryBodyJustificationMax = 500;
+
+export const reviseHourEntryBodyValidatedMinutesMax = 1440;
+
+export const ReviseHourEntryBody = zod.object({
+  justification: zod
+    .string()
+    .min(1)
+    .max(reviseHourEntryBodyJustificationMax)
+    .describe(
+      "Why the validated minutes changed. Required, trimmed; blank is refused. It always goes to the history of the entry; it is also the reviewNote the member sees in her statement, unless the entry goes back to approved, which keeps no reviewNote.",
+    ),
+  validatedMinutes: zod
+    .int()
+    .min(1)
+    .max(reviseHourEntryBodyValidatedMinutesMax)
+    .describe(
+      "The new validated minutes, a whole number from 1 to 1440, different from the current validated minutes (else 400 VALIDATED_MINUTES_UNCHANGED). Equal to the declared minutes, the entry goes back to approved; any other value leaves it adjusted. More than declared is allowed; 0 is not (rejecting a reviewed entry is another flow).",
+    ),
+});
+
+export const ReviseHourEntryResponse = zod.object({
+  activity: zod.string(),
+  category: zod
+    .enum(["lesson", "planning", "event", "management", "meeting", "support", "other"])
+    .describe(
+      "Kind of work (F7.7). lesson is refused here (400 VALIDATION_FAILED): lesson hours only come from the confirmed attendance (RN-03).",
+    ),
+  classId: zod
+    .uuid()
+    .nullable()
+    .describe(
+      "The class the entry is linked to: the class of the lesson of an attendance entry, or the one chosen when the entry was logged (GUS-172). Null when none.",
+    ),
+  createdAt: zod.iso.datetime({ offset: true }),
+  createdById: zod
+    .uuid()
+    .describe("Who logged it: the person herself, or whoever logged it on her behalf."),
+  date: zod.iso.date().describe("Day of the work, YYYY-MM-DD."),
+  declaredMinutes: zod.int().describe("Minutes the person declares (150 = 2h30)."),
+  id: zod.uuid(),
+  lessonCancelled: zod
+    .boolean()
+    .describe(
+      "True when the lesson of the entry was cancelled after the entry was logged. The entry is not reversed: the work existed, and the coordination decides in the review (GUS-172). False without a lesson.",
+    ),
+  lessonId: zod
+    .uuid()
+    .nullable()
+    .describe(
+      "The lesson the entry is linked to: the lesson of an attendance entry, or the one chosen when the entry was logged (GUS-172). Null when none.",
+    ),
+  notes: zod.string().nullable().describe("Free notes of the person. Null when there are none."),
+  origin: zod
+    .enum(["manual", "on_behalf", "attendance"])
+    .describe(
+      "manual: logged by the person; on_behalf: logged by someone else for her; attendance: created by the confirmed attendance of a lesson.",
+    )
+    .describe(
+      "manual: logged by the person; on_behalf: logged by someone else for her; attendance: created by the confirmed attendance of a lesson.",
+    ),
+  personId: zod.uuid().describe("Whose hours these are."),
+  reviewNote: zod
+    .string()
+    .nullable()
+    .describe(
+      "Justification of the last adjustment or revision that left the entry adjusted, or reason of a rejection. Null otherwise, also for an entry revised back to its declared minutes: that justification stays in the history.",
+    ),
+  reviewedAt: zod.iso
+    .datetime({ offset: true })
+    .nullable()
+    .describe("When the entry was reviewed, or last revised. Null while it is pending."),
+  reviewedById: zod
+    .uuid()
+    .nullable()
+    .describe(
+      "Id of the person who reviewed the entry; of the last one who revised it, if it was revised. Null while it is pending.",
+    ),
+  status: zod
+    .enum(["pending", "approved", "adjusted", "rejected"])
+    .describe(
+      "pending until coordination reviews it; approved, adjusted (approved with other minutes) or rejected afterwards. Coordination can revise the validated minutes of a reviewed entry: it becomes adjusted, or approved again when they equal the declared minutes. Only a pending entry can be removed.",
+    )
+    .describe(
+      "pending until coordination reviews it; approved, adjusted (approved with other minutes) or rejected afterwards. Coordination can revise the validated minutes of a reviewed entry: it becomes adjusted, or approved again when they equal the declared minutes. Only a pending entry can be removed.",
     ),
   updatedAt: zod.iso.datetime({ offset: true }),
   validatedMinutes: zod
@@ -583,7 +702,7 @@ export const GetHoursOverviewResponse = zod.object({
             status: zod
               .enum(["pending", "approved", "adjusted", "rejected"])
               .describe(
-                "pending until coordination reviews it; approved, adjusted (approved with other minutes) or rejected afterwards. Only a pending entry can be removed.",
+                "pending until coordination reviews it; approved, adjusted (approved with other minutes) or rejected afterwards. Coordination can revise the validated minutes of a reviewed entry: it becomes adjusted, or approved again when they equal the declared minutes. Only a pending entry can be removed.",
               ),
             validatedMinutes: zod
               .int()
@@ -677,22 +796,26 @@ export const ListMyHourEntriesResponse = zod.object({
       reviewNote: zod
         .string()
         .nullable()
-        .describe("Justification of an adjustment or reason of a rejection. Null otherwise."),
+        .describe(
+          "Justification of the last adjustment or revision that left the entry adjusted, or reason of a rejection. Null otherwise, also for an entry revised back to its declared minutes: that justification stays in the history.",
+        ),
       reviewedAt: zod.iso
         .datetime({ offset: true })
         .nullable()
-        .describe("When the entry was reviewed. Null while it is pending."),
+        .describe("When the entry was reviewed, or last revised. Null while it is pending."),
       reviewedById: zod
         .uuid()
         .nullable()
-        .describe("Id of the person who reviewed the entry. Null while it is pending."),
+        .describe(
+          "Id of the person who reviewed the entry; of the last one who revised it, if it was revised. Null while it is pending.",
+        ),
       status: zod
         .enum(["pending", "approved", "adjusted", "rejected"])
         .describe(
-          "pending until coordination reviews it; approved, adjusted (approved with other minutes) or rejected afterwards. Only a pending entry can be removed.",
+          "pending until coordination reviews it; approved, adjusted (approved with other minutes) or rejected afterwards. Coordination can revise the validated minutes of a reviewed entry: it becomes adjusted, or approved again when they equal the declared minutes. Only a pending entry can be removed.",
         )
         .describe(
-          "pending until coordination reviews it; approved, adjusted (approved with other minutes) or rejected afterwards. Only a pending entry can be removed.",
+          "pending until coordination reviews it; approved, adjusted (approved with other minutes) or rejected afterwards. Coordination can revise the validated minutes of a reviewed entry: it becomes adjusted, or approved again when they equal the declared minutes. Only a pending entry can be removed.",
         ),
       updatedAt: zod.iso.datetime({ offset: true }),
       validatedMinutes: zod
@@ -799,22 +922,26 @@ export const LogMyHoursResponse = zod.object({
   reviewNote: zod
     .string()
     .nullable()
-    .describe("Justification of an adjustment or reason of a rejection. Null otherwise."),
+    .describe(
+      "Justification of the last adjustment or revision that left the entry adjusted, or reason of a rejection. Null otherwise, also for an entry revised back to its declared minutes: that justification stays in the history.",
+    ),
   reviewedAt: zod.iso
     .datetime({ offset: true })
     .nullable()
-    .describe("When the entry was reviewed. Null while it is pending."),
+    .describe("When the entry was reviewed, or last revised. Null while it is pending."),
   reviewedById: zod
     .uuid()
     .nullable()
-    .describe("Id of the person who reviewed the entry. Null while it is pending."),
+    .describe(
+      "Id of the person who reviewed the entry; of the last one who revised it, if it was revised. Null while it is pending.",
+    ),
   status: zod
     .enum(["pending", "approved", "adjusted", "rejected"])
     .describe(
-      "pending until coordination reviews it; approved, adjusted (approved with other minutes) or rejected afterwards. Only a pending entry can be removed.",
+      "pending until coordination reviews it; approved, adjusted (approved with other minutes) or rejected afterwards. Coordination can revise the validated minutes of a reviewed entry: it becomes adjusted, or approved again when they equal the declared minutes. Only a pending entry can be removed.",
     )
     .describe(
-      "pending until coordination reviews it; approved, adjusted (approved with other minutes) or rejected afterwards. Only a pending entry can be removed.",
+      "pending until coordination reviews it; approved, adjusted (approved with other minutes) or rejected afterwards. Coordination can revise the validated minutes of a reviewed entry: it becomes adjusted, or approved again when they equal the declared minutes. Only a pending entry can be removed.",
     ),
   updatedAt: zod.iso.datetime({ offset: true }),
   validatedMinutes: zod
@@ -879,7 +1006,7 @@ export const GetMyHoursSummaryResponse = zod.object({
         status: zod
           .enum(["pending", "approved", "adjusted", "rejected"])
           .describe(
-            "pending until coordination reviews it; approved, adjusted (approved with other minutes) or rejected afterwards. Only a pending entry can be removed.",
+            "pending until coordination reviews it; approved, adjusted (approved with other minutes) or rejected afterwards. Coordination can revise the validated minutes of a reviewed entry: it becomes adjusted, or approved again when they equal the declared minutes. Only a pending entry can be removed.",
           ),
         validatedMinutes: zod
           .int()
@@ -994,22 +1121,26 @@ export const LogHoursForMemberResponse = zod.object({
   reviewNote: zod
     .string()
     .nullable()
-    .describe("Justification of an adjustment or reason of a rejection. Null otherwise."),
+    .describe(
+      "Justification of the last adjustment or revision that left the entry adjusted, or reason of a rejection. Null otherwise, also for an entry revised back to its declared minutes: that justification stays in the history.",
+    ),
   reviewedAt: zod.iso
     .datetime({ offset: true })
     .nullable()
-    .describe("When the entry was reviewed. Null while it is pending."),
+    .describe("When the entry was reviewed, or last revised. Null while it is pending."),
   reviewedById: zod
     .uuid()
     .nullable()
-    .describe("Id of the person who reviewed the entry. Null while it is pending."),
+    .describe(
+      "Id of the person who reviewed the entry; of the last one who revised it, if it was revised. Null while it is pending.",
+    ),
   status: zod
     .enum(["pending", "approved", "adjusted", "rejected"])
     .describe(
-      "pending until coordination reviews it; approved, adjusted (approved with other minutes) or rejected afterwards. Only a pending entry can be removed.",
+      "pending until coordination reviews it; approved, adjusted (approved with other minutes) or rejected afterwards. Coordination can revise the validated minutes of a reviewed entry: it becomes adjusted, or approved again when they equal the declared minutes. Only a pending entry can be removed.",
     )
     .describe(
-      "pending until coordination reviews it; approved, adjusted (approved with other minutes) or rejected afterwards. Only a pending entry can be removed.",
+      "pending until coordination reviews it; approved, adjusted (approved with other minutes) or rejected afterwards. Coordination can revise the validated minutes of a reviewed entry: it becomes adjusted, or approved again when they equal the declared minutes. Only a pending entry can be removed.",
     ),
   updatedAt: zod.iso.datetime({ offset: true }),
   validatedMinutes: zod
@@ -1093,22 +1224,26 @@ export const GetMemberHoursResponse = zod.object({
         reviewNote: zod
           .string()
           .nullable()
-          .describe("Justification of an adjustment or reason of a rejection. Null otherwise."),
+          .describe(
+            "Justification of the last adjustment or revision that left the entry adjusted, or reason of a rejection. Null otherwise, also for an entry revised back to its declared minutes: that justification stays in the history.",
+          ),
         reviewedAt: zod.iso
           .datetime({ offset: true })
           .nullable()
-          .describe("When the entry was reviewed. Null while it is pending."),
+          .describe("When the entry was reviewed, or last revised. Null while it is pending."),
         reviewedById: zod
           .uuid()
           .nullable()
-          .describe("Id of the person who reviewed the entry. Null while it is pending."),
+          .describe(
+            "Id of the person who reviewed the entry; of the last one who revised it, if it was revised. Null while it is pending.",
+          ),
         status: zod
           .enum(["pending", "approved", "adjusted", "rejected"])
           .describe(
-            "pending until coordination reviews it; approved, adjusted (approved with other minutes) or rejected afterwards. Only a pending entry can be removed.",
+            "pending until coordination reviews it; approved, adjusted (approved with other minutes) or rejected afterwards. Coordination can revise the validated minutes of a reviewed entry: it becomes adjusted, or approved again when they equal the declared minutes. Only a pending entry can be removed.",
           )
           .describe(
-            "pending until coordination reviews it; approved, adjusted (approved with other minutes) or rejected afterwards. Only a pending entry can be removed.",
+            "pending until coordination reviews it; approved, adjusted (approved with other minutes) or rejected afterwards. Coordination can revise the validated minutes of a reviewed entry: it becomes adjusted, or approved again when they equal the declared minutes. Only a pending entry can be removed.",
           ),
         updatedAt: zod.iso.datetime({ offset: true }),
         validatedMinutes: zod
@@ -1183,7 +1318,7 @@ export const GetMemberHoursResponse = zod.object({
             status: zod
               .enum(["pending", "approved", "adjusted", "rejected"])
               .describe(
-                "pending until coordination reviews it; approved, adjusted (approved with other minutes) or rejected afterwards. Only a pending entry can be removed.",
+                "pending until coordination reviews it; approved, adjusted (approved with other minutes) or rejected afterwards. Coordination can revise the validated minutes of a reviewed entry: it becomes adjusted, or approved again when they equal the declared minutes. Only a pending entry can be removed.",
               ),
             validatedMinutes: zod
               .int()

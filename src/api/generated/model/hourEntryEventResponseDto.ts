@@ -18,16 +18,16 @@ export interface HourEntryEventResponseDto {
   /** When it happened. */
   createdAt: string;
   /**
-   * The minutes before (declared, for a review or a removal); null for a creation.
+   * The minutes before: the declared ones for a first review or a removal; the validated minutes the entry had (0 if it was rejected) for a revision. Null for a creation.
    * @nullable
    */
   fromMinutes: number | null;
-  /** The status before; null for a creation. */
+  /** The status before; null for a creation. Not pending for a revision of the validated minutes of a reviewed entry: that is what tells it from the first review. */
   fromStatus: HourEntryStatus | null;
   hourEntryId: string;
   id: string;
   /**
-   * The justification of an adjustment or the reason of a rejection. Null otherwise.
+   * The justification of an adjustment or of a revision, also on an approval that comes from a revision (the entry itself keeps no reviewNote then), or the reason of a rejection. Null otherwise.
    * @nullable
    */
   note: string | null;
@@ -38,6 +38,6 @@ export interface HourEntryEventResponseDto {
   toMinutes: number | null;
   /** The status after; null for a removal. */
   toStatus: HourEntryStatus | null;
-  /** created, approved, adjusted, rejected, removed or reversed. reversed: the hours of a presence were reversed, by a correction of the attendance or the cancellation of the lesson. The history cannot be edited or deleted. */
+  /** created, approved, adjusted, rejected, removed or reversed. reversed: the hours of a presence were reversed, by a correction of the attendance or the cancellation of the lesson. approved and adjusted are also what a revision of the validated minutes of a reviewed entry records: there, fromStatus is not pending. The history cannot be edited or deleted. */
   type: HourEntryEventType;
 }

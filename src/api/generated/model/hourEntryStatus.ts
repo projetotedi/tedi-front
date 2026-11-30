@@ -7,7 +7,7 @@
  */
 
 /**
- * pending until coordination reviews it; approved, adjusted (approved with other minutes) or rejected afterwards. Only a pending entry can be removed.
+ * pending until coordination reviews it; approved, adjusted (approved with other minutes) or rejected afterwards. Coordination can revise the validated minutes of a reviewed entry: it becomes adjusted, or approved again when they equal the declared minutes. Only a pending entry can be removed.
  */
 export type HourEntryStatus = (typeof HourEntryStatus)[keyof typeof HourEntryStatus];
 
