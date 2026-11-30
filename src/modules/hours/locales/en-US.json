@@ -271,6 +271,24 @@
         "other": "Other"
       }
     },
+    "statement": {
+      "title": "Entries of the member ({{count}})",
+      "titlePending": "Entries of the member",
+      "caption": "Entries of the member, with date, activity, category, origin, declared and validated hours and status",
+      "loading": "Loading the entries of the member…",
+      "empty": "No entries of this member in the period",
+      "error": "The entries of the member could not be loaded",
+      "forbidden": "You are not allowed to see the entries of this member.",
+      "forbiddenScope": "You only see the entries of members of your department.",
+      "summary": "Showing {{shown}} of {{total}} entries",
+      "pagination": {
+        "nav": "Pages of the entries of the member",
+        "previous": "Previous page",
+        "next": "Next page",
+        "page": "Page {{page}}"
+      },
+      "editLabel": "Edit the hours of the entry of {{date}}: {{activity}}"
+    },
     "states": {
       "error": "The hours bank could not be loaded",
       "errorDescription": "Check the connection and try again. If the problem persists, tell the coordination team.",
@@ -329,7 +347,12 @@
       "loggedBySelf": "Logged by the member on {{date}}",
       "loggedOnBehalf": "Logged on behalf of the member on {{date}}",
       "loggedByAttendance": "Recorded by the attendance of the lesson on {{date}}",
-      "pendingSuffix": "awaiting validation"
+      "pendingSuffix": "awaiting validation",
+      "statusOn": {
+        "approved": "approved on {{date}}",
+        "adjusted": "adjusted on {{date}}",
+        "rejected": "rejected on {{date}}"
+      }
     }
   },
   "adjust": {
@@ -355,6 +378,27 @@
       "justificationRequired": "Write the justification.",
       "tooLong": "Use up to {{max}} characters.",
       "generic": "The adjustment could not be saved. Try again."
+    }
+  },
+  "revise": {
+    "title": "Edit the hours of the entry",
+    "currentValidated": "Current validated value",
+    "newValue": "New value (hours)",
+    "previousJustification": "Previous justification: “{{note}}”",
+    "previousReason": "Reason for the rejection: “{{note}}”",
+    "justification": "Justification for the change",
+    "justificationHelp": "Required. It stays in the history of the entry. The member sees it in the statement when the validated hours differ from the declared ones.",
+    "notice": "The declared value ({{declared}}) stays recorded. The validated hours go from {{from}} to {{to}}.",
+    "noticeBackToDeclared": "The declared value ({{declared}}) stays recorded. The validated hours go from {{from}} to {{declared}}, equal to the declared ones, and the entry goes back to Approved.",
+    "noticeCurrentOnly": "The declared value ({{declared}}) stays recorded. The validated hours, now {{current}}, only change when you save.",
+    "submit": "Save change",
+    "success": "Validated hours corrected",
+    "successDescription": "{{name}}: validated from {{from}} to {{to}}.",
+    "viewHistory": "View history",
+    "errors": {
+      "validatedUnchanged": "The new value must differ from the current validated one.",
+      "entryGone": "This entry was removed or reversed. The list was updated.",
+      "generic": "The change could not be saved. Try again."
     }
   },
   "reject": {

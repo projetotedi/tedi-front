@@ -48,21 +48,21 @@ export interface MemberHourEntryResponseDto {
   /** Whose hours these are. */
   personId: string;
   /**
-   * Justification of an adjustment or reason of a rejection. Null otherwise.
+   * Justification of the last adjustment or revision that left the entry adjusted, or reason of a rejection. Null otherwise, also for an entry revised back to its declared minutes: that justification stays in the history.
    * @nullable
    */
   reviewNote: string | null;
   /**
-   * When the entry was reviewed. Null while it is pending.
+   * When the entry was reviewed, or last revised. Null while it is pending.
    * @nullable
    */
   reviewedAt: string | null;
   /**
-   * Id of the person who reviewed the entry. Null while it is pending.
+   * Id of the person who reviewed the entry; of the last one who revised it, if it was revised. Null while it is pending.
    * @nullable
    */
   reviewedById: string | null;
-  /** pending until coordination reviews it; approved, adjusted (approved with other minutes) or rejected afterwards. Only a pending entry can be removed. */
+  /** pending until coordination reviews it; approved, adjusted (approved with other minutes) or rejected afterwards. Coordination can revise the validated minutes of a reviewed entry: it becomes adjusted, or approved again when they equal the declared minutes. Only a pending entry can be removed. */
   status: HourEntryStatus;
   updatedAt: string;
   /**

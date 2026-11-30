@@ -17,6 +17,7 @@ import {
   type MemberListItemResponseDto,
   type MemberRefDto,
   type RejectHourEntryDto,
+  type ReviseHourEntryDto,
   type SetHourCategoryNoteDto,
   type ValidateHourEntriesDto,
 } from "@api/generated/model";
@@ -30,6 +31,7 @@ import {
   buildBeatrizSummary,
   buildCreatedEvent,
   buildEntry,
+  buildMemberStatementEntries,
   buildMembers,
   buildOverviewSummary,
   buildPendingEntries,
@@ -45,10 +47,17 @@ import { MEMBER_PLANNING_CAP_MINUTES } from "./entries-handlers";
  * MSW handlers of the bank of hours over a store with state: a review (validate, adjust, reject)
  * takes the entry out of the queue and moves its minutes in the summary of everyone, in the summary
  * of the member and in the list of members, the way the API does, so a screen that reads again shows
- * the new totals. An entry logged on behalf of a member (`POST /members/:id/hour-entries`) joins the
+ * the new totals. A revision of the validated hours of a reviewed entry (`PATCH
+ * /hour-entries/:id/revise`, GUS-209) keeps the entry where it is and moves its minutes between the
+ * statuses and in the bank; it adds a line to the history, with the status and the minutes it had.
+ * An entry logged on behalf of a member (`POST /members/:id/hour-entries`) joins the
  * queue and the same totals as pending. The same goes for the observation of a category (`PUT
  * /members/:id/hours/notes`): it is written in the summary of the member, which comes back with it.
  * The errors follow the contract (`ApiErrorDto`, the code in `error`).
+ *
+ * The hours of a member (`GET /members/:id/hours`) list her entries of every status, the newest day
+ * first, inside the period and the category of the request, paginated, as the statement of the
+ * member view reads them (GUS-209).
  *
  * With `?category` (GUS-177), the overview, the hours of a member and the queue answer only the
  * entries of that category in the period: the summaries and the members are worked out from
@@ -83,10 +92,15 @@ export interface BankSpies {
   requests: BankRequest[];
   /** While set, `GET /hour-entries` waits for it before answering (to hold a re-read of the queue). */
   queueGate: Promise<void> | null;
+  /**
+   * While set, `GET /members/:id/hours` waits for it before answering (to hold a re-read of the hours
+   * of the member, which the revision of an entry waits for).
+   */
+  memberGate: Promise<void> | null;
 }
 
 export function createBankSpies(): BankSpies {
-  return { requests: [], queueGate: null };
+  return { requests: [], queueGate: null, memberGate: null };
 }
 
 function summaryFromMember(row: HoursMemberTotalDto): HoursSummaryResponseDto {
@@ -189,6 +203,45 @@ export function withNote(
   return store;
 }
 
+/**
+ * `store` with the entries of Beatriz that the coordination already reviewed in March
+ * (`buildMemberStatementEntries`: approved, adjusted, rejected, an hour of the attendance and one
+ * linked to a cancelled lesson), each with the history it would have: created, and the review that
+ * left it as it is. They are not in `createBankStore`, which its totals and its lists are worked out
+ * from; a test of the statement of the member asks for them here.
+ */
+export function withMemberStatement(store: BankStore): BankStore {
+  for (const entry of buildMemberStatementEntries()) {
+    store.entries.push(entry);
+    store.history.set(entry.id, reviewedHistoryOf(entry));
+  }
+  return store;
+}
+
+function reviewedHistoryOf(entry: MemberHourEntryResponseDto): HourEntryEventResponseDto[] {
+  const created = { ...buildCreatedEvent(entry), id: nextEventId(entry.id, 0) };
+  // An hour of the attendance is born approved: nobody reviewed it.
+  if (entry.origin === HourEntryOrigin.attendance) {
+    return [{ ...created, toStatus: HourEntryStatus.approved }];
+  }
+  if (entry.status === HourEntryStatus.pending) return [created];
+  return [
+    created,
+    {
+      id: nextEventId(entry.id, 1),
+      hourEntryId: entry.id,
+      type: EVENT_OF[entry.status],
+      actor: { id: ANA_ID, name: "Ana Paula Torres" },
+      createdAt: entry.reviewedAt ?? REVISED_AT,
+      fromMinutes: entry.declaredMinutes,
+      toMinutes: entry.validatedMinutes,
+      fromStatus: HourEntryStatus.pending,
+      toStatus: entry.status,
+      note: entry.reviewNote,
+    },
+  ];
+}
+
 /** An error of the API, in the shape of the contract. */
 export function apiError(
   statusCode: number,
@@ -209,11 +262,19 @@ const REVIEWED_AT = {
 
 type ReviewedStatus = keyof typeof REVIEWED_AT;
 
+/** When the coordination revises the validated hours of an entry, on the day the suite freezes. */
+const REVISED_AT = "2026-03-16T16:00:00.000Z";
+
 const EVENT_OF = {
   [HourEntryStatus.approved]: HourEntryEventType.approved,
   [HourEntryStatus.adjusted]: HourEntryEventType.adjusted,
   [HourEntryStatus.rejected]: HourEntryEventType.rejected,
 } as const;
+
+/** The id of the next event of the history of an entry: the entry's id with `e01`, `e02`… at its end. */
+function nextEventId(entryId: string, eventsSoFar: number): string {
+  return `${entryId.slice(0, -3)}e${String(eventsSoFar + 1).padStart(2, "0")}`;
+}
 
 function moveInSummary(
   summary: HoursSummaryResponseDto,
@@ -279,7 +340,7 @@ export function applyReview(
   store.history.set(entry.id, [
     ...events,
     {
-      id: `${entry.id.slice(0, -3)}e${String(events.length + 1).padStart(2, "0")}`,
+      id: nextEventId(entry.id, events.length),
       hourEntryId: entry.id,
       type: EVENT_OF[status],
       actor: { id: ANA_ID, name: "Ana Paula Torres" },
@@ -293,6 +354,95 @@ export function applyReview(
   ]);
 
   return reviewed;
+}
+
+/**
+ * Moves the minutes of a revised entry in `summary`: the entry leaves the status it had and joins the
+ * new one, with its declared minutes, and the bank (and its category) gains or loses the difference
+ * between the validated minutes it had and the new ones.
+ */
+function moveRevisionInSummary(
+  summary: HoursSummaryResponseDto,
+  before: MemberHourEntryResponseDto,
+  after: MemberHourEntryResponseDto,
+): void {
+  const validatedBefore = before.validatedMinutes ?? 0;
+  const validatedAfter = after.validatedMinutes ?? 0;
+
+  summary.bankMinutes += validatedAfter - validatedBefore;
+  for (const total of summary.byStatus) {
+    if (total.status === before.status) {
+      total.entries -= 1;
+      total.declaredMinutes -= before.declaredMinutes;
+      total.validatedMinutes -= validatedBefore;
+    }
+    if (total.status === after.status) {
+      total.entries += 1;
+      total.declaredMinutes += after.declaredMinutes;
+      total.validatedMinutes += validatedAfter;
+    }
+  }
+  for (const total of summary.byCategory) {
+    if (total.category === before.category) total.bankMinutes += validatedAfter - validatedBefore;
+  }
+}
+
+/**
+ * What the API does when the coordination revises the validated hours of a reviewed entry: the
+ * declared minutes never change; the validated ones become `validatedMinutes`, and the entry is
+ * approved, with no note, when they equal the declared ones, and adjusted, with the justification as
+ * its note, when they do not. The history gets one line, with the status and the minutes the entry
+ * had before, and the justification also when the entry goes back to approved.
+ */
+export function applyRevision(
+  store: BankStore,
+  entry: MemberHourEntryResponseDto,
+  validatedMinutes: number,
+  justification: string,
+): MemberHourEntryResponseDto {
+  const status =
+    validatedMinutes === entry.declaredMinutes
+      ? HourEntryStatus.approved
+      : HourEntryStatus.adjusted;
+  const revised: MemberHourEntryResponseDto = {
+    ...entry,
+    status,
+    validatedMinutes,
+    reviewNote: status === HourEntryStatus.adjusted ? justification : null,
+    reviewedAt: REVISED_AT,
+    reviewedById: ANA_ID,
+    updatedAt: REVISED_AT,
+  };
+  store.entries = store.entries.map((item) => (item.id === entry.id ? revised : item));
+
+  moveRevisionInSummary(store.summary, entry, revised);
+  const memberSummary = store.memberSummaries.get(entry.personId);
+  if (memberSummary !== undefined) moveRevisionInSummary(memberSummary, entry, revised);
+
+  store.members = store.members.map((row) =>
+    row.personId === entry.personId
+      ? { ...row, bankMinutes: row.bankMinutes + validatedMinutes - (entry.validatedMinutes ?? 0) }
+      : row,
+  );
+
+  const events = store.history.get(entry.id) ?? [];
+  store.history.set(entry.id, [
+    ...events,
+    {
+      id: nextEventId(entry.id, events.length),
+      hourEntryId: entry.id,
+      type: EVENT_OF[status],
+      actor: { id: ANA_ID, name: "Ana Paula Torres" },
+      createdAt: REVISED_AT,
+      fromMinutes: entry.validatedMinutes ?? 0,
+      toMinutes: validatedMinutes,
+      fromStatus: entry.status,
+      toStatus: status,
+      note: justification,
+    },
+  ]);
+
+  return revised;
 }
 
 /** Adds a new pending entry to the pending status and to its category of `summary`. */
@@ -473,14 +623,18 @@ export function bankHandlers(store: BankStore, spies: BankSpies = createBankSpie
 
     http.get("*/members/:id/hours", async ({ request, params }) => {
       const url = await record(request);
+      if (spies.memberGate !== null) await spies.memberGate;
       const personId = String(params.id);
       const summary = store.memberSummaries.get(personId);
       const row = store.members.find((item) => item.personId === personId);
       if (summary === undefined || row === undefined || row.member === null) {
         return apiError(404, "MEMBER_NOT_FOUND");
       }
+      // Every status, inside the period and the category asked, the newest day first.
+      const entries = entriesInFilter(store, url, personId).sort((a, b) =>
+        b.date.localeCompare(a.date),
+      );
       if (url.searchParams.has("category")) {
-        const entries = entriesInFilter(store, url, personId);
         const noteOf = (category: HourEntryCategory) =>
           summary.byCategory.find((total) => total.category === category)?.note ?? null;
         return HttpResponse.json({
@@ -490,7 +644,6 @@ export function bankHandlers(store: BankStore, spies: BankSpies = createBankSpie
           entries: { ...paginate(entries, url), total: entries.length },
         });
       }
-      const entries = store.entries.filter((entry) => entry.personId === personId);
       return HttpResponse.json({
         member: row.member,
         summary,
@@ -610,6 +763,23 @@ export function bankHandlers(store: BankStore, spies: BankSpies = createBankSpie
       if (entry === undefined) return apiError(409, "ENTRY_NOT_PENDING");
       const reviewed = applyReview(store, entry, HourEntryStatus.rejected, 0, body.reason);
       const { member: _member, ...response } = reviewed;
+      return HttpResponse.json(response);
+    }),
+
+    http.patch("*/hour-entries/:id/revise", async ({ request, params }) => {
+      await record(request);
+      const body = (await request.json()) as ReviseHourEntryDto;
+      const entry = store.entries.find((item) => item.id === String(params.id));
+      if (entry === undefined) return apiError(404, "HOUR_ENTRY_NOT_FOUND");
+      if (entry.personId === ANA_ID) return apiError(409, "SELF_REVIEW_NOT_ALLOWED");
+      if (entry.status === HourEntryStatus.pending) return apiError(409, "ENTRY_NOT_REVIEWED");
+      if (body.validatedMinutes === entry.validatedMinutes) {
+        return apiError(400, "VALIDATED_MINUTES_UNCHANGED", [
+          { field: "validatedMinutes", message: "must differ from the current validated minutes" },
+        ]);
+      }
+      const revised = applyRevision(store, entry, body.validatedMinutes, body.justification);
+      const { member: _member, ...response } = revised;
       return HttpResponse.json(response);
     }),
 

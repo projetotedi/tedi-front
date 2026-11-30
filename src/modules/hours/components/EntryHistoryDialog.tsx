@@ -34,6 +34,11 @@ interface EventText {
  * "Histórico do lançamento": the current status and the timeline of the entry, the newest first (the
  * API sends the oldest first), with who did what and when, and the justification or the reason. The
  * history cannot be edited nor deleted, which the dialog says. Mounted only while open.
+ *
+ * A revision of the validated hours of a reviewed entry (GUS-209) is a line like the first review:
+ * "ajustou de 2h para 3h" (the minutes before are the validated ones the entry had, 0h if it was
+ * rejected), or "validou 4h" when it goes back to its declared hours, and both carry the
+ * justification.
  */
 export function EntryHistoryDialog({
   entry,
@@ -76,7 +81,13 @@ export function EntryHistoryDialog({
             actor,
             hours: formatHours(event.toMinutes ?? entry.validatedMinutes ?? entry.declaredMinutes),
           }),
-          detail: t("history.statusDetail.approved"),
+          // The first validation has no note and says the status. An approval that comes from a
+          // revision of the validated hours (the entry went back to its declared hours, GUS-209)
+          // carries the justification, which the entry itself does not keep: only this line has it.
+          detail:
+            event.note === null
+              ? t("history.statusDetail.approved")
+              : t("history.details.justification", { note: event.note }),
         };
       case HourEntryEventType.rejected:
         return {

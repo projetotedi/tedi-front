@@ -276,6 +276,24 @@
         "other": "Outros"
       }
     },
+    "statement": {
+      "title": "Lançamentos do membro ({{count}})",
+      "titlePending": "Lançamentos do membro",
+      "caption": "Lançamentos do membro, com data, atividade, categoria, origem, horas declaradas e validadas e status",
+      "loading": "Carregando os lançamentos do membro…",
+      "empty": "Nenhum lançamento deste membro no período",
+      "error": "Não foi possível carregar os lançamentos do membro",
+      "forbidden": "Você não tem permissão para ver os lançamentos deste membro.",
+      "forbiddenScope": "Você só vê os lançamentos de membros do seu departamento.",
+      "summary": "Mostrando {{shown}} de {{total}} lançamentos",
+      "pagination": {
+        "nav": "Páginas dos lançamentos do membro",
+        "previous": "Página anterior",
+        "next": "Próxima página",
+        "page": "Página {{page}}"
+      },
+      "editLabel": "Editar horas do lançamento de {{date}}: {{activity}}"
+    },
     "states": {
       "error": "Não foi possível carregar o banco de horas",
       "errorDescription": "Verifique a conexão e tente de novo. Se o problema continuar, avise a coordenação.",
@@ -334,7 +352,12 @@
       "loggedBySelf": "Lançado pelo próprio membro em {{date}}",
       "loggedOnBehalf": "Lançado em nome do membro em {{date}}",
       "loggedByAttendance": "Registrado pela presença da aula em {{date}}",
-      "pendingSuffix": "pendente de validação"
+      "pendingSuffix": "pendente de validação",
+      "statusOn": {
+        "approved": "aprovado em {{date}}",
+        "adjusted": "ajustado em {{date}}",
+        "rejected": "rejeitado em {{date}}"
+      }
     }
   },
   "adjust": {
@@ -360,6 +383,27 @@
       "justificationRequired": "Escreva a justificativa.",
       "tooLong": "Use até {{max}} caracteres.",
       "generic": "Não foi possível salvar o ajuste. Tente de novo."
+    }
+  },
+  "revise": {
+    "title": "Editar horas do lançamento",
+    "currentValidated": "Validado atual",
+    "newValue": "Novo valor (horas)",
+    "previousJustification": "Justificativa anterior: “{{note}}”",
+    "previousReason": "Motivo da rejeição: “{{note}}”",
+    "justification": "Justificativa da correção",
+    "justificationHelp": "Obrigatória. Fica no histórico do lançamento. O membro a vê no extrato quando as horas validadas ficam diferentes das declaradas.",
+    "notice": "O valor declarado ({{declared}}) continua registrado. As horas validadas passam de {{from}} para {{to}}.",
+    "noticeBackToDeclared": "O valor declarado ({{declared}}) continua registrado. As horas validadas passam de {{from}} para {{declared}}, iguais ao declarado, e o lançamento volta a Aprovado.",
+    "noticeCurrentOnly": "O valor declarado ({{declared}}) continua registrado. As horas validadas, hoje {{current}}, só mudam quando você salvar.",
+    "submit": "Salvar alteração",
+    "success": "Horas validadas corrigidas",
+    "successDescription": "{{name}}: validado de {{from}} para {{to}}.",
+    "viewHistory": "Ver histórico",
+    "errors": {
+      "validatedUnchanged": "O novo valor precisa ser diferente do validado atual.",
+      "entryGone": "Este lançamento foi removido ou estornado. A lista foi atualizada.",
+      "generic": "Não foi possível salvar a alteração. Tente de novo."
     }
   },
   "reject": {

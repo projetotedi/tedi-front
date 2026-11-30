@@ -158,6 +158,102 @@ describe("EntryHistoryDialog", () => {
     expect(timeline()[0]).toEqual(["16/03 · 10:15", ...lines]);
   });
 
+  describe("a revision of the validated hours of a reviewed entry", () => {
+    const REVISION = "Erro de digitação: foram 3h, não 2h.";
+
+    it.each([
+      [
+        "an adjusted entry that changes again: from the validated hours it had",
+        reviewEvent({
+          fromMinutes: 120,
+          toMinutes: 180,
+          fromStatus: HourEntryStatus.adjusted,
+          toStatus: HourEntryStatus.adjusted,
+          note: REVISION,
+        }),
+        ["Ana Paula Torres ajustou de 2h para 3h", `Justificativa: “${REVISION}”`],
+      ],
+      [
+        "an approved entry that is adjusted",
+        reviewEvent({
+          fromMinutes: 240,
+          toMinutes: 120,
+          fromStatus: HourEntryStatus.approved,
+          toStatus: HourEntryStatus.adjusted,
+          note: REVISION,
+        }),
+        ["Ana Paula Torres ajustou de 4h para 2h", `Justificativa: “${REVISION}”`],
+      ],
+      [
+        "a rejected entry that is reopened: it had 0h",
+        reviewEvent({
+          fromMinutes: 0,
+          toMinutes: 120,
+          fromStatus: HourEntryStatus.rejected,
+          toStatus: HourEntryStatus.adjusted,
+          note: REVISION,
+        }),
+        ["Ana Paula Torres ajustou de 0h para 2h", `Justificativa: “${REVISION}”`],
+      ],
+      [
+        "an entry that goes back to its declared hours: approved, with the justification and not the status",
+        reviewEvent({
+          type: HourEntryEventType.approved,
+          fromMinutes: 120,
+          toMinutes: 240,
+          fromStatus: HourEntryStatus.adjusted,
+          toStatus: HourEntryStatus.approved,
+          note: REVISION,
+        }),
+        ["Ana Paula Torres validou 4h", `Justificativa: “${REVISION}”`],
+      ],
+    ])("writes %s", async (_case, event, lines) => {
+      await renderBankUi(
+        <EntryHistoryDialog entry={ADJUSTED} memberName="Beatriz Nunes" onClose={vi.fn()} />,
+        { store: storeWithHistory([event]) },
+      );
+
+      await screen.findByRole("list", { name: "Linha do tempo" });
+      expect(timeline()[0]).toEqual(["16/03 · 10:15", ...lines]);
+    });
+
+    it("keeps the first review and the revision as two lines, the newest first", async () => {
+      await renderBankUi(
+        <EntryHistoryDialog entry={ADJUSTED} memberName="Beatriz Nunes" onClose={vi.fn()} />,
+        {
+          store: storeWithHistory([
+            reviewEvent({}),
+            reviewEvent({
+              id: "0197a000-0000-7000-8000-000000ee003",
+              createdAt: "2026-03-17T14:30:00.000Z",
+              fromMinutes: 120,
+              toMinutes: 240,
+              fromStatus: HourEntryStatus.adjusted,
+              toStatus: HourEntryStatus.approved,
+              type: HourEntryEventType.approved,
+              note: REVISION,
+            }),
+          ]),
+        },
+      );
+
+      await screen.findByRole("list", { name: "Linha do tempo" });
+      expect(timeline()).toEqual([
+        ["17/03 · 11:30", "Ana Paula Torres validou 4h", `Justificativa: “${REVISION}”`],
+        [
+          "16/03 · 10:15",
+          "Ana Paula Torres ajustou de 4h para 2h",
+          `Justificativa: “${JUSTIFICATION}”`,
+        ],
+        [
+          "14/03 · 18:42",
+          "Beatriz Nunes lançou 4h em Planejamento",
+          "Status: pendente de validação",
+        ],
+      ]);
+    });
+  });
+
   it.each([
     [
       "created, with no minutes nor status",

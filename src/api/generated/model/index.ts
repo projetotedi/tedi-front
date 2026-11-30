@@ -217,6 +217,7 @@ export * from "./rejectMemberRegistrationDto.ts";
 export * from "./relatedCourseResponseDto.ts";
 export * from "./replaceCourseLessonPlansDto.ts";
 export * from "./rescheduleLessonDto.ts";
+export * from "./reviseHourEntryDto.ts";
 export * from "./role.ts";
 export * from "./rollCallEnrollmentResponseDto.ts";
 export * from "./scope.ts";

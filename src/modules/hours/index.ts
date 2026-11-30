@@ -10,7 +10,10 @@ registerModuleLocales("hours", { "pt-BR": ptBR, "en-US": enUS });
  *
  * GUS-165 brings the screens of the coordination and of the board: "Banco de horas" (`/hours`) and
  * "Validação de horas" (`/hours/review`), with their routes and their items in the group Horas of
- * the menu.
+ * the menu. GUS-209 adds to the view of a member of Banco de horas "Lançamentos do membro", every
+ * entry of hers in the month, with a pencil ✏️ on each row for who reviews hours: it corrects the
+ * validated hours of the entry (`PATCH /hour-entries/:id/revise`). It is part of the page, so nothing
+ * of it is exported.
  *
  * GUS-163 brings the hours of the person. An entry belongs to the person (`hours → people` in the
  * back), so the screens of the other modules never import this one: they declare a slot and `app/`

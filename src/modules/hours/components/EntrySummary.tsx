@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 
 import {
   HourEntryOrigin,
+  HourEntryStatus,
   type HourEntryResponseDto,
   type MemberHourEntryResponseDto,
 } from "@api/generated/model";
@@ -68,4 +69,21 @@ export function loggedByText(
       return exhaustive;
     }
   }
+}
+
+/**
+ * When a reviewed entry was reviewed, or last had its hours revised, with the status it was left in:
+ * "aprovado em 16/03" (`reviewedAt`, in the time zone of the browser). `null` for a pending entry,
+ * which was not reviewed, and for one that carries no date.
+ */
+export function reviewedOnText(
+  entry: Pick<HourEntryResponseDto, "status" | "reviewedAt">,
+  t: TFunction<"hours">,
+  locale: string,
+): string | null {
+  if (entry.status === HourEntryStatus.pending || entry.reviewedAt === null) return null;
+
+  return t(`review.entrySummary.statusOn.${entry.status}`, {
+    date: formatInstantDay(entry.reviewedAt, locale),
+  });
 }
