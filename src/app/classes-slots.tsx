@@ -3,6 +3,16 @@ import { NewAssignmentButton } from "@modules/assignments";
 import type { ClassesRouteSlots } from "@modules/classes";
 import { ClassLessonsCard, GenerateLessonsButton, NewLessonButton } from "@modules/lessons";
 
+/** A turma recebe alocação: planejada ou em andamento, e não arquivada (`isActiveClass` da API, GUS-178). */
+function isClassTakingAssignments(
+  classDetail: Pick<ClassDetailDto, "status" | "archivedAt">,
+): boolean {
+  return (
+    classDetail.archivedAt === null &&
+    (classDetail.status === ClassStatus.planned || classDetail.status === ClassStatus.in_progress)
+  );
+}
+
 /**
  * O que as telas do `classes` pedem a outros módulos. `classes` não importa `lessons` (módulo é
  * caixa fechada, e pelo domínio a aula depende da turma), então o que uma tela dele mostra que é de
@@ -22,16 +32,6 @@ import { ClassLessonsCard, GenerateLessonsButton, NewLessonButton } from "@modul
  * - o card "Aulas da turma" (GUS-157), do `lessons`, pela turma da rota. A coluna Professor dele já
  *   lê o professor confirmado (`teacher`), então mostra a alocação sem recarregar.
  */
-/** A turma recebe alocação: planejada ou em andamento, e não arquivada (`isActiveClass` da API, GUS-178). */
-function isClassTakingAssignments(
-  classDetail: Pick<ClassDetailDto, "status" | "archivedAt">,
-): boolean {
-  return (
-    classDetail.archivedAt === null &&
-    (classDetail.status === ClassStatus.planned || classDetail.status === ClassStatus.in_progress)
-  );
-}
-
 export const classesRouteSlots: ClassesRouteSlots = {
   renderLessonActions: (classDetail, { editClassAction, onEditClass }) => (
     <>
