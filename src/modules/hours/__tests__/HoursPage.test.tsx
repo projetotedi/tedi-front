@@ -24,6 +24,7 @@ import {
   createBankStore,
   queueRequests,
   requestsTo,
+  withMemberStatement,
   withNote,
   type BankStore,
 } from "./bank-handlers";
@@ -1697,5 +1698,262 @@ describe("HoursPage: + Lançar horas in the view of a member", () => {
     const queue = screen.getByRole("table", { name: /^Lançamentos pendentes de validação, com/ });
     expect(await within(queue).findByText("16/03")).toBeInTheDocument();
     expect(router.state.location).toBe(location);
+  });
+});
+
+describe("HoursPage: Lançamentos do membro in the view of a member", () => {
+  const STATEMENT = /^Lançamentos do membro, com/;
+  const statementTable = () => screen.findByRole("table", { name: STATEMENT });
+
+  function storeWithStatement(scope: "all" | "department" = "all"): BankStore {
+    return withMemberStatement(createBankStore(scope));
+  }
+
+  /** The text of each of the four totals. */
+  function totalsText(): (string | null)[] {
+    return within(screen.getByRole("list", { name: "Totais do período" }))
+      .getAllByRole("listitem")
+      .map((item) => item.textContent);
+  }
+
+  function cellsOf(table: HTMLElement, date: string): string[] {
+    return within(within(table).getByRole("row", { name: new RegExp(`^${date}`) }))
+      .getAllByRole("cell")
+      .map((cell) => cell.textContent ?? "");
+  }
+
+  /** Revises 06/03 (approved, 4h) to 2h from the pencil of its row, which leaves the toast. */
+  async function reviseApprovedEntry(user: UserEvent, table: HTMLElement) {
+    await user.click(
+      within(table).getByRole("button", { name: /^Editar horas do lançamento de 06\/03:/ }),
+    );
+    const dialog = await screen.findByRole("dialog", { name: "Editar horas do lançamento" });
+    const newValue = within(dialog).getByRole("textbox", { name: /Novo valor/ });
+    await user.clear(newValue);
+    await user.type(newValue, "2h");
+    await user.type(
+      within(dialog).getByRole("textbox", { name: /Justificativa da correção/ }),
+      "Erro de digitação.",
+    );
+    await user.click(within(dialog).getByRole("button", { name: "Salvar alteração" }));
+    await screen.findByText("Horas validadas corrigidas");
+  }
+
+  it("shows the table after the queue of pending entries, as the last block of the view", async () => {
+    await renderHoursPage({ route: BEATRIZ_VIEW, store: storeWithStatement() });
+    const queue = await screen.findByRole("table", {
+      name: /^Lançamentos pendentes de validação, com/,
+    });
+    const statement = await statementTable();
+    await within(statement).findByText("06/03");
+
+    expect(screen.getByText("Lançamentos do membro (7)")).toBeInTheDocument();
+    expect(
+      queue.compareDocumentPosition(statement) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      screen
+        .getAllByRole("region", { name: /^Lançamentos/ })
+        .map((region) => region.getAttribute("aria-labelledby"))
+        .map((id) => document.getElementById(id ?? "")?.textContent),
+    ).toEqual(["Lançamentos pendentes de validação (2)", "Lançamentos do membro (7)"]);
+  });
+
+  it("keeps the queue and the table of the member apart for React: no two siblings share a key", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      await renderHoursPage({ route: BEATRIZ_VIEW, store: storeWithStatement() });
+      const statement = await statementTable();
+      await within(statement).findByText("06/03");
+      await screen.findByText("Lançamentos pendentes de validação (2)");
+
+      expect(error.mock.calls.filter(([message]) => String(message).includes("same key"))).toEqual(
+        [],
+      );
+    } finally {
+      error.mockRestore();
+    }
+  });
+
+  it("does not show the table in the view of everyone, and asks nothing of a member", async () => {
+    const spies = createBankSpies();
+    await renderHoursPage({ spies });
+    await within(await membersTable()).findByText("Beatriz Nunes");
+
+    expect(screen.queryByRole("table", { name: STATEMENT })).not.toBeInTheDocument();
+    expect(screen.queryByText(/^Lançamentos do membro/)).not.toBeInTheDocument();
+    expect(requestsTo(spies, "GET", `/members/${BEATRIZ_ID}/hours`)).toEqual([]);
+  });
+
+  it("lists every entry of the member in the month of the page, with the pencil on each row for the coordination", async () => {
+    await renderHoursPage({ route: BEATRIZ_VIEW, store: storeWithStatement() });
+    const statement = await statementTable();
+    await within(statement).findByText("06/03");
+
+    expect(
+      within(statement)
+        .getAllByRole("columnheader")
+        .map((cell) => cell.textContent),
+    ).toEqual([
+      "Data",
+      "Atividade",
+      "Categoria",
+      "Origem",
+      "Declarado",
+      "Validado",
+      "Status",
+      "Ações",
+    ]);
+    expect(
+      within(statement)
+        .getAllByRole("row")
+        .slice(1)
+        .map((row) => within(row).getAllByRole("cell")[6].textContent),
+    ).toEqual([
+      "Pendente",
+      "Aprovado",
+      "Aprovado",
+      "Rejeitado",
+      "Ajustado",
+      "Aprovado",
+      "Pendente",
+    ]);
+    expect(within(statement).getAllByRole("button", { name: /^Editar horas/ })).toHaveLength(7);
+  });
+
+  it("asks the hours of the member for the month and the category of the page, a page of 20", async () => {
+    const spies = createBankSpies();
+    await renderHoursPage({
+      route: `${BEATRIZ_VIEW}&category=planning`,
+      store: storeWithStatement(),
+      spies,
+    });
+    const statement = await statementTable();
+    await within(statement).findByText("07/03");
+
+    const read = requestsTo(spies, "GET", `/members/${BEATRIZ_ID}/hours`)
+      .filter((request) => request.url.searchParams.get("limit") === "20")
+      .at(-1)?.url.searchParams;
+    expect(read?.get("from")).toBe("2026-03-01");
+    expect(read?.get("to")).toBe("2026-03-31");
+    expect(read?.get("page")).toBe("1");
+    expect(read?.get("category")).toBe("planning");
+    expect(screen.getByText("Lançamentos do membro (3)")).toBeInTheDocument();
+  });
+
+  it("follows the month: another period lists the entries of that month, from the first page", async () => {
+    const user = userEvent.setup();
+    await renderHoursPage({ route: BEATRIZ_VIEW, store: storeWithStatement() });
+    const statement = await statementTable();
+    await within(statement).findByText("06/03");
+
+    await user.click(screen.getByRole("button", { name: /Período/ }));
+    await user.click(await screen.findByRole("option", { name: "Fevereiro/2026" }));
+
+    await waitFor(() => expect(screen.getByText("Lançamentos do membro (1)")).toBeInTheDocument());
+    const february = await statementTable();
+    expect(cellsOf(february, "02/02")).toEqual([
+      "02/02",
+      "Aula de lógica",
+      "Aula",
+      "Automático",
+      "4h",
+      "4h",
+      "Aprovado",
+      "✏️",
+    ]);
+  });
+
+  it("shows the director the table with no column Ações and no pencil, in her department", async () => {
+    await renderHoursPage({
+      route: BEATRIZ_VIEW,
+      user: director(),
+      store: storeWithStatement("department"),
+    });
+    const statement = await statementTable();
+    await within(statement).findByText("06/03");
+
+    expect(
+      within(statement)
+        .getAllByRole("columnheader")
+        .map((cell) => cell.textContent),
+    ).not.toContain("Ações");
+    expect(within(statement).getAllByRole("row")).toHaveLength(8);
+    expect(within(statement).queryByRole("button")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Editar horas/ })).not.toBeInTheDocument();
+  });
+
+  it("updates the row, the totals and the hours of the member after a correction, with no reload", async () => {
+    const user = userEvent.setup();
+    const spies = createBankSpies();
+    await renderHoursPage({ route: BEATRIZ_VIEW, store: storeWithStatement(), spies });
+    const totals = await screen.findByRole("list", { name: "Totais do período" });
+    await within(totals).findByText("46h");
+    const statement = await statementTable();
+    await within(statement).findByText("06/03");
+    expect(totalsText()).toEqual([
+      "Total de horas lançadas46h",
+      "Horas validadas36h",
+      "Pendentes de validação8h",
+      "Ajustadas / rejeitadas2h",
+    ]);
+    expect(cellsOf(statement, "06/03").slice(4, 7)).toEqual(["4h", "4h", "Aprovado"]);
+    const readsBefore = requestsTo(spies, "GET", `/members/${BEATRIZ_ID}/hours`).length;
+
+    await reviseApprovedEntry(user, statement);
+
+    await waitFor(() =>
+      expect(totalsText()).toEqual([
+        "Total de horas lançadas46h",
+        "Horas validadas34h",
+        "Pendentes de validação8h",
+        "Ajustadas / rejeitadas4h",
+      ]),
+    );
+    expect(screen.getByRole("list", { name: "Totais do período" })).toBe(totals);
+    expect(cellsOf(statement, "06/03").slice(4, 7)).toEqual(["4h", "2h", "Ajustado"]);
+    // The two reads of the member on the screen were asked again: her totals (one entry) and her statement.
+    const reads = requestsTo(spies, "GET", `/members/${BEATRIZ_ID}/hours`).slice(readsBefore);
+    expect(reads.map((read) => read.url.searchParams.get("limit")).sort()).toEqual(["1", "20"]);
+    expect(requestsTo(spies, "PATCH", "/revise")).toHaveLength(1);
+  });
+
+  it("opens the correction of a pending entry as the adjustment of the queue, and the queue and the table both say it was adjusted", async () => {
+    const user = userEvent.setup();
+    await renderHoursPage({ route: BEATRIZ_VIEW, store: storeWithStatement() });
+    const statement = await statementTable();
+    await within(statement).findByText("14/03");
+    expect(await screen.findByText("Lançamentos pendentes de validação (2)")).toBeInTheDocument();
+
+    await user.click(
+      within(statement).getByRole("button", { name: /^Editar horas do lançamento de 14\/03:/ }),
+    );
+    const dialog = await screen.findByRole("dialog", { name: "Ajustar lançamento" });
+    await user.type(within(dialog).getByRole("textbox", { name: /Novo valor/ }), "2h");
+    await user.type(within(dialog).getByRole("textbox", { name: /Justificativa/ }), "Em dupla.");
+    await user.click(within(dialog).getByRole("button", { name: "Salvar ajuste" }));
+
+    expect(await screen.findByText("Lançamento ajustado")).toBeInTheDocument();
+    expect(await screen.findByText("Lançamentos pendentes de validação (1)")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(cellsOf(statement, "14/03").slice(4, 7)).toEqual(["4h", "2h", "Ajustado"]),
+    );
+  });
+
+  it("closes the toast of Ver histórico when the view goes back to Todos", async () => {
+    const user = userEvent.setup();
+    await renderHoursPage({ route: BEATRIZ_VIEW, store: storeWithStatement() });
+    const statement = await statementTable();
+    await within(statement).findByText("06/03");
+    await reviseApprovedEntry(user, statement);
+    const region = screen.getByRole("region", { name: "Notificações" });
+    expect(await within(region).findByRole("button", { name: "Ver histórico" })).toBeVisible();
+
+    await user.click(within(viewGroup()).getByRole("button", { name: "Todos" }));
+
+    await waitFor(() =>
+      expect(screen.queryByText("Horas validadas corrigidas")).not.toBeInTheDocument(),
+    );
+    expect(screen.queryByRole("button", { name: "Ver histórico" })).not.toBeInTheDocument();
   });
 });

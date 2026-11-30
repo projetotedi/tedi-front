@@ -369,7 +369,7 @@ export function PendingEntriesTable({ filter }: PendingEntriesTableProps): React
         <AdjustEntryDialog
           entry={dialog.entry}
           onClose={() => setDialog(null)}
-          onAdjusted={onAdjusted}
+          onSaved={onAdjusted}
           onStale={onStale}
         />
       ) : null}

@@ -13,6 +13,7 @@ import { ExportHoursButton } from "../components/ExportHoursButton";
 import { HoursTotals } from "../components/HoursTotals";
 import { LogHoursForMemberButton } from "../components/LogHoursForMemberButton";
 import { MemberHoursTable } from "../components/MemberHoursTable";
+import { MemberStatementTable } from "../components/MemberStatementTable";
 import { PendingEntriesTable } from "../components/PendingEntriesTable";
 import { useBankParams } from "../hooks/useBankParams";
 import { usePeriodOptions } from "../hooks/usePeriodOptions";
@@ -32,6 +33,13 @@ const MEMBERS_PAGE_SIZE = 20;
  * the entries of that category (`category` of each read). With Todas no read sends it, so the read
  * of the member keeps sharing its cache with the sheet of the member. The options of the Período and
  * the export do not take it (C1 of GUS-177: the CSV has every category).
+ *
+ * The view of a member ends with the queue of her pending entries and, after it, "Lançamentos do
+ * membro" (GUS-209, `MemberStatementTable`): every entry of hers in the period, of any status, with a
+ * pencil ✏️ on each row for who reviews hours, which corrects the validated hours of the entry. Both
+ * follow the period and the category of the page, and both are keyed by them and by the member, so
+ * a dialog open on one never outlives a change of the view (the keys differ by a prefix: siblings
+ * with the same key are duplicated or omitted by React).
  *
  * In the view of a member, "+ Lançar horas" (GUS-192, `LogHoursForMemberButton`) comes before the
  * export, on the right of the row of the filters, only while the last read of the member succeeded:
@@ -126,6 +134,13 @@ export function HoursPage(): ReactElement {
         <PendingEntriesTable
           key={`${from}|${to}|${personId}|${category ?? ""}`}
           filter={{ from, to, personId, ...categoryParam }}
+        />
+        <MemberStatementTable
+          key={`statement|${from}|${to}|${personId}|${category ?? ""}`}
+          memberId={personId}
+          from={from}
+          to={to}
+          category={category}
         />
       </>
     );

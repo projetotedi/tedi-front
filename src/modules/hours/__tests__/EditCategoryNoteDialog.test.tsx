@@ -515,7 +515,9 @@ describe("EditCategoryNoteDialog", () => {
 
     await user.click(save(dialog));
 
-    await waitFor(() => expect(held).toBe(1));
+    // Two reads of the member are on the screen: her totals and categories and, since GUS-209, her
+    // statement (Lançamentos do membro). The note invalidates the prefix of both.
+    await waitFor(() => expect(held).toBe(2));
     expect(noteBodies(spies)).toHaveLength(1);
     await waitFor(() => expect(save(dialog)).toHaveAttribute("aria-disabled", "true"));
     expect(screen.getByRole("dialog", { name: "Observação de Planejamento" })).toBeInTheDocument();

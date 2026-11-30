@@ -38,7 +38,15 @@ export const ENTRY_1403_ID = id("1403");
 export const ENTRY_0202_ID = id("202");
 export const ENTRY_0302_ID = id("302");
 export const ENTRY_0303_ID = id("303");
+/** The entries of Beatriz that the coordination already reviewed, one of each kind (GUS-209). */
+export const ENTRY_0603_ID = id("603");
+export const ENTRY_0703_ID = id("703");
+export const ENTRY_0803_ID = id("803");
+export const ENTRY_1003_ID = id("1003");
+export const ENTRY_1103_ID = id("1103");
 export const OWN_ENTRY_ID = id("a0010316");
+/** An entry of the coordinator herself that was already reviewed, which she cannot revise (GUS-209). */
+export const OWN_REVIEWED_ENTRY_ID = id("a0010310");
 /** The entry the screen logs on behalf of a member, on 16/03 (GUS-192). */
 export const LOGGED_ENTRY_ID = id("1603");
 
@@ -75,6 +83,7 @@ function ref(
   return { id: personId, name, department };
 }
 
+export const ANA = ref(ANA_ID, "Ana Paula Torres", null);
 export const BEATRIZ = ref(BEATRIZ_ID, "Beatriz Nunes", TECNOLOGIA);
 export const RAFAEL = ref(RAFAEL_ID, "Rafael Souza", COMUNICACAO);
 export const CARLA = ref(CARLA_ID, "Carla Mendes", PEDAGOGIA);
@@ -312,17 +321,113 @@ export function buildReviewedEntries(): MemberHourEntryResponseDto[] {
   ];
 }
 
+/**
+ * The entries of Beatriz in March that the coordination already reviewed, one of each kind it can
+ * revise (GUS-209): approved by hand, adjusted with its note, rejected with its reason, an hour of
+ * the attendance, and an approved one linked to a lesson that was cancelled afterwards. They are not
+ * in `createBankStore`, which the totals and the lists of the other screens are worked out from: a
+ * test of the statement of the member adds them (`withMemberStatement`).
+ */
+export function buildMemberStatementEntries(): MemberHourEntryResponseDto[] {
+  return [
+    buildEntry({
+      id: ENTRY_0603_ID,
+      date: "2026-03-06",
+      activity: "Organização do material da feira",
+      category: HourEntryCategory.event,
+      createdAt: "2026-03-06T18:00:00.000Z",
+      status: HourEntryStatus.approved,
+      validatedMinutes: 240,
+      reviewedAt: "2026-03-07T12:00:00.000Z",
+      reviewedById: ANA_ID,
+    }),
+    buildEntry({
+      id: ENTRY_0703_ID,
+      date: "2026-03-07",
+      activity: "Planejamento do módulo de redes",
+      createdAt: "2026-03-07T18:00:00.000Z",
+      status: HourEntryStatus.adjusted,
+      validatedMinutes: 150,
+      reviewNote: "Parte do tempo foi de estudo individual.",
+      reviewedAt: "2026-03-08T12:00:00.000Z",
+      reviewedById: ANA_ID,
+    }),
+    buildEntry({
+      id: ENTRY_0803_ID,
+      date: "2026-03-08",
+      activity: "Atendimento aos alunos (repetido)",
+      category: HourEntryCategory.support,
+      declaredMinutes: 120,
+      createdAt: "2026-03-08T18:00:00.000Z",
+      status: HourEntryStatus.rejected,
+      validatedMinutes: 0,
+      reviewNote: "Lançamento repetido do dia 07/03.",
+      reviewedAt: "2026-03-09T12:00:00.000Z",
+      reviewedById: ANA_ID,
+    }),
+    buildEntry({
+      id: ENTRY_1003_ID,
+      date: "2026-03-10",
+      activity: "Aula de lógica de programação",
+      category: HourEntryCategory.lesson,
+      declaredMinutes: 120,
+      origin: HourEntryOrigin.attendance,
+      createdAt: "2026-03-10T15:00:00.000Z",
+      status: HourEntryStatus.approved,
+      validatedMinutes: 120,
+      reviewedAt: "2026-03-10T15:00:00.000Z",
+      reviewedById: ANA_ID,
+    }),
+    buildEntry({
+      id: ENTRY_1103_ID,
+      date: "2026-03-11",
+      activity: "Monitoria da aula de robótica",
+      category: HourEntryCategory.support,
+      declaredMinutes: 120,
+      classId: id("c001"),
+      lessonId: id("e001"),
+      lessonCancelled: true,
+      createdAt: "2026-03-11T18:00:00.000Z",
+      status: HourEntryStatus.approved,
+      validatedMinutes: 120,
+      reviewedAt: "2026-03-12T12:00:00.000Z",
+      reviewedById: ANA_ID,
+    }),
+  ];
+}
+
 /** A pending entry of the coordinator herself: she cannot review it (SELF_REVIEW_NOT_ALLOWED). */
 export function buildOwnEntry(): MemberHourEntryResponseDto {
   return buildEntry({
     id: OWN_ENTRY_ID,
     personId: ANA_ID,
-    member: ref(ANA_ID, "Ana Paula Torres", null),
+    member: ANA,
     date: "2026-03-16",
     activity: "Reunião com a direção",
     category: HourEntryCategory.management,
     declaredMinutes: 120,
     createdAt: "2026-03-16T12:00:00.000Z",
+  });
+}
+
+/**
+ * An approved entry of the coordinator herself, from before: she cannot revise its hours either
+ * (SELF_REVIEW_NOT_ALLOWED), whoever approved it.
+ */
+export function buildOwnReviewedEntry(): MemberHourEntryResponseDto {
+  return buildEntry({
+    id: OWN_REVIEWED_ENTRY_ID,
+    personId: ANA_ID,
+    member: ANA,
+    date: "2026-03-09",
+    activity: "Reunião com a direção da escola",
+    category: HourEntryCategory.management,
+    declaredMinutes: 120,
+    createdAt: "2026-03-09T12:00:00.000Z",
+    status: HourEntryStatus.approved,
+    validatedMinutes: 120,
+    reviewedAt: "2026-03-10T12:00:00.000Z",
+    reviewedById: MARCOS_ID,
   });
 }
 
