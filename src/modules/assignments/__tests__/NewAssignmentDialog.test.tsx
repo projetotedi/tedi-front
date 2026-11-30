@@ -34,6 +34,7 @@ import {
   LESSON_NOT_FOUND_ERROR,
   LESSON_OPTION,
   LESSON_TITLE,
+  listActiveClassesHandler,
   listLessonsHandler,
   listMembersHandler,
   MEMBER_ID,
@@ -390,6 +391,32 @@ describe("NewAssignmentDialog", () => {
       await user.click(classSelect());
 
       expect(optionLabels()).toEqual([CLASS_NAME, OTHER_CLASS_NAME]);
+    });
+
+    it("offers only the classes that take assignments, planned or in progress and not archived (GUS-204)", async () => {
+      const onClasses = vi.fn();
+      server.use(listActiveClassesHandler({ activeIds: [CLASS_ID], onCall: onClasses }));
+      const user = userEvent.setup();
+      await renderDialog();
+
+      await user.click(classSelect());
+
+      expect(optionLabels()).toEqual([CLASS_NAME]);
+      expect(onClasses).toHaveBeenCalledWith({
+        status: "planned,in_progress",
+        archived: "false",
+        limit: 100,
+      });
+    });
+
+    it("offers no class when none of the classes of the lessons is active (GUS-204)", async () => {
+      server.use(listActiveClassesHandler({ activeIds: [] }));
+      const user = userEvent.setup();
+      await renderDialog();
+
+      await user.click(classSelect());
+
+      expect(screen.queryAllByRole("option")).toEqual([]);
     });
 
     describe("the day the classes start from", () => {

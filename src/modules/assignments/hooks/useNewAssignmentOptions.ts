@@ -1,8 +1,9 @@
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
+import { useListClasses } from "@api/generated/classes/classes";
 import { useListLessons } from "@api/generated/lessons/lessons";
-import { MemberStatus } from "@api/generated/model";
+import { ClassStatus, MemberStatus } from "@api/generated/model";
 import { useListMembers } from "@api/generated/people/people";
 import type { SelectOption } from "@shared/ui";
 
@@ -16,6 +17,9 @@ import { todayIsoDate } from "../lib/format";
 
 /** How many items each query asks for: the biggest page the API gives. The form has no search (F4). */
 const OPTIONS_LIMIT = 100;
+
+/** The statuses of a class that takes assignments (`isActiveClass` of the API, GUS-178). */
+const ACTIVE_CLASS_STATUSES = `${ClassStatus.planned},${ClassStatus.in_progress}`;
 
 /** What a select of the form needs to know about the query that feeds it. */
 export interface OptionsState {
@@ -70,26 +74,38 @@ export function useAssignableMemberOptions({ enabled }: OptionsQueryOptions): Op
  * is one with no lesson ahead. Only this body changes when `listClasses` exists.
  */
 export function useAssignableClassOptions({ enabled }: OptionsQueryOptions): OptionsState {
-  const query = useListLessons(
+  const lessonsQuery = useListLessons(
     { from: todayIsoDate(), limit: OPTIONS_LIMIT },
     { query: { enabled } },
   );
-  const lessons = query.data?.data;
-  const options = useMemo(() => toClassOptions(lessons ?? []), [lessons]);
+  // GUS-204: only a class that takes assignments (planned or in progress, not archived) is offered,
+  // and so are its lessons only; the API refuses the others with 409 CLASS_NOT_ACTIVE. `GET
+  // /lessons` does not say the status of the class, so the active classes are asked apart.
+  const classesQuery = useListClasses(
+    { status: ACTIVE_CLASS_STATUSES, archived: false, limit: OPTIONS_LIMIT },
+    { query: { enabled } },
+  );
+  const lessons = lessonsQuery.data?.data;
+  const activeClasses = classesQuery.data?.data;
+  const options = useMemo(() => {
+    const activeIds = new Set((activeClasses ?? []).map((schoolClass) => schoolClass.id));
+    return toClassOptions((lessons ?? []).filter((lesson) => activeIds.has(lesson.class.id)));
+  }, [lessons, activeClasses]);
 
   return {
     options,
-    isPending: enabled && query.isPending,
-    isError: query.isError,
-    refetch: query.refetch,
+    isPending: enabled && (lessonsQuery.isPending || classesQuery.isPending),
+    isError: lessonsQuery.isError || classesQuery.isError,
+    refetch: async () => {
+      const [lessonsResult, classesResult] = await Promise.all([
+        lessonsQuery.refetch(),
+        classesQuery.refetch(),
+      ]);
+      return { isError: lessonsResult.isError || classesResult.isError };
+    },
   };
 }
 
-/**
- * The lessons the form offers for the class: all of them, past ones included (the allocation of a
- * lesson that already happened is the record the hours need, A12), without the cancelled ones. It
- * asks nothing while there is no class, and it asks again when the class changes.
- */
 export function useClassLessonOptions(
   classId: string,
   { enabled = true }: Partial<OptionsQueryOptions> = {},
