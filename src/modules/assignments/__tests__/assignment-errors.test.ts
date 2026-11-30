@@ -25,6 +25,7 @@ describe("toCreateAssignmentError", () => {
       ["DUPLICATE_ROLE_IN_LESSON", "duplicateRole"],
       ["LESSON_TEACHER_TAKEN", "teacherTaken"],
       ["LESSON_CANCELLED", "lessonCancelled"],
+      ["CLASS_NOT_ACTIVE", "classNotActive"],
       ["MEMBER_INACTIVE", "memberInactive"],
     ])("%s is the warning %s", (code, warning) => {
       expect(toCreateAssignmentError(apiError(409, code), FORM_FIELDS)).toEqual({

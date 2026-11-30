@@ -16,6 +16,7 @@ import { MemberDetailHeader } from "../components/MemberDetailHeader";
 import { MemberRecordCard } from "../components/MemberRecordCard";
 import {
   isActiveApprovedMember,
+  isActiveMember,
   isMemberForbidden,
   isMemberId,
   isMemberNotFound,
@@ -75,8 +76,14 @@ function MemberNotFound(): ReactElement {
 
 type OpenDialog = "edit" | "deactivate";
 
-/** What the actions of other modules get of the member: the id and the name, and nothing of the registration. */
-export type MemberActionsTarget = Pick<MemberDetailResponseDto, "id" | "name">;
+/**
+ * What the actions of other modules get of the member: the id, the name and whether she is active
+ * (`isActiveMember`, GUS-204: an action the API refuses for an inactive member is not drawn), and
+ * nothing else of the registration.
+ */
+export type MemberActionsTarget = Pick<MemberDetailResponseDto, "id" | "name"> & {
+  active: boolean;
+};
 
 /**
  * The blocks and the actions of other modules on the sheet, the blocks by the id of the member
@@ -149,7 +156,11 @@ function MemberDetailView({
                 {t("member.actions.edit")}
               </Button>
             ) : null}
-            {slots.renderActions({ id: member.id, name: member.name })}
+            {slots.renderActions({
+              id: member.id,
+              name: member.name,
+              active: isActiveMember(member),
+            })}
           </>
         }
       />

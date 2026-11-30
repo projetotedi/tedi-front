@@ -12,9 +12,10 @@ import i18n from "@shared/i18n";
 import { toast, ToastProvider } from "@shared/ui";
 
 import "../index";
-import { buildMeUser, meHandler } from "./handlers";
+import { buildMeUser, listActiveClassesHandler, meHandler } from "./handlers";
 
-export const server = setupServer();
+/** By default every class of the fixtures takes assignments (GUS-204); a test narrows it with `server.use`. */
+export const server = setupServer(listActiveClassesHandler());
 
 /** The time zone of the people who use the system. The suite runs in it, whatever the machine. */
 const TEST_TIME_ZONE = "America/Sao_Paulo";

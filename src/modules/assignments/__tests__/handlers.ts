@@ -391,6 +391,13 @@ export const LESSON_CANCELLED_ERROR: ApiErrorOptions = {
   message: "A cancelled lesson takes no assignments.",
 };
 
+/** The class of the lesson is completed, cancelled or archived (GUS-178): it takes no assignment. */
+export const CLASS_NOT_ACTIVE_ERROR: ApiErrorOptions = {
+  statusCode: 409,
+  error: "CLASS_NOT_ACTIVE",
+  message: "The class is not active.",
+};
+
 export const MEMBER_INACTIVE_ERROR: ApiErrorOptions = {
   statusCode: 409,
   error: "MEMBER_INACTIVE",
@@ -666,5 +673,55 @@ export function listLessonsHandler({
     const failure = resolveError(error, call);
     if (failure) return apiErrorResponse(failure);
     return HttpResponse.json(resolveResponse(response, call));
+  });
+}
+
+/** The query of a `GET /classes`, as the dialog of a new assignment sends it (GUS-204). */
+export interface ListActiveClassesCall {
+  status: string | null;
+  archived: string | null;
+  limit: number | null;
+}
+
+/**
+ * `GET /classes?status=planned,in_progress&archived=false`: the classes that take assignments
+ * (GUS-204). By default both classes of the fixtures are active; `activeIds` narrows it.
+ */
+export function listActiveClassesHandler({
+  activeIds = [CLASS_ID, OTHER_CLASS_ID],
+  error,
+  onCall,
+}: {
+  activeIds?: string[];
+  error?: ApiErrorOptions;
+  onCall?: (call: ListActiveClassesCall) => void;
+} = {}) {
+  return http.get("*/classes", ({ request }) => {
+    const query = new URL(request.url).searchParams;
+    onCall?.({
+      status: query.get("status"),
+      archived: query.get("archived"),
+      limit: numberOrNull(query.get("limit")),
+    });
+    if (error) return apiErrorResponse(error);
+    const data = activeIds.map((id) => ({
+      id,
+      code: id === CLASS_ID ? "INFO-A" : "REDES-C",
+      name: id === CLASS_ID ? CLASS_NAME : OTHER_CLASS_NAME,
+      course: {
+        id: COURSE_ID,
+        name: "Informática Básica",
+        category: CourseCategory.basic,
+        status: CourseStatus.active,
+      },
+      edition: { id: "01952ef7-0000-7000-8000-0000000000e1", name: "2026.1" },
+      startDate: "2026-03-03",
+      endDate: "2026-06-27",
+      capacity: 15,
+      enrolledCount: 12,
+      status: ClassStatus.in_progress,
+      archivedAt: null,
+    }));
+    return HttpResponse.json({ data, total: data.length, page: 1, limit: 100 });
   });
 }

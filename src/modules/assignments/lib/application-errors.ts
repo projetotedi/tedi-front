@@ -9,6 +9,7 @@ export type ApplyErrorKind =
   | "roleFull"
   | "alreadyApplied"
   | "lessonClosed"
+  | "classNotActive"
   | "lessonNotFound"
   | "memberInactive"
   | "network"
@@ -24,6 +25,7 @@ export type ReviewErrorKind =
   | "notPending"
   | "notFound"
   | "lessonCancelled"
+  | "classNotActive"
   | "memberInactive"
   | "network"
   | "unknown";
@@ -78,7 +80,8 @@ function isNetworkFailure(error: unknown, statusCode: unknown): boolean {
  *   holds a place in the lesson, as either role;
  * - 409 `LESSON_IN_PAST` and 409 `LESSON_CANCELLED`: the lesson takes no more applications (it
  *   already happened, or was cancelled), which is one message;
- * - 409 `MEMBER_INACTIVE` and 404 `LESSON_NOT_FOUND`: the matching alert;
+ * - 409 `CLASS_NOT_ACTIVE` (the class is completed, cancelled or archived, GUS-204), 409
+ *   `MEMBER_INACTIVE` and 404 `LESSON_NOT_FOUND`: the matching alert;
  * - 400 `VALIDATION_FAILED`: the fields it points at that the form has (a refusal that points at
  *   none of them is the generic one);
  * - a failed connection (`TypeError`) or a gateway (502, 503, 504): `network`. Anything else:
@@ -93,6 +96,7 @@ export function toApplySubmitError(error: unknown): ApplySubmitError {
     if (code === "ROLE_FULL") return { kind: "roleFull" };
     if (code === "ALREADY_APPLIED") return { kind: "alreadyApplied" };
     if (code === "LESSON_IN_PAST" || code === "LESSON_CANCELLED") return { kind: "lessonClosed" };
+    if (code === "CLASS_NOT_ACTIVE") return { kind: "classNotActive" };
     if (code === "MEMBER_INACTIVE") return { kind: "memberInactive" };
   }
 
@@ -108,6 +112,7 @@ export function toApplySubmitError(error: unknown): ApplySubmitError {
  *   cancelled or happened (GUS-179); 404 `APPLICATION_NOT_FOUND`: it is gone;
  * - 409 `LESSON_CANCELLED`: the lesson was cancelled before its applications were expired with it
  *   (GUS-179); the queue is read again;
+ * - 409 `CLASS_NOT_ACTIVE`: the class of the lesson is no longer active (GUS-204);
  * - 409 `MEMBER_INACTIVE`: the member is no longer active;
  * - a failed connection or a gateway: `network`. Anything else: `unknown`.
  */
@@ -119,6 +124,7 @@ export function toReviewError(error: unknown): ReviewErrorKind {
     if (code === "ROLE_FULL") return "roleFull";
     if (code === "APPLICATION_NOT_PENDING") return "notPending";
     if (code === "LESSON_CANCELLED") return "lessonCancelled";
+    if (code === "CLASS_NOT_ACTIVE") return "classNotActive";
     if (code === "MEMBER_INACTIVE") return "memberInactive";
   }
 

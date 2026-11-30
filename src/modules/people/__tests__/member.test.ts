@@ -4,6 +4,7 @@ import { MemberRegistrationStatus, MemberStatus } from "@api/generated/model";
 
 import {
   isActiveApprovedMember,
+  isActiveMember,
   isMemberForbidden,
   isMemberId,
   isMemberNotFound,
@@ -102,5 +103,27 @@ describe("isActiveApprovedMember", () => {
     ["a person with no registration (the seeded coordinator)", MemberStatus.active, null],
   ])("is false for %s", (_label, status, registrationStatus) => {
     expect(isActiveApprovedMember({ status, registrationStatus })).toBe(false);
+  });
+});
+
+describe("isActiveMember (GUS-204)", () => {
+  const ACTIVE = {
+    status: MemberStatus.active,
+    accessEnabled: true,
+    registrationStatus: MemberRegistrationStatus.approved,
+  };
+
+  it("is true for an approved member with access, and for a person without registration", () => {
+    expect(isActiveMember(ACTIVE)).toBe(true);
+    expect(isActiveMember({ ...ACTIVE, registrationStatus: null })).toBe(true);
+  });
+
+  it.each([
+    ["an inactive member", { status: MemberStatus.inactive }],
+    ["a member without access", { accessEnabled: false }],
+    ["a pending registration", { registrationStatus: MemberRegistrationStatus.pending }],
+    ["a rejected registration", { registrationStatus: MemberRegistrationStatus.rejected }],
+  ])("is false for %s", (_label, overrides) => {
+    expect(isActiveMember({ ...ACTIVE, ...overrides })).toBe(false);
   });
 });

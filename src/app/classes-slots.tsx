@@ -1,6 +1,17 @@
+import { ClassStatus, type ClassDetailDto } from "@api/generated/model";
 import { NewAssignmentButton } from "@modules/assignments";
 import type { ClassesRouteSlots } from "@modules/classes";
 import { ClassLessonsCard, GenerateLessonsButton, NewLessonButton } from "@modules/lessons";
+
+/** A turma recebe alocação: planejada ou em andamento, e não arquivada (`isActiveClass` da API, GUS-178). */
+function isClassTakingAssignments(
+  classDetail: Pick<ClassDetailDto, "status" | "archivedAt">,
+): boolean {
+  return (
+    classDetail.archivedAt === null &&
+    (classDetail.status === ClassStatus.planned || classDetail.status === ClassStatus.in_progress)
+  );
+}
 
 /**
  * O que as telas do `classes` pedem a outros módulos. `classes` não importa `lessons` (módulo é
@@ -16,8 +27,8 @@ import { ClassLessonsCard, GenerateLessonsButton, NewLessonButton } from "@modul
  *   turma da tela já fixada, e o membro e a aula a escolher. Só aparece com `assignments.create`
  *   (diretor e coordenação). A ficha do membro também o desenha (GUS-192, com o membro fixo); a
  *   listagem de membros e o detalhe da aula ainda não. O slot só é pedido para turma não arquivada
- *   (RN-27), que também cobre a A11 na tela, já que a API aceita alocação em aula de turma
- *   arquivada;
+ *   (RN-27), e o botão só aparece para turma planejada ou em andamento (GUS-204): a API recusa
+ *   com 409 `CLASS_NOT_ACTIVE` a alocação em turma concluída ou cancelada (GUS-178);
  * - o card "Aulas da turma" (GUS-157), do `lessons`, pela turma da rota. A coluna Professor dele já
  *   lê o professor confirmado (`teacher`), então mostra a alocação sem recarregar.
  */
@@ -41,9 +52,11 @@ export const classesRouteSlots: ClassesRouteSlots = {
           endDate: classDetail.endDate,
         }}
       />
-      <NewAssignmentButton
-        lessonClass={{ id: classDetail.id, label: classDetail.name || classDetail.code }}
-      />
+      {isClassTakingAssignments(classDetail) ? (
+        <NewAssignmentButton
+          lessonClass={{ id: classDetail.id, label: classDetail.name || classDetail.code }}
+        />
+      ) : null}
     </>
   ),
   renderClassLessons: (classId) => <ClassLessonsCard classId={classId} />,
