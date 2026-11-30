@@ -16,12 +16,24 @@ function apiError(statusCode: number, error: string) {
 describe("toReviewError", () => {
   it.each<[string, unknown, ReviewErrorKind]>([
     ["409 ENTRY_NOT_PENDING", apiError(409, "ENTRY_NOT_PENDING"), "notPending"],
+    ["409 ENTRY_NOT_REVIEWED", apiError(409, "ENTRY_NOT_REVIEWED"), "notReviewed"],
     ["409 SELF_REVIEW_NOT_ALLOWED", apiError(409, "SELF_REVIEW_NOT_ALLOWED"), "selfReview"],
     ["404 HOUR_ENTRY_NOT_FOUND (one entry)", apiError(404, "HOUR_ENTRY_NOT_FOUND"), "notFound"],
     ["400 HOUR_ENTRY_NOT_FOUND (batch)", apiError(400, "HOUR_ENTRY_NOT_FOUND"), "notFound"],
     ["400 ADJUSTED_MINUTES_UNCHANGED", apiError(400, "ADJUSTED_MINUTES_UNCHANGED"), "unchanged"],
+    [
+      "400 VALIDATED_MINUTES_UNCHANGED",
+      apiError(400, "VALIDATED_MINUTES_UNCHANGED"),
+      "validatedUnchanged",
+    ],
     ["400 VALIDATION_FAILED", apiError(400, "VALIDATION_FAILED"), "invalid"],
     ["the right code with the wrong status", apiError(400, "ENTRY_NOT_PENDING"), "generic"],
+    ["ENTRY_NOT_REVIEWED with the wrong status", apiError(400, "ENTRY_NOT_REVIEWED"), "generic"],
+    [
+      "VALIDATED_MINUTES_UNCHANGED with the wrong status",
+      apiError(409, "VALIDATED_MINUTES_UNCHANGED"),
+      "generic",
+    ],
     ["404 with another code", apiError(404, "NOT_FOUND"), "generic"],
     ["403 FORBIDDEN_SCOPE", apiError(403, "FORBIDDEN_SCOPE"), "generic"],
     ["500", apiError(500, "INTERNAL_ERROR"), "generic"],
@@ -32,8 +44,8 @@ describe("toReviewError", () => {
     expect(toReviewError(error)).toBe(kind);
   });
 
-  it("calls only notPending and notFound a stale queue", () => {
-    expect([...STALE_QUEUE_ERRORS].sort()).toEqual(["notFound", "notPending"]);
+  it("calls only notPending, notReviewed and notFound a stale screen", () => {
+    expect([...STALE_QUEUE_ERRORS].sort()).toEqual(["notFound", "notPending", "notReviewed"]);
   });
 
   it("invalidFields reads the fields of a VALIDATION_FAILED", () => {

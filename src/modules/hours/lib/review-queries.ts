@@ -6,7 +6,7 @@ import {
   getGetMemberHoursQueryKey,
   getListPendingHourEntriesQueryKey,
 } from "@api/generated/hours/hours";
-import type { MemberHourEntryResponseDto } from "@api/generated/model";
+import type { HourEntryResponseDto, MemberHourEntryResponseDto } from "@api/generated/model";
 
 import { STALE_QUEUE_ERRORS, toReviewError } from "./review-errors";
 
@@ -49,4 +49,43 @@ export async function invalidateIfStale(
 ): Promise<void> {
   if (!STALE_QUEUE_ERRORS.has(toReviewError(error))) return;
   await invalidateAfterReview(queryClient, entries);
+}
+
+/**
+ * What a revision of the validated hours of a reviewed entry changes: everything that reads the hours
+ * of its member (`/members/:id/hours`, the prefix of every read of hers, whatever the period, the
+ * page, the category or the limit): the statement of the view of the member, its totals and hours by
+ * category, and what the sheet of the member shows (her entries, her bank and the tag of the header).
+ * It settles when those were read again, the ones on the screen at least (an entry stays in its row,
+ * so the row must say the new status before the dialog is gone). The rest goes on in the background:
+ * the overview of everyone, the history of the entry, and the queue, which a revision does not
+ * change but a refusal that says the entry is still pending does.
+ */
+export async function invalidateAfterRevision(
+  queryClient: QueryClient,
+  entry: Pick<HourEntryResponseDto, "id" | "personId">,
+): Promise<void> {
+  const memberRead = queryClient.invalidateQueries({
+    queryKey: getGetMemberHoursQueryKey(entry.personId),
+  });
+  void Promise.all([
+    queryClient.invalidateQueries({ queryKey: getGetHoursOverviewQueryKey() }),
+    queryClient.invalidateQueries({ queryKey: getGetHourEntryHistoryQueryKey(entry.id) }),
+    queryClient.invalidateQueries({ queryKey: getListPendingHourEntriesQueryKey() }),
+  ]);
+  await memberRead;
+}
+
+/**
+ * After a refused revision: when the refusal says the screen is out of date (`STALE_QUEUE_ERRORS`:
+ * the entry was removed or reversed, or is still pending), the same as `invalidateAfterRevision`;
+ * any other refusal changed nothing, so nothing is read again.
+ */
+export async function invalidateIfStaleRevision(
+  queryClient: QueryClient,
+  error: unknown,
+  entry: Pick<HourEntryResponseDto, "id" | "personId">,
+): Promise<void> {
+  if (!STALE_QUEUE_ERRORS.has(toReviewError(error))) return;
+  await invalidateAfterRevision(queryClient, entry);
 }

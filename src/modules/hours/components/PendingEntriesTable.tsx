@@ -31,9 +31,11 @@ type OpenDialog = { kind: "adjust" | "reject" | "history"; entry: MemberHourEntr
 
 const VALIDATE_ERROR_KEYS: Record<ReviewErrorKind, string> = {
   notPending: "review.errors.notPending",
+  notReviewed: "review.errors.generic",
   notFound: "review.errors.notFound",
   selfReview: "review.errors.selfReview",
   unchanged: "review.errors.generic",
+  validatedUnchanged: "review.errors.generic",
   invalid: "review.errors.generic",
   generic: "review.errors.generic",
 };
