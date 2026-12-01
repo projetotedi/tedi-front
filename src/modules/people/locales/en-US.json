@@ -1,0 +1,495 @@
+{
+  "profile": {
+    "title": "My profile",
+    "loading": "Loading your profile…",
+    "loadError": "We could not load your profile. Please try again.",
+    "retry": "Try again",
+    "chips": {
+      "ra": "RA {{ra}}",
+      "since": "Since {{date}}"
+    },
+    "actions": {
+      "editData": "Edit my details"
+    },
+    "edit": {
+      "title": "Edit my details",
+      "description": "Only the coordination changes the name, RA, CPF, birth date, department, main function, joining date and volunteer term.",
+      "close": "Close",
+      "cancel": "Cancel",
+      "save": "Save changes",
+      "saving": "Saving…",
+      "saved": "Your details were updated.",
+      "actionErrors": {
+        "forbidden": "You are not allowed to edit your details.",
+        "noMemberProfile": "Your account has no member registration, so there are no details to edit here.",
+        "registrationNotApproved": "Your registration has not been approved by the coordination yet.",
+        "memberInactive": "Your participation in the project has ended, and your details can no longer be edited. Talk to the coordination.",
+        "invalidData": "Some data was not accepted. Check the fields and try again.",
+        "network": "Could not connect. Try again.",
+        "unknown": "Could not save. Try again."
+      }
+    },
+    "personal": {
+      "title": "Personal information",
+      "fullName": "Full name",
+      "birthDate": "Date of birth",
+      "phone": "Phone",
+      "personalEmail": "Personal email",
+      "address": "Address",
+      "city": "City",
+      "state": "State"
+    },
+    "academic": {
+      "title": "Academic and institutional details",
+      "ra": "RA",
+      "department": "Department",
+      "mainFunction": "Main function",
+      "course": "Degree",
+      "className": "Class",
+      "semester": "Semester",
+      "semesterValue": "{{count}}",
+      "institutionalEmail": "Institutional email",
+      "cpf": "CPF",
+      "volunteerTerm": "Volunteer agreement",
+      "volunteerTermLink": "Open the term",
+      "opensInNewTab": "(opens in a new tab)"
+    },
+    "account": {
+      "title": "Account and access",
+      "role": "Access profile",
+      "status": "Status",
+      "joinedAt": "Joined the project",
+      "lastAccess": "Last access",
+      "signOut": "Sign out"
+    },
+    "status": {
+      "active": "Active",
+      "inactive": "Inactive"
+    },
+    "empty": "—",
+    "notProvided": "Not provided"
+  },
+  "student": {
+    "routeTitle": "Student",
+    "loading": "Loading the student…",
+    "loadError": "We could not load the student. Please try again.",
+    "retry": "Try again",
+    "notFoundTitle": "Student not found",
+    "notFoundDescription": "This student does not exist or was removed.",
+    "status": {
+      "active": "Active",
+      "archived": "Archived"
+    },
+    "ageValue_one": "{{count}} year old",
+    "ageValue_other": "{{count}} years old",
+    "header": {
+      "accessibility": "Accessibility: {{needs}}",
+      "activeClasses_one": "{{count}} active class",
+      "activeClasses_other": "{{count}} active classes"
+    },
+    "archived": {
+      "notice": "Registration archived on {{date}}.",
+      "reason": "Reason: {{reason}}"
+    },
+    "yes": "Yes",
+    "no": "No",
+    "accessibilityNeed": {
+      "visual": "Visual",
+      "hearing": "Hearing",
+      "motor": "Motor",
+      "cognitive": "Cognitive",
+      "other": "Other"
+    },
+    "noAccessibilityNeed": "None",
+    "personal": {
+      "title": "Personal details",
+      "fullName": "Full name",
+      "birthDate": "Date of birth",
+      "age": "Age",
+      "phone": "Phone",
+      "email": "Email",
+      "education": "Education",
+      "hasSmartphone": "Has a smartphone",
+      "hasComputer": "Has a computer",
+      "howFoundUs": "How they found TEDI",
+      "emergencyContactName": "Emergency contact",
+      "emergencyContactPhone": "Emergency phone",
+      "registeredBy": "Registered by",
+      "registeredByValue": "{{name}} — {{date}}",
+      "registeredOn": "On {{date}}"
+    },
+    "accessibility": {
+      "title": "Accessibility needs",
+      "columns": {
+        "category": "Category",
+        "classNeeds": "What the person needs",
+        "supportResource": "Support resource",
+        "registeredBy": "Registered by"
+      },
+      "empty": "No accessibility needs registered."
+    },
+    "enrollments": {
+      "title": "Enrollments",
+      "loading": "Loading the enrollments…",
+      "loadError": "We could not load the enrollments.",
+      "empty": "No enrollments yet.",
+      "columns": {
+        "class": "Class",
+        "course": "Course",
+        "edition": "Edition",
+        "status": "Status",
+        "attendance": "Attendance"
+      },
+      "status": {
+        "active": "Active",
+        "dropped": "Dropped",
+        "completed": "Completed"
+      }
+    },
+    "summary": {
+      "title": "Summary",
+      "loading": "Loading the summary…",
+      "loadError": "We could not load the summary.",
+      "attendance": "Attendance",
+      "activeClasses": "Active classes",
+      "completedCourses": "Completed courses",
+      "firstEnrollment": "First enrollment"
+    },
+    "courseHistory": {
+      "title": "Course history",
+      "loading": "Loading the course history…",
+      "loadError": "We could not load the course history.",
+      "empty": "No courses yet.",
+      "columns": {
+        "course": "Course",
+        "status": "Status"
+      },
+      "status": {
+        "completed": "Completed",
+        "inProgress": "In progress"
+      }
+    },
+    "record": {
+      "title": "Record",
+      "registeredBy": "Registered by",
+      "updatedAt": "Last updated"
+    },
+    "actions": {
+      "enroll": "Enroll in a class",
+      "edit": "Edit details",
+      "archive": "Archive student",
+      "unarchive": "Reactivate student"
+    },
+    "form": {
+      "newTitle": "New student",
+      "editTitle": "Edit student details",
+      "close": "Close",
+      "cancel": "Cancel",
+      "save": "Save student",
+      "saveChanges": "Save changes",
+      "saving": "Saving…",
+      "created": "Student registered",
+      "updated": "Student details updated",
+      "loading": "Loading the student's details…",
+      "loadError": "Could not load the student's details. Close and try again.",
+      "notInformed": "Not informed",
+      "phonePlaceholder": "(11) 98888-1234",
+      "ageHint_one": "{{count}} year old",
+      "ageHint_other": "{{count}} years old",
+      "accessibilityNeed": "Accessibility needs",
+      "accessibilityNeedHint": "Choose one or more. Leave it empty if the person has none.",
+      "classNeeds": "What the person needs in class",
+      "noDiagnosisHint": "Write the need in class, never the diagnosis.",
+      "sections": {
+        "personal": "Personal details",
+        "technology": "Use of technology",
+        "emergency": "Emergency contact",
+        "accessibility": "Accessibility"
+      },
+      "educationLevels": {
+        "elementaryIncomplete": "Elementary school, incomplete",
+        "elementaryComplete": "Elementary school, complete",
+        "highSchoolIncomplete": "High school, incomplete",
+        "highSchoolComplete": "High school, complete",
+        "higherIncomplete": "Higher education, incomplete",
+        "higherComplete": "Higher education, complete"
+      },
+      "errors": {
+        "nameRequired": "Enter the full name.",
+        "nameTooLong": "Use at most {{nameMax}} characters.",
+        "nameServerInvalid": "Check the name.",
+        "birthDateRequired": "Enter the birth date.",
+        "birthDateInvalid": "Enter a date between 01/01/1900 and today.",
+        "phoneInvalid": "Enter the phone with the area code (10 to 13 digits).",
+        "emailInvalid": "Enter a valid e-mail.",
+        "emailTooLong": "Use at most {{emailMax}} characters.",
+        "emailInUse": "This e-mail is already used by another person.",
+        "educationTooLong": "Use at most {{educationMax}} characters.",
+        "howFoundUsTooLong": "Use at most {{howFoundUsMax}} characters.",
+        "emergencyContactNameTooLong": "Use at most {{emergencyContactNameMax}} characters.",
+        "supportResourceTooLong": "Use at most {{supportResourceMax}} characters.",
+        "classNeedsTooLong": "Use at most {{classNeedsMax}} characters.",
+        "reasonTooLong": "Use at most {{reasonMax}} characters.",
+        "serverInvalid": "Check this field."
+      }
+    },
+    "archive": {
+      "title": "Archive student",
+      "warningTitle": "Archiving takes the student out of the active lists",
+      "warningDescription": "Enrollments and course history are kept. Only the coordination can archive and reactivate (RN-27).",
+      "reason": "Reason (optional)",
+      "reasonHelp": "It is kept in the student's record.",
+      "back": "Back",
+      "confirm": "Archive student",
+      "confirming": "Archiving…",
+      "success": "Student archived"
+    },
+    "unarchive": {
+      "title": "Reactivate student",
+      "description": "The student is back in the active lists and can be enrolled again.",
+      "back": "Back",
+      "confirm": "Reactivate student",
+      "confirming": "Reactivating…",
+      "success": "Student reactivated"
+    },
+    "actionErrors": {
+      "archived": "This student is archived and cannot be edited. Reactivate the student first.",
+      "notFound": "This student no longer exists.",
+      "hasActiveEnrollments": "This student has an active enrollment. End or cancel it before archiving.",
+      "network": "No connection to the server. Try again.",
+      "unknown": "Could not finish. Try again."
+    }
+  },
+  "member": {
+    "routeTitle": "Member",
+    "loading": "Loading the member…",
+    "loadError": "We could not load the member. Please try again.",
+    "retry": "Try again",
+    "notFoundTitle": "Member not found",
+    "notFoundDescription": "This member does not exist or was removed.",
+    "backToList": "Back to Members",
+    "breadcrumb": "Breadcrumb",
+    "status": {
+      "active": "Active",
+      "inactive": "Inactive"
+    },
+    "chips": {
+      "ra": "RA {{ra}}"
+    },
+    "data": {
+      "title": "Member details",
+      "fullName": "Full name",
+      "birthDate": "Date of birth",
+      "phone": "Phone",
+      "personalEmail": "Personal email",
+      "address": "Address",
+      "city": "City",
+      "state": "State",
+      "ra": "RA",
+      "department": "Department",
+      "mainFunction": "Main function",
+      "course": "Degree",
+      "className": "Class",
+      "semester": "Semester",
+      "semesterValue": "{{count}}",
+      "institutionalEmail": "Institutional email",
+      "cpf": "CPF",
+      "volunteerTerm": "Volunteer agreement",
+      "role": "Access profile",
+      "status": "Status",
+      "joinedAt": "Joined the project",
+      "exitDate": "Left on"
+    },
+    "record": {
+      "title": "Record and permissions",
+      "approvedBy": "Registration approved by",
+      "approvedByValue": "{{name}} on {{date}}",
+      "approvedOn": "On {{date}}"
+    },
+    "actions": {
+      "deactivate": "Deactivate",
+      "edit": "Edit member"
+    },
+    "edit": {
+      "title": "Edit member",
+      "close": "Close",
+      "cancel": "Cancel",
+      "save": "Save changes",
+      "saving": "Saving…",
+      "saved": "{{name}}'s details updated.",
+      "dataTitle": "Member details",
+      "loading": "Loading the member's details…",
+      "loadError": "Could not load the member's details.",
+      "loadForbidden": "You do not have access to this member's details.",
+      "loadNotFound": "This member no longer exists. Refresh the list.",
+      "retry": "Try again",
+      "readOnly": "Only the details of an active member with an approved registration can be edited.",
+      "summary": {
+        "name": "Name",
+        "ra": "RA",
+        "email": "Email"
+      },
+      "sections": {
+        "personal": "Personal information",
+        "academic": "Academic and institutional details"
+      },
+      "fields": {
+        "name": "Full name",
+        "birthDate": "Date of birth",
+        "phone": "Phone",
+        "phonePlaceholder": "(11) 98123-4567",
+        "email": "Personal email",
+        "cpf": "CPF",
+        "cpfPlaceholder": "000.000.000-00",
+        "cpfHintMasked": "Current CPF: {{cpf}}. Fill in only to change it.",
+        "cpfHint": "Fill in only to add the CPF.",
+        "address": "Address",
+        "city": "City",
+        "state": "State (UF)",
+        "statePlaceholder": "Select the state",
+        "noState": "Not informed",
+        "ra": "RA",
+        "institutionalEmail": "Institutional email",
+        "course": "University course",
+        "semester": "Semester",
+        "semesterHint": "The number of the semester.",
+        "className": "University class",
+        "department": "Department",
+        "departmentPlaceholder": "Select the department",
+        "departmentLoading": "Loading departments…",
+        "departmentLocked": "Only the coordination changes the department of a member.",
+        "departmentsError": "Could not load the departments.",
+        "mainFunction": "Main role",
+        "joinedAt": "Joined the project",
+        "volunteerTermUrl": "Volunteer term link",
+        "volunteerTermHint": "The link to the signed term on Drive, starting with https://."
+      },
+      "errors": {
+        "nameRequired": "Enter the full name.",
+        "nameMax": "The name can have at most {{nameMax}} characters.",
+        "nameInvalid": "The name was not accepted. Check it and try again.",
+        "birthDateRequired": "Enter the date of birth.",
+        "birthDateInvalid": "Enter a valid date of birth, between 01/01/1900 and today.",
+        "phoneInvalid": "Enter the phone with the area code.",
+        "emailInvalid": "Enter a valid personal email.",
+        "emailInUse": "This email already belongs to someone else.",
+        "cpfInvalid": "Enter a valid CPF, with 11 digits.",
+        "addressMax": "The address can have at most {{addressMax}} characters.",
+        "cityMax": "The city can have at most {{cityMax}} characters.",
+        "stateInvalid": "Choose a state from the list.",
+        "raRequired": "Enter the RA.",
+        "raMax": "The RA can have at most {{raMax}} characters.",
+        "raInvalid": "The RA was not accepted. Check it and try again.",
+        "raInUse": "This RA already belongs to someone else.",
+        "institutionalEmailRequired": "Enter the institutional email.",
+        "institutionalEmailInvalid": "Enter a valid institutional email.",
+        "courseRequired": "Enter the university course.",
+        "courseMax": "The course can have at most {{courseMax}} characters.",
+        "courseInvalid": "The course was not accepted. Check it and try again.",
+        "semesterRequired": "Enter the semester.",
+        "semesterInvalid": "Enter a semester from {{semesterMin}} to {{semesterMax}}.",
+        "classNameRequired": "Enter the university class.",
+        "classNameMax": "The class can have at most {{classNameMax}} characters.",
+        "classNameInvalid": "The class was not accepted. Check it and try again.",
+        "departmentInvalid": "Choose a department from the list.",
+        "departmentNotFound": "This department no longer exists. Choose another one.",
+        "departmentScope": "Only the coordination changes the department of a member.",
+        "mainFunctionRequired": "Enter the main role.",
+        "mainFunctionMax": "The main role can have at most {{mainFunctionMax}} characters.",
+        "mainFunctionInvalid": "The main role was not accepted. Check it and try again.",
+        "joinedAtRequired": "Enter the date the member joined the project.",
+        "joinedAtInvalid": "Enter a date between 01/01/2000 and today.",
+        "volunteerTermUrlRequired": "Enter the volunteer term link. It can be replaced, but not removed.",
+        "volunteerTermUrlInvalid": "Enter a link starting with https://.",
+        "volunteerTermUrlMax": "The link can have at most {{volunteerTermUrlMax}} characters."
+      },
+      "actionErrors": {
+        "forbidden": "You cannot edit this member's details.",
+        "notFound": "This member no longer exists. Refresh the list.",
+        "noMemberProfile": "This account has no member registration to edit.",
+        "registrationNotApproved": "Only a member with an approved registration can be edited.",
+        "memberInactive": "This member is inactive and their details can no longer be edited.",
+        "invalidData": "Some data was not accepted. Check the fields and try again.",
+        "network": "Could not connect. Try again.",
+        "unknown": "Could not save. Try again."
+      }
+    },
+    "deactivate": {
+      "title": "Deactivate member",
+      "close": "Close",
+      "back": "Back",
+      "confirm": "Deactivate member",
+      "confirming": "Deactivating…",
+      "warningTitle": "{{name}} leaves the project",
+      "warningDescription": "The member is no longer offered in New assignment and loses access to the system. What they already did in the project stays recorded.",
+      "exitDate": "Exit date",
+      "reason": "Reason for leaving",
+      "reasonHelp": "Shown on the list of members. Do not write health information or diagnoses.",
+      "note": "Note (optional)",
+      "noteHelp": "Kept, but shown on no screen. Do not write health information or diagnoses.",
+      "success": "{{name}} was deactivated.",
+      "errors": {
+        "exitDateRequired": "Enter the exit date.",
+        "exitDateInvalid": "Enter a date between 01/01/2000 and today.",
+        "exitDateBeforeJoinedAt": "The exit cannot be before the member joined the project.",
+        "reasonRequired": "Enter the reason for leaving.",
+        "reasonMax": "The reason can have at most {{reasonMax}} characters.",
+        "noteMax": "The note can have at most {{noteMax}} characters."
+      },
+      "actionErrors": {
+        "ownAccount": "You cannot deactivate your own account.",
+        "lastCoordinator": "This is the last active coordinator. Make someone else a coordinator before deactivating them.",
+        "alreadyInactive": "This member is already inactive. Refresh the list.",
+        "noMemberProfile": "This account has no member registration to deactivate.",
+        "registrationNotApproved": "Only a member with an approved registration can be deactivated.",
+        "forbidden": "You cannot deactivate this member.",
+        "notFound": "This member no longer exists. Refresh the list.",
+        "invalidData": "Some data was not accepted. Check the fields and try again.",
+        "network": "Could not connect. Try again.",
+        "unknown": "Could not deactivate. Try again."
+      }
+    }
+  },
+  "students": {
+    "title_one": "Students ({{count}})",
+    "title_other": "Students ({{count}})",
+    "search": "Search student",
+    "searchPlaceholder": "Search student by name, e-mail or phone…",
+    "filters": {
+      "class": "Class",
+      "situation": "Situation",
+      "accessibility": "Accessibility",
+      "allFeminine": "All",
+      "anyAccessibility": "Any need",
+      "accessibilityOff": "With Class or Situation, the accessibility filter does not apply."
+    },
+    "situation": {
+      "enrolled": "Enrolled",
+      "not_enrolled": "No class"
+    },
+    "columns": {
+      "name": "Name",
+      "age": "Age",
+      "class": "Class",
+      "situation": "Situation",
+      "contact": "Contact",
+      "actions": "Actions"
+    },
+    "loading": "Loading the students…",
+    "error": "Could not load the students",
+    "retry": "Try again",
+    "empty": "No student yet",
+    "noResults": "No student found with these filters",
+    "clear": "Clear filters",
+    "summary": "Showing {{shown}} of {{total}} students",
+    "pagination": "Pages of the list of students",
+    "previous": "Previous page",
+    "next": "Next page",
+    "page": "Page {{page}}",
+    "create": "+ New student",
+    "row": {
+      "edit": "Edit details of {{name}}",
+      "archive": "Archive {{name}}"
+    }
+  }
+}

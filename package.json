@@ -15,12 +15,14 @@
     "test:watch": "vitest",
     "test:cov": "vitest run --coverage",
     "generate": "orval",
+    "openapi:drift": "node scripts/check-openapi-drift.mjs",
     "depcruise": "depcruise src --config .dependency-cruiser.cjs"
   },
   "dependencies": {
     "@heroui/react": "^3.2.5",
     "@heroui/styles": "^3.2.5",
     "@hookform/resolvers": "^5.9.1",
+    "@internationalized/date": "^3.12.4",
     "@react-aria/i18n": "^3.13.1",
     "@react-aria/ssr": "^3.10.1",
     "@react-aria/utils": "^3.34.1",
@@ -48,6 +50,7 @@
     "@vitest/coverage-v8": "^5.0.0",
     "dependency-cruiser": "^18.2.0",
     "jsdom": "^26",
+    "msw": "^2",
     "orval": "^8.31.0",
     "oxfmt": "^0.66.0",
     "oxlint": "^1.80.0",

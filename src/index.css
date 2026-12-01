@@ -1,2 +1,105 @@
 @import "tailwindcss";
 @import "@heroui/styles";
+
+@theme {
+  --color-tedi-sky: #8ec6e6;
+  --color-tedi-sky-foreground: #1e3a4c;
+
+  --color-tedi-success: #dbf5e3;
+  --color-tedi-success-foreground: #1c7842;
+  --color-tedi-warning: #fef3c7;
+  --color-tedi-warning-foreground: #92400e;
+  --color-tedi-badge: #dbeafe;
+  --color-tedi-badge-foreground: #1d4ed8;
+  /* Faixa de resumo do passo 2: sobre este fundo o `text-muted` do tema cai para 4,4:1. */
+  --color-tedi-summary: #eff4fc;
+
+  /* Borda da sidebar e texto secundário da marca (Figma "Sidebar TEDI"); #334155 sobre tedi-sky dá 5,7:1. */
+  --color-tedi-sky-border: #79b5d6;
+  --color-tedi-brand-muted: #334155;
+
+  /* Menu agrupado da sidebar (Figma "Sidebar TEDI", GUS-109). Acento: bordas do grupo aberto e do item atual, trilho, chevron e "Pular para o conteúdo"; #123b54 dá 6,4:1 sobre tedi-sky e 11,8:1 sobre branco. */
+  --color-tedi-sidebar-accent: #123b54;
+  /* Fundo do grupo aberto: o texto #18181b sobre ele dá 6,9:1 e o acento, 4,6:1. */
+  --color-tedi-sidebar-group-open: #6aa9cf;
+  /* Anel de foco da sidebar: #0b2b3f dá 7,9:1 sobre tedi-sky e 5,7:1 sobre o grupo aberto. */
+  --color-tedi-focus-ring: #0b2b3f;
+
+  /* Badge/status neutro (papel Membro, acesso Inativo): 6,7:1. */
+  --color-tedi-neutral: #efeff0;
+  --color-tedi-neutral-foreground: #52525b;
+
+  /* Selos: papel Coordenadora (7,4:1) e status Ativo (5,0:1). */
+  --color-tedi-highlight: #f3e8ff;
+  --color-tedi-highlight-foreground: #6b21a8;
+  --color-tedi-badge-success: #dcfce7;
+  --color-tedi-badge-success-foreground: #2b7744;
+
+  /* Linha divisória da AccessTable (DataTable genérica de shared/components). */
+  --color-tedi-divider: #e4e4e7;
+  /* Iniciais do avatar sobre o `bg-default` (#ebebec): 5,1:1; também o "Voltar" da 403. */
+  --color-tedi-avatar-foreground: #1d63ae;
+
+  /* Página atual da paginação: #1d63ae sobre o fundo suave (#d9edfe quando sobre branco) dá 5,1:1. */
+  --color-tedi-page-current: rgb(4 133 247 / 0.15);
+  --color-tedi-page-current-foreground: #1d63ae;
+
+  /* Tela 403: numeral decorativo (aria-hidden) e faixa "Perfil necessário" (texto #18181b: 16:1). */
+  --color-tedi-texture-light: #c2e2f5;
+  --color-tedi-info-subtle: #eff6ff;
+
+  /* Caixas de apoio dentro de um modal (card "Acesso ao sistema", resumo do membro) e Banco de horas (Figma "tedi-status-*", "tedi-surface-subtle", "tedi-text-link", "tedi-action-primary", "success"; GUS-88, GUS-163 e GUS-165). O texto #18181b sobre #f8fafc dá 16,9:1 e o `text-muted` (#71717a), 4,6:1; a borda #e2e8f0 é só decorativa. Vermelho: #b91c1c sobre #fee2e2 dá 5,3:1. */
+  --color-tedi-status-danger: #fee2e2;
+  --color-tedi-status-danger-foreground: #b91c1c;
+  --color-tedi-status-warning-foreground: #854d0e;
+  --color-tedi-surface-subtle: #f8fafc;
+  --color-tedi-border-subtle: #e2e8f0;
+  --color-tedi-text-link: #2563eb;
+  --color-tedi-action-primary: #2563eb;
+  --color-tedi-action-success: #17c964;
+
+  /* Cartão da tela 403 (não usa o <Card> de shared/ui: layout central próprio do Figma). */
+  --shadow-tedi-card:
+    0 2px 4px rgb(0 0 0 / 0.04), 0 1px 2px rgb(0 0 0 / 0.06), 0 0 1px rgb(0 0 0 / 0.06);
+
+  /*
+   * Calendar of lessons (GUS-155): one pair per color slot of a class (`class.colorIndex`, 0 to 7),
+   * the background of the event and the color of its text. The Figma was not reachable when the
+   * values were chosen (decision D8), so they are the 200 tone of the Tailwind palette for the
+   * background and the 900 tone of the same hue for the text; the PO checks them against the
+   * Figma, and a different palette changes only this block. The ratio of each pair, text over
+   * background, is measured (minimum 4.5:1); the status of a lesson never depends on the color.
+   */
+  --color-tedi-calendar-event-0: #bfdbfe; /* blue */
+  --color-tedi-calendar-event-0-foreground: #1e3a8a; /* 7.3:1 */
+  --color-tedi-calendar-event-1: #bbf7d0; /* green */
+  --color-tedi-calendar-event-1-foreground: #14532d; /* 7.5:1 */
+  --color-tedi-calendar-event-2: #e9d5ff; /* purple */
+  --color-tedi-calendar-event-2-foreground: #581c87; /* 8.0:1 */
+  --color-tedi-calendar-event-3: #fde68a; /* amber */
+  --color-tedi-calendar-event-3-foreground: #78350f; /* 7.3:1 */
+  --color-tedi-calendar-event-4: #fbcfe8; /* pink */
+  --color-tedi-calendar-event-4-foreground: #831843; /* 7.0:1 */
+  --color-tedi-calendar-event-5: #a5f3fc; /* cyan */
+  --color-tedi-calendar-event-5-foreground: #164e63; /* 7.3:1 */
+  --color-tedi-calendar-event-6: #fed7aa; /* orange */
+  --color-tedi-calendar-event-6-foreground: #7c2d12; /* 6.9:1 */
+  --color-tedi-calendar-event-7: #d9f99d; /* lime */
+  --color-tedi-calendar-event-7-foreground: #365314; /* 7.5:1 */
+}
+
+:root {
+  /* O azul do design (#0485f7) dá 3,6:1 com texto claro; #0466d9 dá 5,2:1. O hover escurece (o do HeroUI clareia). */
+  --accent: #0466d9;
+  --accent-hover: color-mix(in oklab, var(--accent) 90%, black 10%);
+
+  /* O #ff383c do HeroUI dá 3,6:1 como texto de erro; #c62828 dá 5,6:1. */
+  --danger: #c62828;
+
+  /* Campo branco sobre cartão branco não se distingue sem borda: #7c7c86 dá 4,1:1 (mínimo 3:1). */
+  --field-border-width: 1px;
+  --field-border: #7c7c86;
+
+  /* Com 0,7 o texto desabilitado mantém 6,5:1 (o padrão 0,5 cairia para 3,4:1). */
+  --disabled-opacity: 0.7;
+}

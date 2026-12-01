@@ -1,5 +1,66 @@
 {
   "app": {
-    "name": "TEDI"
+    "name": "TEDI",
+    "tagline": "Extension Project Management"
+  },
+  "roles": {
+    "member": "Member",
+    "director": "Director",
+    "coordinator": "Coordinator",
+    "superadmin": "Coordinator"
+  },
+  "nav": {
+    "courses": "Courses",
+    "lessonPlans": "Lesson plans",
+    "classes": "Classes",
+    "students": "Students",
+    "lessons": "Lessons",
+    "calendar": "Calendar",
+    "myLessons": "My lessons",
+    "enrollments": "Enrollments",
+    "members": "Members",
+    "hours": "Hours bank",
+    "hoursReview": "Hours review",
+    "groups": {
+      "catalog": "Catalog",
+      "classes": "Classes",
+      "lessons": "Lessons",
+      "people": "People",
+      "hours": "Hours"
+    }
+  },
+  "layout": {
+    "nav": "Main menu",
+    "home": "TEDI, go to the home page",
+    "skipToContent": "Skip to content",
+    "menu": {
+      "open": "Open menu",
+      "close": "Close menu",
+      "empty": "No areas available for your profile."
+    },
+    "profileMenu": {
+      "label": "Profile menu for {{name}}",
+      "profile": "Profile",
+      "signOut": "Sign out"
+    }
+  },
+  "comingSoon": {
+    "description": "This area is still under construction and is coming soon."
+  },
+  "notFound": {
+    "pageTitle": "Page not found",
+    "title": "We couldn't find this page",
+    "description": "The address you opened does not exist. Check that it was typed correctly.",
+    "home": "Back to home",
+    "login": "Go to sign in",
+    "loading": "Loading…"
+  },
+  "details": {
+    "empty": "—",
+    "notInformed": "Not provided"
+  },
+  "toast": {
+    "region": "Notifications",
+    "close": "Close notification"
   }
 }

@@ -1,0 +1,546 @@
+{
+  "session": {
+    "loading": "Carregando sua sessão...",
+    "expired": "Sua sessão expirou. Entre novamente.",
+    "unavailable": {
+      "title": "Serviço indisponível",
+      "description": "Não conseguimos falar com o servidor agora. Verifique a sua conexão, aguarde um pouco e tente de novo.",
+      "retry": "Tentar de novo"
+    }
+  },
+  "signOut": {
+    "label": "Sair"
+  },
+  "forbidden": {
+    "title": "Você não tem acesso a esta tela",
+    "description": "O acesso a cada tela depende do seu perfil e, em algumas, do seu departamento. As telas que você pode usar estão no menu.",
+    "currentProfile": "Seu perfil: {{current}}",
+    "back": "Voltar à tela anterior",
+    "profile": "Ir para Meu perfil",
+    "help": "Precisa deste acesso para alguma tarefa do projeto? Fale com a coordenação — só ela altera perfil de acesso."
+  },
+  "publicScreen": {
+    "brand": "TEDI",
+    "footer": "TEDI · Sistema de Gestão do Projeto de Extensão"
+  },
+  "login": {
+    "title": "Entrar",
+    "ra": {
+      "label": "Matrícula (RA)",
+      "placeholder": "Digite sua matrícula"
+    },
+    "password": {
+      "label": "Senha",
+      "placeholder": "Digite sua senha",
+      "hint": "Mínimo de 8 caracteres",
+      "show": "Mostrar senha",
+      "hide": "Ocultar senha"
+    },
+    "submit": "Entrar",
+    "submitting": "Entrando…",
+    "forgotPassword": "Esqueceu a senha?",
+    "slowNotice": "Conectando ao servidor, isso pode levar até um minuto",
+    "errors": {
+      "invalidCredentials": "Matrícula ou senha incorretos",
+      "accessDisabled": "Seu acesso está inativo, fale com a coordenação",
+      "registrationPending": "Seu cadastro está aguardando a validação da coordenação. Assim que for aprovado, você poderá entrar.",
+      "registrationRejected": "Seu cadastro não foi aprovado. Fale com a coordenação.",
+      "tooManyAttempts": "Muitas tentativas, aguarde alguns minutos",
+      "network": "Não foi possível conectar",
+      "unknown": "Não foi possível entrar. Tente novamente."
+    },
+    "validation": {
+      "raRequired": "Informe sua matrícula",
+      "passwordMin": "A senha deve ter no mínimo 8 caracteres"
+    }
+  },
+  "invite": {
+    "title": "Cadastro de membro",
+    "loading": "Carregando o convite…",
+    "badge": {
+      "withRole": "Você foi convidado como {{role}}",
+      "generic": "Você foi convidado para o TEDI"
+    },
+    "roles": {
+      "member": "Membro",
+      "director": "Diretor",
+      "coordinator": "Coordenadora"
+    },
+    "steps": {
+      "academic": "Dados acadêmicos",
+      "personal": "Dados pessoais",
+      "password": "Crie sua senha",
+      "completed": "concluída"
+    },
+    "stepLabel": "Etapa {{current}} de {{total}}",
+    "stepStatus": "Etapa {{current}} de {{total}}: {{name}}",
+    "subtitle": "Etapa {{current}} de {{total}} · {{description}}",
+    "academicStep": {
+      "description": "Comece pelos seus dados acadêmicos. O RA informado será o seu usuário de acesso ao sistema."
+    },
+    "personalStep": {
+      "description": "Agora, seus dados pessoais. A coordenação confere o cadastro antes de liberar o acesso."
+    },
+    "passwordStep": {
+      "description": "Último passo: crie a senha que você vai usar para entrar no sistema.",
+      "summary": "  ·  RA {{ra}} — é com este RA e a senha abaixo que você entra no sistema."
+    },
+    "fields": {
+      "name": {
+        "label": "Nome completo"
+      },
+      "ra": {
+        "label": "RA",
+        "hint": "Você vai entrar no sistema com este RA."
+      },
+      "institutionalEmail": {
+        "label": "E-mail institucional"
+      },
+      "course": {
+        "label": "Curso da faculdade"
+      },
+      "semester": {
+        "label": "Período",
+        "hint": "Use o número do período."
+      },
+      "className": {
+        "label": "Turma da faculdade"
+      },
+      "departmentId": {
+        "label": "Departamento",
+        "placeholder": "Selecione o departamento"
+      },
+      "volunteerTermUrl": {
+        "label": "Link do termo de voluntariado",
+        "hint": "Link do Google Drive com o termo assinado. O sistema guarda só o link."
+      },
+      "birthDate": {
+        "label": "Data de nascimento"
+      },
+      "cpf": {
+        "label": "CPF",
+        "placeholder": "456.789.123-00"
+      },
+      "phone": {
+        "label": "Telefone",
+        "placeholder": "(11) 98123-4567"
+      },
+      "personalEmail": {
+        "label": "E-mail pessoal"
+      },
+      "address": {
+        "label": "Endereço"
+      },
+      "city": {
+        "label": "Cidade"
+      },
+      "state": {
+        "label": "Estado (UF)",
+        "placeholder": "Selecione o estado"
+      },
+      "noneOption": "Não informar",
+      "password": {
+        "label": "Senha",
+        "hint": "Mínimo de 8 caracteres.",
+        "show": "Mostrar senha",
+        "hide": "Ocultar senha"
+      },
+      "passwordConfirmation": {
+        "label": "Confirmar senha",
+        "hint": "Digite a mesma senha de novo.",
+        "show": "Mostrar confirmação da senha",
+        "hide": "Ocultar confirmação da senha"
+      }
+    },
+    "requiredHint": "* Campos obrigatórios",
+    "actions": {
+      "next": "Continuar",
+      "back": "Voltar",
+      "submit": "Enviar cadastro",
+      "submitting": "Enviando…",
+      "goToLogin": "Ir para o login",
+      "retry": "Tentar de novo"
+    },
+    "submitted": {
+      "title": "Cadastro enviado!",
+      "description": "A coordenação vai conferir os seus dados. Assim que o cadastro for aprovado, você entra com o seu RA ({{ra}}) e a senha que acabou de criar."
+    },
+    "invalid": {
+      "title": "Este link não é mais válido",
+      "description": "O link vale por {{hours}} horas e só pode ser usado uma vez. Ele pode ter expirado, já ter sido usado ou ter sido cancelado. Peça um novo à coordenação."
+    },
+    "slowNotice": "Conectando ao servidor, isso pode levar até um minuto",
+    "errors": {
+      "raInUse": "Este RA já está em uso",
+      "emailInUse": "Este e-mail pessoal já está em uso",
+      "departmentNotFound": "Este departamento não está mais disponível. Escolha outro.",
+      "invalidData": "Algum dado não foi aceito pelo servidor. Volte às etapas anteriores, confira as informações e tente de novo.",
+      "network": "Não foi possível conectar",
+      "unknown": "Não foi possível enviar o cadastro. Tente novamente."
+    },
+    "validation": {
+      "nameRequired": "Informe o seu nome completo",
+      "nameMax": "O nome deve ter no máximo {{nameMax}} caracteres",
+      "raRequired": "Informe o seu RA",
+      "raMax": "O RA deve ter no máximo {{raMax}} caracteres",
+      "institutionalEmailRequired": "Informe o seu e-mail institucional",
+      "institutionalEmailInvalid": "Informe um e-mail institucional válido",
+      "courseRequired": "Informe o seu curso",
+      "courseMax": "O curso deve ter no máximo {{courseMax}} caracteres",
+      "semesterRequired": "Informe o seu período",
+      "semesterInvalid": "Informe um período de {{semesterMin}} a {{semesterMax}}",
+      "classNameRequired": "Informe a sua turma",
+      "classNameMax": "A turma deve ter no máximo {{classNameMax}} caracteres",
+      "departmentInvalid": "Escolha um departamento da lista",
+      "volunteerTermUrlRequired": "Informe o link do termo de voluntariado",
+      "volunteerTermUrlInvalid": "Informe um link que comece com https://",
+      "volunteerTermUrlMax": "O link deve ter no máximo {{volunteerTermUrlMax}} caracteres",
+      "birthDateRequired": "Informe a sua data de nascimento",
+      "birthDateInvalid": "Informe uma data de nascimento válida, entre 01/01/1900 e hoje",
+      "cpfRequired": "Informe o seu CPF",
+      "cpfInvalid": "Informe um CPF válido, com 11 números",
+      "phoneInvalid": "Informe o telefone com DDD, com 10 ou 11 números",
+      "personalEmailInvalid": "Informe um e-mail pessoal válido",
+      "addressMax": "O endereço deve ter no máximo {{addressMax}} caracteres",
+      "cityMax": "A cidade deve ter no máximo {{cityMax}} caracteres",
+      "stateInvalid": "Escolha um estado da lista",
+      "passwordMin": "A senha deve ter no mínimo 8 caracteres",
+      "passwordMismatch": "As senhas não são iguais"
+    },
+    "loadError": {
+      "title": "Não foi possível carregar o convite",
+      "description": "Não conseguimos falar com o servidor agora. Verifique a sua conexão e tente de novo. O seu link continua valendo."
+    }
+  },
+  "forgotPassword": {
+    "title": "Esqueceu a senha?",
+    "description": "Fale com a coordenação do projeto. Ela gera um link para você criar uma senha nova.",
+    "notice": "O link vale por {{hours}} horas e só pode ser usado uma vez. A senha nunca é enviada por e-mail.",
+    "confirm": "Entendi",
+    "close": "Fechar"
+  },
+  "resetPassword": {
+    "title": "Redefinir senha",
+    "subtitle": "Crie uma nova senha para entrar no TEDI.",
+    "account": {
+      "summary": "  ·  RA {{ra}} — a senha antiga deixa de funcionar quando você salvar."
+    },
+    "fields": {
+      "password": {
+        "label": "Nova senha"
+      },
+      "passwordConfirmation": {
+        "label": "Confirmar nova senha"
+      }
+    },
+    "submit": "Salvar nova senha",
+    "success": {
+      "title": "Senha redefinida!",
+      "description": "Pronto. Entre com o seu RA e a senha nova."
+    },
+    "errors": {
+      "network": "Não foi possível conectar",
+      "unknown": "Não foi possível salvar a nova senha. Tente novamente."
+    }
+  },
+  "access": {
+    "people": {
+      "title": "Membros ({{total}})",
+      "titlePending": "Membros",
+      "pendingInvites": "Convites pendentes ({{count}})",
+      "caption": "Membros do TEDI",
+      "columns": {
+        "member": "Membro",
+        "role": "Papel",
+        "department": "Departamento",
+        "mainFunction": "Função principal",
+        "status": "Status",
+        "actions": "Ações"
+      },
+      "actions": {
+        "edit": "Editar {{name}}",
+        "editTooltip": "Editar",
+        "deactivateMember": "Inativar {{name}}",
+        "deactivateTooltip": "Inativar membro"
+      },
+      "validate": "Validar",
+      "validateLabel": "Validar cadastro de {{name}}",
+      "status": {
+        "active": "Ativo",
+        "inactive": "Inativo",
+        "pending": "A validar",
+        "rejected": "Recusado"
+      },
+      "search": {
+        "label": "Buscar por nome ou RA",
+        "placeholder": "Buscar por nome ou RA…"
+      },
+      "filters": {
+        "label": "Filtros da lista de membros",
+        "role": {
+          "label": "Papel",
+          "all": "Todos",
+          "allValue": "Papel: todos",
+          "value": "Papel: {{value}}"
+        },
+        "department": {
+          "label": "Departamento",
+          "all": "Todos",
+          "allValue": "Departamento: todos",
+          "value": "Departamento: {{value}}"
+        },
+        "status": {
+          "label": "Status",
+          "all": "Todos",
+          "allValue": "Status: todos",
+          "value": "Status: {{value}}"
+        }
+      },
+      "summary": "Mostrando {{shown}} de {{total}} membros",
+      "loading": "Carregando membros…",
+      "states": {
+        "empty": {
+          "title": "Nenhum membro ainda",
+          "description": "Gere um link de cadastro e envie para a pessoa. Ela aparece aqui assim que concluir o cadastro.",
+          "descriptionReadOnly": "Os membros aparecem aqui assim que concluírem o cadastro."
+        },
+        "noResults": {
+          "title": "Nada encontrado",
+          "description": "Nenhum membro combina com a busca e os filtros escolhidos. Tente outro termo ou limpe os filtros.",
+          "clear": "Limpar filtros"
+        },
+        "error": {
+          "title": "Não foi possível carregar os membros",
+          "description": "Verifique a sua conexão e tente de novo.",
+          "retry": "Tentar de novo"
+        }
+      },
+      "pagination": {
+        "nav": "Paginação da lista de membros",
+        "previous": "Página anterior",
+        "next": "Próxima página",
+        "page": "Página {{page}}"
+      }
+    },
+    "createInvite": {
+      "trigger": "Gerar link de cadastro",
+      "title": "Gerar link de cadastro",
+      "description": "Escolha o perfil da pessoa que vai receber o convite.",
+      "close": "Fechar",
+      "role": {
+        "label": "Perfil do convite"
+      },
+      "submit": "Gerar link",
+      "submitting": "Gerando…",
+      "link": {
+        "label": "Link de cadastro"
+      },
+      "validityTitle": "Copie o link agora",
+      "validity": "Este link vale por {{hours}} horas e só pode ser usado uma vez. Ele não será mostrado de novo.",
+      "errors": {
+        "network": "Não foi possível conectar",
+        "unknown": "Não foi possível gerar o convite. Tente novamente."
+      }
+    },
+    "generatedLink": {
+      "copy": "Copiar link",
+      "copied": "Link copiado.",
+      "copyFallback": "Não foi possível copiar automaticamente. O link foi selecionado: use Ctrl+C (ou Cmd+C) para copiar.",
+      "done": "Concluir"
+    },
+    "memberAccess": {
+      "title": "Acesso ao sistema",
+      "role": {
+        "label": "Perfil de acesso"
+      },
+      "resetPassword": "Gerar link de redefinição de senha",
+      "disable": "Desativar acesso",
+      "enable": "Reativar acesso",
+      "enabling": "Reativando…",
+      "ownAccount": "Você não pode alterar a própria conta"
+    },
+    "memberSummary": {
+      "identity": "{{name}} · RA {{ra}}",
+      "identityNoRa": "{{name}}",
+      "currentRole": "Perfil atual: {{role}}"
+    },
+    "passwordReset": {
+      "title": "Link de redefinição de senha",
+      "description": "Gera um link de uso único para a pessoa criar uma nova senha.",
+      "generate": "Gerar link",
+      "generating": "Gerando…",
+      "back": "Voltar",
+      "close": "Fechar",
+      "link": {
+        "label": "Link gerado"
+      },
+      "validityTitle": "Copie o link agora",
+      "validity": "Vale por {{hours}} horas e só pode ser usado uma vez. Envie à pessoa por um canal seguro. O link não aparece de novo depois de fechar."
+    },
+    "disableAccess": {
+      "title": "Desativar acesso",
+      "warning": "A pessoa deixa de entrar no sistema. Se estiver com o TEDI aberto, é desconectada na próxima ação. O histórico de aulas, presenças e horas continua. Para registrar a saída do projeto com data, use Inativar membro.",
+      "note": "Você não pode desativar a própria conta nem a última coordenação ativa. O acesso pode ser reativado depois em Editar membro › Acesso ao sistema.",
+      "back": "Voltar",
+      "confirm": "Desativar acesso",
+      "confirming": "Desativando…",
+      "close": "Fechar"
+    },
+    "pendingInvites": {
+      "title": "Convites pendentes ({{count}})",
+      "titlePending": "Convites pendentes",
+      "description": "Links de cadastro gerados que ainda não foram usados nem venceram.",
+      "caption": "Convites pendentes de uso",
+      "columns": {
+        "role": "Perfil",
+        "createdAt": "Gerado em",
+        "expiresAt": "Vence em",
+        "actions": "Ações"
+      },
+      "passwordReset": "Redefinição de senha",
+      "revoke": "Revogar",
+      "revokeFor": "Revogar convite de {{role}} gerado em {{date}}",
+      "revokeForPasswordReset": "Revogar link de redefinição de senha gerado em {{date}}",
+      "empty": "Nenhum convite pendente.",
+      "notice": "Revogar invalida o link na hora; quem abrir verá “Este link não é mais válido”. Convites usados ou vencidos saem desta lista.",
+      "close": "Fechar",
+      "loading": "Carregando convites…",
+      "error": "Não foi possível carregar os convites. Feche e abra de novo.",
+      "confirm": {
+        "title": "Revogar convite",
+        "body": "Convite de {{role}} gerado em {{date}}. O link deixa de valer na hora e não pode ser reativado.",
+        "bodyPasswordReset": "Link de redefinição de senha gerado em {{date}}. O link deixa de valer na hora e não pode ser reativado.",
+        "confirm": "Revogar",
+        "confirming": "Revogando…",
+        "back": "Voltar"
+      }
+    },
+    "actionErrors": {
+      "lastCoordinator": "Esta é a última coordenação ativa. Promova outra pessoa a Coordenação antes de alterar o perfil ou desativar este acesso.",
+      "ownAccount": "Você não pode alterar a própria conta.",
+      "notFound": "Este acesso não existe mais. Atualize a lista.",
+      "inviteGone": "Este convite já foi usado, revogado ou não existe mais.",
+      "network": "Não foi possível conectar. Tente de novo.",
+      "unknown": "Não foi possível concluir. Tente de novo."
+    },
+    "toast": {
+      "roleUpdated": "Perfil de {{name}} alterado para {{role}}.",
+      "accessDisabled": "Acesso de {{name}} desativado.",
+      "accessEnabled": "Acesso de {{name}} reativado.",
+      "inviteRevoked": "Convite revogado."
+    }
+  },
+  "registrationReview": {
+    "title": "Validar cadastro de membro",
+    "close": "Fechar",
+    "back": "Voltar",
+    "badge": "A validar",
+    "required": "obrigatório",
+    "loading": "Carregando cadastro…",
+    "summary": {
+      "sent": "{{name}} enviou o cadastro pelo link em {{submittedAt}}",
+      "sentNoDate": "{{name}} enviou o cadastro pelo link",
+      "invitedAs": " · convite para {{role}}"
+    },
+    "submitted": {
+      "title": "Dados enviados pelo membro",
+      "legend": "Confira com o RA e o termo. Se algo estiver errado, recuse com uma observação para o membro corrigir.",
+      "notProvided": "Não informado",
+      "birthDate_one": "{{date}} ({{count}} ano)",
+      "birthDate_other": "{{date}} ({{count}} anos)",
+      "semester": "{{semester}}º",
+      "openTerm": "Abrir termo de voluntariado (abre em nova aba)",
+      "fields": {
+        "name": "Nome completo",
+        "birthDate": "Data de nascimento",
+        "cpf": "CPF",
+        "phone": "Telefone",
+        "personalEmail": "E-mail pessoal",
+        "institutionalEmail": "E-mail institucional",
+        "address": "Endereço",
+        "city": "Cidade",
+        "state": "Estado (UF)",
+        "ra": "RA",
+        "course": "Curso da faculdade",
+        "semester": "Período",
+        "className": "Turma da faculdade",
+        "department": "Departamento indicado",
+        "volunteerTerm": "Termo de voluntariado"
+      }
+    },
+    "review": {
+      "title": "Definido pela coordenação",
+      "legend": "Vem preenchido com o convite e o que o membro indicou; ajuste antes de aprovar.",
+      "role": "Perfil de acesso",
+      "department": "Departamento",
+      "departmentPlaceholder": "Selecione um departamento",
+      "departmentLoading": "Carregando departamentos…",
+      "noDepartment": "Sem departamento",
+      "mainFunction": "Função principal",
+      "joinedAt": "Entrada no projeto",
+      "note": "Observação da validação",
+      "noteHelp": "Obrigatória ao recusar. Fica registrada no cadastro; não escreva dados pessoais."
+    },
+    "departments": {
+      "emptyTitle": "Nenhum departamento cadastrado",
+      "emptyDescription": "A coordenação precisa cadastrar os departamentos antes de aprovar um membro ou diretor. Para aprovar como Coordenadora, o departamento é opcional.",
+      "error": "Não foi possível carregar os departamentos.",
+      "retry": "Tentar de novo"
+    },
+    "actions": {
+      "approve": "Aprovar",
+      "approving": "Aprovando…",
+      "reject": "Recusar",
+      "rejecting": "Recusando…"
+    },
+    "decided": {
+      "approved": "Este cadastro já foi aprovado.",
+      "rejected": "Este cadastro já foi recusado.",
+      "description": "Ele aparece aqui só para consulta, sem ações."
+    },
+    "loadError": {
+      "notFound": "Cadastro não encontrado. Ele pode ter sido removido.",
+      "failed": "Não foi possível carregar o cadastro. Verifique a sua conexão e tente de novo.",
+      "retry": "Tentar de novo"
+    },
+    "toast": {
+      "approvedTitle": "Cadastro aprovado",
+      "approvedDescription": "{{name}} agora tem acesso como {{role}} e já pode entrar com o RA {{ra}}.",
+      "approvedDescriptionNoRa": "{{name}} agora tem acesso como {{role}} e já pode entrar.",
+      "rejectedTitle": "Cadastro recusado",
+      "rejectedDescription": "{{name}} não recebe acesso. A observação fica registrada no cadastro dele."
+    },
+    "validation": {
+      "roleRequired": "Escolha o perfil de acesso",
+      "roleInvalid": "Este perfil não pode ser concedido. Escolha outro.",
+      "departmentRequired": "Escolha o departamento",
+      "departmentNotFound": "Este departamento não existe mais. Escolha outro.",
+      "mainFunctionRequired": "Informe a função principal",
+      "mainFunctionMax": "A função principal pode ter no máximo {{maxMainFunctionLength}} caracteres",
+      "mainFunctionInvalid": "A função principal não foi aceita. Confira o texto e tente de novo.",
+      "joinedAtInvalid": "Informe uma data entre 01/01/2000 e hoje",
+      "noteRequired": "Escreva uma observação para recusar",
+      "noteMax": "A observação pode ter no máximo {{maxNoteLength}} caracteres",
+      "noteInvalid": "A observação não foi aceita. Confira o texto e tente de novo."
+    },
+    "errors": {
+      "notPending": "Este cadastro já foi validado por outra pessoa da coordenação. Feche e confira a lista atualizada.",
+      "notFound": "Cadastro não encontrado. Ele pode ter sido removido.",
+      "invalidData": "Algum dado não foi aceito. Confira os campos e tente de novo.",
+      "network": "Não foi possível conectar. Verifique a sua conexão e tente de novo.",
+      "unknown": "Não foi possível concluir a validação. Tente novamente."
+    }
+  },
+  "changePassword": {
+    "title": "Troque sua senha",
+    "subtitle": "Por segurança, troque a senha provisória antes de usar o sistema.",
+    "account": " — primeiro acesso com a senha criada na instalação.",
+    "submit": "Salvar e continuar",
+    "success": "Senha trocada. Bem-vindo ao TEDI!",
+    "errors": {
+      "unchanged": "A nova senha precisa ser diferente da senha provisória.",
+      "network": "Não foi possível conectar. Verifique sua conexão e tente novamente.",
+      "unknown": "Não foi possível trocar a senha. Tente novamente."
+    }
+  }
+}

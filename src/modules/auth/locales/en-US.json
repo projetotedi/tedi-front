@@ -1,0 +1,546 @@
+{
+  "session": {
+    "loading": "Loading your session...",
+    "expired": "Your session has expired. Please sign in again.",
+    "unavailable": {
+      "title": "Service unavailable",
+      "description": "We can't reach the server right now. Check your connection, wait a moment and try again.",
+      "retry": "Try again"
+    }
+  },
+  "signOut": {
+    "label": "Sign out"
+  },
+  "forbidden": {
+    "title": "You do not have access to this screen",
+    "description": "Access to each screen depends on your profile and, for some, on your department. The screens you can use are in the menu.",
+    "currentProfile": "Your profile: {{current}}",
+    "back": "Back to the previous screen",
+    "profile": "Go to My profile",
+    "help": "Need this access for a project task? Talk to the coordination team — only they can change access profiles."
+  },
+  "publicScreen": {
+    "brand": "TEDI",
+    "footer": "TEDI · Extension Project Management System"
+  },
+  "login": {
+    "title": "Sign in",
+    "ra": {
+      "label": "Registration number (RA)",
+      "placeholder": "Enter your registration number"
+    },
+    "password": {
+      "label": "Password",
+      "placeholder": "Enter your password",
+      "hint": "At least 8 characters",
+      "show": "Show password",
+      "hide": "Hide password"
+    },
+    "submit": "Sign in",
+    "submitting": "Signing in…",
+    "forgotPassword": "Forgot your password?",
+    "slowNotice": "Connecting to the server, this may take up to a minute",
+    "errors": {
+      "invalidCredentials": "Incorrect registration number or password",
+      "accessDisabled": "Your access is inactive, contact the coordination team",
+      "registrationPending": "Your registration is waiting for validation by the coordination team. Once it is approved, you will be able to sign in.",
+      "registrationRejected": "Your registration was not approved. Contact the coordination team.",
+      "tooManyAttempts": "Too many attempts, please wait a few minutes",
+      "network": "Could not connect",
+      "unknown": "Could not sign in. Please try again."
+    },
+    "validation": {
+      "raRequired": "Enter your registration number",
+      "passwordMin": "The password must have at least 8 characters"
+    }
+  },
+  "invite": {
+    "title": "Member registration",
+    "loading": "Loading the invitation…",
+    "badge": {
+      "withRole": "You have been invited as {{role}}",
+      "generic": "You have been invited to TEDI"
+    },
+    "roles": {
+      "member": "Member",
+      "director": "Director",
+      "coordinator": "Coordinator"
+    },
+    "steps": {
+      "academic": "Academic details",
+      "personal": "Personal details",
+      "password": "Create your password",
+      "completed": "completed"
+    },
+    "stepLabel": "Step {{current}} of {{total}}",
+    "stepStatus": "Step {{current}} of {{total}}: {{name}}",
+    "subtitle": "Step {{current}} of {{total}} · {{description}}",
+    "academicStep": {
+      "description": "Start with your academic details. The RA you enter will be your username in the system."
+    },
+    "personalStep": {
+      "description": "Now, your personal details. The coordination team checks the registration before granting access."
+    },
+    "passwordStep": {
+      "description": "Last step: create the password you will use to sign in to the system.",
+      "summary": "  ·  RA {{ra}} — this RA and the password below are how you sign in to the system."
+    },
+    "fields": {
+      "name": {
+        "label": "Full name"
+      },
+      "ra": {
+        "label": "RA",
+        "hint": "You will sign in to the system with this RA."
+      },
+      "institutionalEmail": {
+        "label": "Institutional email"
+      },
+      "course": {
+        "label": "Course"
+      },
+      "semester": {
+        "label": "Semester",
+        "hint": "Use the number of your semester."
+      },
+      "className": {
+        "label": "Class"
+      },
+      "departmentId": {
+        "label": "Department",
+        "placeholder": "Select a department"
+      },
+      "volunteerTermUrl": {
+        "label": "Volunteer term link",
+        "hint": "Google Drive link to the signed term. The system only stores the link."
+      },
+      "birthDate": {
+        "label": "Date of birth"
+      },
+      "cpf": {
+        "label": "CPF",
+        "placeholder": "456.789.123-00"
+      },
+      "phone": {
+        "label": "Phone",
+        "placeholder": "(11) 98123-4567"
+      },
+      "personalEmail": {
+        "label": "Personal email"
+      },
+      "address": {
+        "label": "Address"
+      },
+      "city": {
+        "label": "City"
+      },
+      "state": {
+        "label": "State (UF)",
+        "placeholder": "Select a state"
+      },
+      "noneOption": "Prefer not to say",
+      "password": {
+        "label": "Password",
+        "hint": "At least 8 characters.",
+        "show": "Show password",
+        "hide": "Hide password"
+      },
+      "passwordConfirmation": {
+        "label": "Confirm password",
+        "hint": "Type the same password again.",
+        "show": "Show password confirmation",
+        "hide": "Hide password confirmation"
+      }
+    },
+    "requiredHint": "* Required fields",
+    "actions": {
+      "next": "Continue",
+      "back": "Back",
+      "submit": "Submit registration",
+      "submitting": "Sending…",
+      "goToLogin": "Go to sign in",
+      "retry": "Try again"
+    },
+    "submitted": {
+      "title": "Registration sent!",
+      "description": "The coordination team will review your details. Once the registration is approved, you sign in with your RA ({{ra}}) and the password you just created."
+    },
+    "invalid": {
+      "title": "This link is no longer valid",
+      "description": "The link is valid for {{hours}} hours and can only be used once. It may have expired, already been used or been cancelled. Ask the coordination team for a new one."
+    },
+    "slowNotice": "Connecting to the server, this may take up to a minute",
+    "errors": {
+      "raInUse": "This RA is already in use",
+      "emailInUse": "This personal email is already in use",
+      "departmentNotFound": "This department is no longer available. Choose another one.",
+      "invalidData": "The server did not accept some of the details. Go back to the previous steps, check the information and try again.",
+      "network": "Could not connect",
+      "unknown": "Could not send your registration. Please try again."
+    },
+    "validation": {
+      "nameRequired": "Enter your full name",
+      "nameMax": "The name must have at most {{nameMax}} characters",
+      "raRequired": "Enter your RA",
+      "raMax": "The RA must have at most {{raMax}} characters",
+      "institutionalEmailRequired": "Enter your institutional email",
+      "institutionalEmailInvalid": "Enter a valid institutional email",
+      "courseRequired": "Enter your course",
+      "courseMax": "The course must have at most {{courseMax}} characters",
+      "semesterRequired": "Enter your semester",
+      "semesterInvalid": "Enter a semester from {{semesterMin}} to {{semesterMax}}",
+      "classNameRequired": "Enter your class",
+      "classNameMax": "The class must have at most {{classNameMax}} characters",
+      "departmentInvalid": "Choose a department from the list",
+      "volunteerTermUrlRequired": "Enter the volunteer term link",
+      "volunteerTermUrlInvalid": "Enter a link that starts with https://",
+      "volunteerTermUrlMax": "The link must have at most {{volunteerTermUrlMax}} characters",
+      "birthDateRequired": "Enter your date of birth",
+      "birthDateInvalid": "Enter a valid date of birth, between 01/01/1900 and today",
+      "cpfRequired": "Enter your CPF",
+      "cpfInvalid": "Enter a valid CPF, with 11 digits",
+      "phoneInvalid": "Enter the phone number with area code, with 10 or 11 digits",
+      "personalEmailInvalid": "Enter a valid personal email",
+      "addressMax": "The address must have at most {{addressMax}} characters",
+      "cityMax": "The city must have at most {{cityMax}} characters",
+      "stateInvalid": "Choose a state from the list",
+      "passwordMin": "The password must have at least 8 characters",
+      "passwordMismatch": "The passwords do not match"
+    },
+    "loadError": {
+      "title": "Could not load the invitation",
+      "description": "We could not reach the server right now. Check your connection and try again. Your link is still valid."
+    }
+  },
+  "forgotPassword": {
+    "title": "Forgot your password?",
+    "description": "Talk to the project coordination team. They will generate a link for you to create a new password.",
+    "notice": "The link is valid for {{hours}} hours and can only be used once. Your password is never sent by email.",
+    "confirm": "Got it",
+    "close": "Close"
+  },
+  "resetPassword": {
+    "title": "Reset password",
+    "subtitle": "Create a new password to sign in to TEDI.",
+    "account": {
+      "summary": "  ·  RA {{ra}} — your old password stops working when you save."
+    },
+    "fields": {
+      "password": {
+        "label": "New password"
+      },
+      "passwordConfirmation": {
+        "label": "Confirm new password"
+      }
+    },
+    "submit": "Save new password",
+    "success": {
+      "title": "Password reset!",
+      "description": "All set. Sign in with your RA and your new password."
+    },
+    "errors": {
+      "network": "Could not connect",
+      "unknown": "Could not save the new password. Please try again."
+    }
+  },
+  "access": {
+    "people": {
+      "title": "Members ({{total}})",
+      "titlePending": "Members",
+      "pendingInvites": "Pending invites ({{count}})",
+      "caption": "TEDI members",
+      "columns": {
+        "member": "Member",
+        "role": "Role",
+        "department": "Department",
+        "mainFunction": "Main function",
+        "status": "Status",
+        "actions": "Actions"
+      },
+      "actions": {
+        "edit": "Edit {{name}}",
+        "editTooltip": "Edit",
+        "deactivateMember": "Deactivate {{name}}",
+        "deactivateTooltip": "Deactivate member"
+      },
+      "validate": "Validate",
+      "validateLabel": "Validate the registration of {{name}}",
+      "status": {
+        "active": "Active",
+        "inactive": "Inactive",
+        "pending": "To validate",
+        "rejected": "Rejected"
+      },
+      "search": {
+        "label": "Search by name or RA",
+        "placeholder": "Search by name or RA…"
+      },
+      "filters": {
+        "label": "Member list filters",
+        "role": {
+          "label": "Role",
+          "all": "All",
+          "allValue": "Role: all",
+          "value": "Role: {{value}}"
+        },
+        "department": {
+          "label": "Department",
+          "all": "All",
+          "allValue": "Department: all",
+          "value": "Department: {{value}}"
+        },
+        "status": {
+          "label": "Status",
+          "all": "All",
+          "allValue": "Status: all",
+          "value": "Status: {{value}}"
+        }
+      },
+      "summary": "Showing {{shown}} of {{total}} members",
+      "loading": "Loading members…",
+      "states": {
+        "empty": {
+          "title": "No members yet",
+          "description": "Generate a registration link and send it to the person. They show up here as soon as they finish signing up.",
+          "descriptionReadOnly": "Members show up here as soon as they finish signing up."
+        },
+        "noResults": {
+          "title": "Nothing found",
+          "description": "No member matches the search and the selected filters. Try another term or clear the filters.",
+          "clear": "Clear filters"
+        },
+        "error": {
+          "title": "Could not load the members",
+          "description": "Check your connection and try again.",
+          "retry": "Try again"
+        }
+      },
+      "pagination": {
+        "nav": "Member list pagination",
+        "previous": "Previous page",
+        "next": "Next page",
+        "page": "Page {{page}}"
+      }
+    },
+    "createInvite": {
+      "trigger": "Generate registration link",
+      "title": "Generate registration link",
+      "description": "Choose the role for the invited person.",
+      "close": "Close",
+      "role": {
+        "label": "Invite role"
+      },
+      "submit": "Generate link",
+      "submitting": "Generating…",
+      "link": {
+        "label": "Registration link"
+      },
+      "validityTitle": "Copy the link now",
+      "validity": "This link is valid for {{hours}} hours and can only be used once. It will not be shown again.",
+      "errors": {
+        "network": "Could not connect",
+        "unknown": "Could not generate the invite. Please try again."
+      }
+    },
+    "generatedLink": {
+      "copy": "Copy link",
+      "copied": "Link copied.",
+      "copyFallback": "Could not copy automatically. The link has been selected: use Ctrl+C (or Cmd+C) to copy it.",
+      "done": "Done"
+    },
+    "memberAccess": {
+      "title": "System access",
+      "role": {
+        "label": "Access role"
+      },
+      "resetPassword": "Generate password reset link",
+      "disable": "Disable access",
+      "enable": "Re-enable access",
+      "enabling": "Re-enabling…",
+      "ownAccount": "You cannot change your own account"
+    },
+    "memberSummary": {
+      "identity": "{{name}} · RA {{ra}}",
+      "identityNoRa": "{{name}}",
+      "currentRole": "Current role: {{role}}"
+    },
+    "passwordReset": {
+      "title": "Password reset link",
+      "description": "Generates a single-use link for the person to create a new password.",
+      "generate": "Generate link",
+      "generating": "Generating…",
+      "back": "Back",
+      "close": "Close",
+      "link": {
+        "label": "Generated link"
+      },
+      "validityTitle": "Copy the link now",
+      "validity": "Valid for {{hours}} hours and can only be used once. Send it to the person through a secure channel. The link is not shown again after you close this window."
+    },
+    "disableAccess": {
+      "title": "Disable access",
+      "warning": "The person can no longer sign in to the system. If they have TEDI open, they are signed out on their next action. The history of lessons, attendance and hours stays. To record the person leaving the project with a date, use Deactivate member.",
+      "note": "You cannot disable your own account or the last active coordinator. Access can be re-enabled later in Edit member › System access.",
+      "back": "Back",
+      "confirm": "Disable access",
+      "confirming": "Disabling…",
+      "close": "Close"
+    },
+    "pendingInvites": {
+      "title": "Pending invites ({{count}})",
+      "titlePending": "Pending invites",
+      "description": "Registration links that have been generated and have not been used or expired yet.",
+      "caption": "Invites waiting to be used",
+      "columns": {
+        "role": "Role",
+        "createdAt": "Generated on",
+        "expiresAt": "Expires on",
+        "actions": "Actions"
+      },
+      "passwordReset": "Password reset",
+      "revoke": "Revoke",
+      "revokeFor": "Revoke the {{role}} invite generated on {{date}}",
+      "revokeForPasswordReset": "Revoke the password reset link generated on {{date}}",
+      "empty": "No pending invites.",
+      "notice": "Revoking invalidates the link right away; anyone who opens it will see “This link is no longer valid”. Used or expired invites leave this list.",
+      "close": "Close",
+      "loading": "Loading invites…",
+      "error": "Could not load the invites. Close and open this window again.",
+      "confirm": {
+        "title": "Revoke invite",
+        "body": "{{role}} invite generated on {{date}}. The link stops working right away and cannot be restored.",
+        "bodyPasswordReset": "Password reset link generated on {{date}}. The link stops working right away and cannot be restored.",
+        "confirm": "Revoke",
+        "confirming": "Revoking…",
+        "back": "Back"
+      }
+    },
+    "actionErrors": {
+      "lastCoordinator": "This is the last active coordinator. Promote someone else to Coordinator before changing the role or disabling this access.",
+      "ownAccount": "You cannot change your own account.",
+      "notFound": "This access no longer exists. Refresh the list.",
+      "inviteGone": "This invite has already been used or revoked, or no longer exists.",
+      "network": "Could not connect. Please try again.",
+      "unknown": "Could not complete the action. Please try again."
+    },
+    "toast": {
+      "roleUpdated": "{{name}}'s role changed to {{role}}.",
+      "accessDisabled": "{{name}}'s access was disabled.",
+      "accessEnabled": "{{name}}'s access was re-enabled.",
+      "inviteRevoked": "Invite revoked."
+    }
+  },
+  "registrationReview": {
+    "title": "Validate member registration",
+    "close": "Close",
+    "back": "Back",
+    "badge": "To validate",
+    "required": "required",
+    "loading": "Loading registration…",
+    "summary": {
+      "sent": "{{name}} sent the registration through the link on {{submittedAt}}",
+      "sentNoDate": "{{name}} sent the registration through the link",
+      "invitedAs": " · invited as {{role}}"
+    },
+    "submitted": {
+      "title": "Data sent by the member",
+      "legend": "Check it against the RA and the term. If something is wrong, reject it with a note so the member can fix it.",
+      "notProvided": "Not provided",
+      "birthDate_one": "{{date}} ({{count}} year old)",
+      "birthDate_other": "{{date}} ({{count}} years old)",
+      "semester": "{{semester}}",
+      "openTerm": "Open the volunteer term (opens in a new tab)",
+      "fields": {
+        "name": "Full name",
+        "birthDate": "Date of birth",
+        "cpf": "CPF",
+        "phone": "Phone",
+        "personalEmail": "Personal email",
+        "institutionalEmail": "Institutional email",
+        "address": "Address",
+        "city": "City",
+        "state": "State (UF)",
+        "ra": "RA",
+        "course": "University course",
+        "semester": "Semester",
+        "className": "University class",
+        "department": "Suggested department",
+        "volunteerTerm": "Volunteer term"
+      }
+    },
+    "review": {
+      "title": "Decided by the coordination team",
+      "legend": "Filled in with the invite and what the member suggested; adjust before approving.",
+      "role": "Access profile",
+      "department": "Department",
+      "departmentPlaceholder": "Select a department",
+      "departmentLoading": "Loading departments…",
+      "noDepartment": "No department",
+      "mainFunction": "Main function",
+      "joinedAt": "Joined the project on",
+      "note": "Validation note",
+      "noteHelp": "Required when rejecting. It is kept in the registration; do not write personal data."
+    },
+    "departments": {
+      "emptyTitle": "No department registered",
+      "emptyDescription": "The coordination team must register the departments before approving a member or a director. To approve as Coordinator, the department is optional.",
+      "error": "Could not load the departments.",
+      "retry": "Try again"
+    },
+    "actions": {
+      "approve": "Approve",
+      "approving": "Approving…",
+      "reject": "Reject",
+      "rejecting": "Rejecting…"
+    },
+    "decided": {
+      "approved": "This registration has already been approved.",
+      "rejected": "This registration has already been rejected.",
+      "description": "It is shown here for reference only, with no actions."
+    },
+    "loadError": {
+      "notFound": "Registration not found. It may have been removed.",
+      "failed": "Could not load the registration. Check your connection and try again.",
+      "retry": "Try again"
+    },
+    "toast": {
+      "approvedTitle": "Registration approved",
+      "approvedDescription": "{{name}} now has access as {{role}} and can sign in with the RA {{ra}}.",
+      "approvedDescriptionNoRa": "{{name}} now has access as {{role}} and can sign in.",
+      "rejectedTitle": "Registration rejected",
+      "rejectedDescription": "{{name}} does not get access. The note is kept in their registration."
+    },
+    "validation": {
+      "roleRequired": "Choose the access profile",
+      "roleInvalid": "This profile cannot be granted. Choose another one.",
+      "departmentRequired": "Choose the department",
+      "departmentNotFound": "This department no longer exists. Choose another one.",
+      "mainFunctionRequired": "Enter the main function",
+      "mainFunctionMax": "The main function must have at most {{maxMainFunctionLength}} characters",
+      "mainFunctionInvalid": "The main function was not accepted. Check the text and try again.",
+      "joinedAtInvalid": "Enter a date between 01/01/2000 and today",
+      "noteRequired": "Write a note to reject",
+      "noteMax": "The note must have at most {{maxNoteLength}} characters",
+      "noteInvalid": "The note was not accepted. Check the text and try again."
+    },
+    "errors": {
+      "notPending": "This registration has already been validated by someone else on the coordination team. Close this window and check the updated list.",
+      "notFound": "Registration not found. It may have been removed.",
+      "invalidData": "Some data was not accepted. Check the fields and try again.",
+      "network": "Could not connect. Check your connection and try again.",
+      "unknown": "Could not complete the validation. Please try again."
+    }
+  },
+  "changePassword": {
+    "title": "Change your password",
+    "subtitle": "For security, replace the temporary password before using the system.",
+    "account": " — first access with the password created at installation.",
+    "submit": "Save and continue",
+    "success": "Password changed. Welcome to TEDI!",
+    "errors": {
+      "unchanged": "The new password must be different from the temporary one.",
+      "network": "Could not connect. Check your connection and try again.",
+      "unknown": "Could not change the password. Try again."
+    }
+  }
+}

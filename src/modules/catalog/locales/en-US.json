@@ -1,0 +1,483 @@
+{
+  "title": "Lesson plans ({{count}})",
+  "newPlan": "+ New lesson plan",
+  "search": "Search lesson plans by title",
+  "searchPlaceholder": "Search plans by title...",
+  "contentPlaceholder": "Content: all",
+  "content": "Content",
+  "duration": "Duration",
+  "usage": "Usage",
+  "all": "All",
+  "durationAll": "All",
+  "durationUpTo90": "Up to 1h30",
+  "duration91To120": "1h31 to 2h",
+  "durationOver120": "Over 2h",
+  "inUse": "In use",
+  "unused": "Unused",
+  "archived": "Archived",
+  "lessonPlan": "Lesson plan",
+  "contents": "Contents",
+  "coursesUsing": "Courses using it",
+  "courseCount_one": "{{count}} course",
+  "courseCount_other": "{{count}} courses",
+  "classesUsed": "Classes used in",
+  "classCount_one": "{{count}} class",
+  "classCount_other": "{{count}} classes",
+  "material": "Material",
+  "status": "Status",
+  "openMaterial": "Open material for {{title}}",
+  "openMaterialLabel": "Open",
+  "edit": "Edit lesson plan: {{title}}",
+  "archiveAction": "Archive lesson plan: {{title}}",
+  "summary": "Showing {{shown}} of {{total}} lesson plans",
+  "previous": "Previous page",
+  "next": "Next page",
+  "page": "Page {{page}}",
+  "pagination": "Pages of the list of lesson plans",
+  "empty": "No lesson plans yet",
+  "emptyDescription": "Start by creating the first lesson plan.",
+  "noResults": "Nothing found",
+  "clearFilters": "Clear filters",
+  "loading": "Loading lesson plans…",
+  "error": "Could not load lesson plans",
+  "errorDescription": "Try again. If the problem continues, contact support.",
+  "retry": "Try again",
+  "form": {
+    "newTitle": "New lesson plan",
+    "editTitle": "Edit lesson plan",
+    "title": "Plan title",
+    "duration": "Expected duration",
+    "durationHelp": "Counts toward the workload of the courses that use this plan.",
+    "contents": "Contents",
+    "objective": "Objective",
+    "objectivePlaceholder": "Describe the lesson plan objective.",
+    "material": "Material link",
+    "materialHelp": "The system stores the link, not the file.",
+    "cancel": "Cancel",
+    "savePlan": "Save plan",
+    "saveChanges": "Save changes",
+    "hours": "Hours",
+    "minutes": "Minutes",
+    "contentsHelp": "List them in the order they will be taught.",
+    "content": "Content {{number}}",
+    "addContent": "+ Add content",
+    "moveUp": "Move content {{number}} up",
+    "moveDown": "Move content {{number}} down",
+    "removeContent": "Remove content {{number}}",
+    "contentMoved": "Content {{number}} moved to position {{position}} of {{total}}.",
+    "contentRemoved_one": "Content {{number}} removed. {{count}} content left.",
+    "contentRemoved_other": "Content {{number}} removed. {{count}} contents left.",
+    "contentsLimit": "Limit of {{contentsMax}} contents reached.",
+    "saving": "Saving…",
+    "loading": "Loading the lesson plan…",
+    "retry": "Try again",
+    "errors": {
+      "titleRequired": "Enter the plan title.",
+      "titleTooLong": "The title can have at most {{titleMax}} characters.",
+      "hoursInvalid": "Use whole numbers only.",
+      "minutesInvalid": "Enter minutes from 0 to 59.",
+      "durationRequired": "The duration must be greater than zero.",
+      "durationTooLong": "The maximum duration is {{maxHours}} hours.",
+      "durationInvalid": "Enter a duration between 1 minute and {{maxHours}} hours.",
+      "contentRequired": "Fill in the content or remove this item.",
+      "contentTooLong": "Each content can have at most {{contentMax}} characters.",
+      "contentsRequired": "Add at least one content.",
+      "contentsTooMany": "Add at most {{contentsMax}} contents.",
+      "contentsServerInvalid": "Review the contents: each one needs text, with up to {{contentMax}} characters.",
+      "objectiveTooLong": "The objective can have at most {{objectiveMax}} characters.",
+      "materialUrlTooLong": "The link can have at most {{urlMax}} characters.",
+      "materialUrlInvalid": "Enter a valid link starting with http:// or https://.",
+      "serverInvalid": "Review this field and try again."
+    }
+  },
+  "archive": {
+    "title": "Archive lesson plan",
+    "warningTitle": "Archiving removes the plan from new sequences",
+    "warningDescription": "Courses and lessons that already use the plan stay as they are. Nothing is deleted (RN-27).",
+    "reason": "Reason (optional)",
+    "reasonExample": "Content revised in a new plan.",
+    "reasonHelp": "It is recorded in the plan history.",
+    "back": "Back",
+    "confirm": "Archive plan",
+    "confirming": "Archiving…",
+    "errors": {
+      "reasonTooLong": "The reason can have at most {{reasonMax}} characters."
+    }
+  },
+  "close": "Close",
+  "detail": {
+    "routeTitle": "Lesson plan",
+    "loading": "Loading the lesson plan…",
+    "notFoundTitle": "Lesson plan not found",
+    "notFoundDescription": "This lesson plan does not exist or was removed. Go back to the list and pick another one.",
+    "backToList": "Back to lesson plans",
+    "loadError": "Could not load the lesson plan. Try again.",
+    "editPlan": "Edit plan",
+    "duplicate": {
+      "action": "Duplicate plan",
+      "success": "Plan duplicated",
+      "errors": {
+        "notFound": "Could not duplicate: this lesson plan no longer exists.",
+        "network": "Could not duplicate the plan. Check your connection and try again.",
+        "unknown": "Could not duplicate the plan. Try again."
+      }
+    },
+    "tags": {
+      "duration": "{{duration}} expected",
+      "hasMaterial": "With material"
+    },
+    "data": {
+      "title": "Lesson plan data",
+      "fields": {
+        "title": "Title",
+        "expectedDuration": "Expected duration",
+        "status": "Status",
+        "contents": "Contents",
+        "material": "Material",
+        "objective": "Objective",
+        "createdBy": "Created by",
+        "updatedAt": "Last change"
+      },
+      "createdByValue": "{{name}} — {{date}}",
+      "unknownPerson": "Not informed",
+      "empty": "—",
+      "opensInNewTab": "(opens in a new tab)"
+    },
+    "usage": {
+      "title": "Where this plan is used",
+      "columns": {
+        "course": "Course",
+        "position": "Order in the course",
+        "category": "Category"
+      },
+      "position": "{{position}} of {{total}}",
+      "archivedCourse": "Archived course",
+      "empty": "This plan is not part of any course yet.",
+      "note": "Changing this plan changes the catalog of the courses above. Classes already in progress do not change: they keep the copy of the title and the objective made when the lessons were generated (RN-18)."
+    },
+    "classes": {
+      "title": "Classes that already used this plan",
+      "columns": {
+        "class": "Class",
+        "course": "Course",
+        "edition": "Edition",
+        "status": "Status"
+      },
+      "archivedClass": "Archived class",
+      "status": {
+        "planned": "Planned",
+        "inProgress": "In progress",
+        "completed": "Completed",
+        "cancelled": "Cancelled"
+      },
+      "empty": "No class has used this plan yet."
+    },
+    "beforeChange": {
+      "title": "Before changing",
+      "affectedCourses": "Affected courses"
+    },
+    "history": {
+      "title": "History"
+    }
+  },
+  "category": {
+    "basic": "Basic",
+    "intermediate": "Intermediate",
+    "advanced": "Advanced"
+  },
+  "confirmChange": {
+    "title": "Confirm the plan change",
+    "warningTitle_one": "This plan is used in {{count}} course",
+    "warningTitle_other": "This plan is used in {{count}} courses",
+    "warningDescription": "The change applies to the catalog and to the classes created from now on. Classes in progress keep the content that was already generated.",
+    "coursesTitle": "Courses that use this plan",
+    "columns": {
+      "course": "Course",
+      "currentWorkload": "Current workload",
+      "newWorkload": "New workload"
+    },
+    "position": "Item {{position}} of {{total}}",
+    "whatChanges": "What changes",
+    "durationChange": "Expected duration: {{current}} → {{next}}. The workload of each course is recalculated.",
+    "back": "Back",
+    "confirm": "Save change",
+    "saving": "Saving…"
+  },
+  "course": {
+    "routeTitle": "Course",
+    "loading": "Loading the course…",
+    "notFoundTitle": "Course not found",
+    "notFoundDescription": "This course does not exist or was removed.",
+    "loadError": "Could not load the course. Try again.",
+    "empty": "—",
+    "notInformed": "Not provided",
+    "status": {
+      "active": "Active",
+      "archived": "Archived"
+    },
+    "header": {
+      "lessonPlanCount_zero": "0 lesson plans",
+      "lessonPlanCount_one": "{{count}} lesson plan",
+      "lessonPlanCount_other": "{{count}} lesson plans",
+      "workload": "{{duration}} planned"
+    },
+    "data": {
+      "title": "Course data",
+      "fields": {
+        "name": "Course name",
+        "category": "Category",
+        "status": "Status",
+        "createdAt": "Created on",
+        "description": "Description",
+        "objective": "Objective"
+      }
+    },
+    "workload": {
+      "title": "Planned workload",
+      "total": "Planned total",
+      "lessonsPerClass": "Lessons per class"
+    },
+    "prerequisites": {
+      "title": "Prerequisites",
+      "required": "Required courses",
+      "requiredBy": "Prerequisite of"
+    },
+    "history": {
+      "title": "Catalog and history",
+      "createdBy": "Created by",
+      "archivedAt": "Archived on",
+      "archiveReason": "Reason"
+    },
+    "plan": {
+      "title": "Course plan",
+      "columns": {
+        "position": "Order",
+        "lessonPlan": "Lesson plan",
+        "contents": "Contents",
+        "duration": "Expected duration",
+        "courseCount": "Used in",
+        "material": "Material"
+      },
+      "noMaterial": "No material",
+      "empty": "This course has no lesson plans in its sequence yet.",
+      "note": "The planned workload ({{workload}}) is the sum of the duration of the lesson plans — the system recalculates it by itself when a lesson plan or the makeup of the course changes. The same lesson plan can be part of other courses, with its own order in each one.",
+      "editSequence": "Edit sequence",
+      "archivedHint": "Archived course: the sequence cannot be changed (RN-27)."
+    },
+    "sequence": {
+      "title": "Build the course sequence",
+      "addLabel": "Add a lesson plan",
+      "addPlaceholder": "Choose a lesson plan",
+      "add": "Add",
+      "optionLabel": "{{title}} · {{duration}}",
+      "pickRequired": "Choose a lesson plan to add.",
+      "optionsError": "Could not load the lesson plans of the catalog. Try again later.",
+      "allAdded": "Every lesson plan of the catalog is already in the sequence.",
+      "noActivePlans": "There are no active lesson plans in the catalog yet.",
+      "createLessonPlan": "Create a lesson plan",
+      "limit": "The sequence can have at most {{max}} lesson plans.",
+      "listLabel": "Course sequence",
+      "listTitle_zero": "Course sequence — {{count}} lesson plans",
+      "listTitle_one": "Course sequence — {{count}} lesson plan",
+      "listTitle_other": "Course sequence — {{count}} lesson plans",
+      "empty": "The sequence is empty. Add lesson plans above.",
+      "itemLabel": "{{position}}. {{title}}",
+      "itemSubtitle": "{{duration}} · lesson plan from the catalog",
+      "moveUp": "Move {{title}} up",
+      "moveDown": "Move {{title}} down",
+      "remove": "Remove",
+      "removeLabel": "Remove {{title}} from the sequence",
+      "drag": "Drag {{title}} to reorder",
+      "moved": "{{title}} moved to position {{position}} of {{total}}.",
+      "added": "{{title}} added at position {{position}} of {{total}}. Planned workload: {{workload}}.",
+      "removed_zero": "{{title}} removed. The sequence is now empty. Planned workload: {{workload}}.",
+      "removed_one": "{{title}} removed. {{count}} lesson plan left. Planned workload: {{workload}}.",
+      "removed_other": "{{title}} removed. {{count}} lesson plans left. Planned workload: {{workload}}.",
+      "workload": "Planned workload: {{workload}}",
+      "workloadHint": "Sum of the durations — recalculated automatically (RF-018)",
+      "cancel": "Cancel",
+      "save": "Save sequence",
+      "saving": "Saving…",
+      "errors": {
+        "duplicate": "A lesson plan cannot be in the sequence twice. Remove the repeated one and try again.",
+        "courseArchived": "This course is archived and its sequence cannot be changed.",
+        "planArchived": "One of the lesson plans is archived and cannot enter the sequence. Remove it and try again.",
+        "planNotFound": "One of the lesson plans was not found. Close this window, reload the page and try again.",
+        "courseNotFound": "This course no longer exists. Nothing was saved.",
+        "network": "Could not connect. Check your connection and try again.",
+        "unknown": "Could not save the sequence. Try again."
+      }
+    },
+    "duplicate": {
+      "action": "Duplicate course",
+      "title": "Duplicate course",
+      "nameLabel": "Name of the new course",
+      "suggestedName": "{{name}} (copy)",
+      "copiedTitle": "What is copied",
+      "copiedDescription_zero": "This course has no lesson plans in its sequence yet. Description, objective and category are copied. Prerequisites and classes are not copied.",
+      "copiedDescription_one": "The {{count}} lesson plan and its order. Description, objective and category too. Prerequisites and classes are not copied.",
+      "copiedDescription_other": "The {{count}} lesson plans and their order. Description, objective and category too. Prerequisites and classes are not copied.",
+      "back": "Back",
+      "submit": "Duplicate course",
+      "submitting": "Duplicating…",
+      "success": "Course duplicated",
+      "fieldErrors": {
+        "nameRequired": "Enter the name of the new course.",
+        "nameTooLong": "The name can have at most {{nameMax}} characters.",
+        "nameTaken": "A course with this name already exists. Choose another name.",
+        "nameInvalid": "Check the name of the new course."
+      },
+      "errors": {
+        "courseNotFound": "Could not duplicate: this course no longer exists.",
+        "network": "Could not duplicate the course. Check your connection and try again.",
+        "unknown": "Could not duplicate the course. Try again."
+      }
+    },
+    "archive": {
+      "action": "Archive course",
+      "title": "Archive course",
+      "warningTitle": "Archiving blocks new classes",
+      "keepsClasses_one": "The {{count}} class already created stays as it is and remains visible. The course leaves the options when creating a class and can be reactivated later.",
+      "keepsClasses_other": "The {{count}} classes already created stay as they are and remain visible. The course leaves the options when creating a class and can be reactivated later.",
+      "keepsClassesNoCount": "The classes already created stay as they are and remain visible. The course leaves the options when creating a class and can be reactivated later.",
+      "reason": "Reason (optional)",
+      "reasonExample": "Content replaced by the course Social Networks 2026.",
+      "reasonHelp": "It is kept in the history of the course.",
+      "back": "Back",
+      "confirm": "Archive course",
+      "confirming": "Archiving…",
+      "success": "Course archived.",
+      "errors": {
+        "reasonTooLong": "The reason can have at most {{reasonMax}} characters."
+      }
+    },
+    "unarchive": {
+      "action": "Reactivate course",
+      "title": "Reactivate course",
+      "description": "The course accepts new classes again and comes back to the lists of options. The classes already created do not change.",
+      "back": "Back",
+      "confirm": "Reactivate course",
+      "confirming": "Reactivating…",
+      "success": "Course reactivated."
+    },
+    "actionErrors": {
+      "archived": "This course is archived.",
+      "notFound": "Course not found. It may have been removed.",
+      "network": "Could not connect. Check your connection and try again.",
+      "unknown": "Could not complete the action. Try again."
+    },
+    "form": {
+      "newTitle": "New course",
+      "editTitle": "Edit course",
+      "action": "New course",
+      "editAction": "Edit course",
+      "name": "Course name",
+      "category": "Category",
+      "categoryPlaceholder": "Choose the category",
+      "prerequisites": "Prerequisites",
+      "prerequisitesPlaceholder": "None",
+      "prerequisitesLoading": "Loading courses…",
+      "prerequisitesLoadError": "Could not load the courses. The current prerequisites stay.",
+      "archivedPrerequisite": "{{name}} (archived)",
+      "description": "Description",
+      "objective": "Objective",
+      "categoryChangedTitle": "The category will change",
+      "categoryChangedDescription": "The classes of this course will show the new category.",
+      "cancel": "Cancel",
+      "save": "Save course",
+      "saveChanges": "Save changes",
+      "saving": "Saving…",
+      "created": "Course created.",
+      "updated": "Course updated.",
+      "loading": "Loading the course…",
+      "loadError": "Could not load the course. Close and try again.",
+      "archivedHint": "Archived course: reactivate it to edit.",
+      "errors": {
+        "nameRequired": "Enter the course name.",
+        "nameTooLong": "The name can have at most {{nameMax}} characters.",
+        "nameTaken": "A course with this name already exists (archived ones count too).",
+        "categoryRequired": "Choose the category.",
+        "descriptionRequired": "Enter the description.",
+        "descriptionTooLong": "The description can have at most {{descriptionMax}} characters.",
+        "objectiveTooLong": "The objective can have at most {{objectiveMax}} characters.",
+        "prerequisitesTooMany": "Choose at most {{prerequisitesMax}} prerequisites.",
+        "prerequisiteCycle": "These prerequisites would form a cycle: a course would end up requiring itself.",
+        "prerequisiteNotFound": "One of the prerequisites no longer exists. Review the list.",
+        "prerequisiteArchived": "One of the prerequisites was archived and cannot be added.",
+        "serverInvalid": "Review this field."
+      }
+    }
+  },
+  "mock": {
+    "objectives": {
+      "lesson-plan-04": "Record, listen to, and send a WhatsApp audio message.",
+      "lesson-plan-01": "Learn to safely turn a computer on and off.",
+      "lesson-plan-03": "Search for information and browse the internet safely.",
+      "lesson-plan-05": "Create secure passwords and protect personal information."
+    }
+  },
+  "actionsHeader": "Actions",
+  "listPending": {
+    "title": "The lesson plans list is coming soon",
+    "description": "Registered plans will show up here."
+  },
+  "actions": {
+    "edit": "Edit lesson plan: {{title}}",
+    "archive": "Archive lesson plan: {{title}}",
+    "unarchive": "Reactivate plan",
+    "unarchiveFor": "Reactivate plan: {{title}}"
+  },
+  "toast": {
+    "created": "Lesson plan created.",
+    "updated": "Lesson plan updated.",
+    "archived": "Lesson plan archived.",
+    "unarchived": "Lesson plan reactivated.",
+    "unarchiveFailed": "Could not reactivate the lesson plan. Try again.",
+    "sequenceSaved": "Course sequence saved."
+  },
+  "errors": {
+    "archived": "This lesson plan is archived and cannot be edited. Reactivate the plan to edit it.",
+    "notFound": "Lesson plan not found.",
+    "network": "Could not connect. Check your connection and try again.",
+    "unknown": "Could not complete the action. Try again."
+  },
+  "courses": {
+    "title_one": "Courses ({{count}})",
+    "title_other": "Courses ({{count}})",
+    "search": "Search course by name",
+    "searchPlaceholder": "Search course by name...",
+    "filters": {
+      "category": "Category",
+      "prerequisite": "Prerequisite",
+      "status": "Status",
+      "all": "All",
+      "allFeminine": "All",
+      "withPrerequisite": "With prerequisite",
+      "withoutPrerequisite": "Without prerequisite"
+    },
+    "columns": {
+      "course": "Course",
+      "category": "Category",
+      "lessonPlans": "Lesson plans",
+      "workload": "Planned workload",
+      "prerequisite": "Prerequisite",
+      "classes": "Classes",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "actions": {
+      "archive": "Archive course: {{name}}",
+      "unarchive": "Reactivate course: {{name}}",
+      "unarchiveShort": "Reactivate",
+      "edit": "Edit course: {{name}}"
+    },
+    "summary": "Showing {{shown}} of {{total}} courses",
+    "pagination": "Pages of courses",
+    "loading": "Loading courses…",
+    "error": "Could not load the courses.",
+    "empty": "No course yet",
+    "emptyDescription": "The courses of the catalog show up here.",
+    "noResults": "No course found with these filters.",
+    "create": "+ New course"
+  }
+}

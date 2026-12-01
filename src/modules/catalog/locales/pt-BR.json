@@ -1,0 +1,483 @@
+{
+  "title": "Planos de aula ({{count}})",
+  "newPlan": "+ Novo plano de aula",
+  "search": "Buscar plano de aula por título",
+  "searchPlaceholder": "Buscar plano por título...",
+  "contentPlaceholder": "Conteúdo: todos",
+  "content": "Conteúdo",
+  "duration": "Duração",
+  "usage": "Uso",
+  "all": "Todos",
+  "durationAll": "Todas",
+  "durationUpTo90": "Até 1h30",
+  "duration91To120": "De 1h31 a 2h",
+  "durationOver120": "Mais de 2h",
+  "inUse": "Em uso",
+  "unused": "Sem uso",
+  "archived": "Arquivado",
+  "lessonPlan": "Plano de aula",
+  "contents": "Conteúdos",
+  "coursesUsing": "Cursos que usam",
+  "courseCount_one": "{{count}} curso",
+  "courseCount_other": "{{count}} cursos",
+  "classesUsed": "Turmas que já usaram",
+  "classCount_one": "{{count}} turma",
+  "classCount_other": "{{count}} turmas",
+  "material": "Material",
+  "status": "Situação",
+  "openMaterial": "Abrir material de {{title}}",
+  "openMaterialLabel": "Abrir",
+  "edit": "Editar plano de aula: {{title}}",
+  "archiveAction": "Arquivar plano de aula: {{title}}",
+  "summary": "Mostrando {{shown}} de {{total}} planos de aula",
+  "previous": "Página anterior",
+  "next": "Próxima página",
+  "page": "Página {{page}}",
+  "pagination": "Páginas da lista de planos de aula",
+  "empty": "Nenhum plano de aula ainda",
+  "emptyDescription": "Comece criando o primeiro plano de aula.",
+  "noResults": "Nada encontrado",
+  "clearFilters": "Limpar filtros",
+  "loading": "Carregando planos de aula…",
+  "error": "Não foi possível carregar os planos de aula",
+  "errorDescription": "Tente novamente. Se o problema continuar, procure o suporte.",
+  "retry": "Tentar de novo",
+  "form": {
+    "newTitle": "Novo plano de aula",
+    "editTitle": "Editar plano de aula",
+    "title": "Título do plano",
+    "duration": "Duração prevista",
+    "durationHelp": "Entra na carga horária dos cursos que usam este plano.",
+    "contents": "Conteúdos",
+    "objective": "Objetivo",
+    "objectivePlaceholder": "Descreva o objetivo do plano de aula.",
+    "material": "Link do material",
+    "materialHelp": "O sistema guarda o link, não o arquivo.",
+    "cancel": "Cancelar",
+    "savePlan": "Salvar plano",
+    "saveChanges": "Salvar alterações",
+    "hours": "Horas",
+    "minutes": "Minutos",
+    "contentsHelp": "Liste na ordem em que serão ensinados.",
+    "content": "Conteúdo {{number}}",
+    "addContent": "+ Adicionar conteúdo",
+    "moveUp": "Subir conteúdo {{number}}",
+    "moveDown": "Descer conteúdo {{number}}",
+    "removeContent": "Remover conteúdo {{number}}",
+    "contentMoved": "Conteúdo {{number}} movido para a posição {{position}} de {{total}}.",
+    "contentRemoved_one": "Conteúdo {{number}} removido. Resta {{count}} conteúdo.",
+    "contentRemoved_other": "Conteúdo {{number}} removido. Restam {{count}} conteúdos.",
+    "contentsLimit": "Limite de {{contentsMax}} conteúdos atingido.",
+    "saving": "Salvando…",
+    "loading": "Carregando o plano de aula…",
+    "retry": "Tentar de novo",
+    "errors": {
+      "titleRequired": "Informe o título do plano.",
+      "titleTooLong": "O título pode ter no máximo {{titleMax}} caracteres.",
+      "hoursInvalid": "Use apenas números inteiros.",
+      "minutesInvalid": "Informe minutos de 0 a 59.",
+      "durationRequired": "A duração deve ser maior que zero.",
+      "durationTooLong": "A duração máxima é de {{maxHours}} horas.",
+      "durationInvalid": "Informe uma duração entre 1 minuto e {{maxHours}} horas.",
+      "contentRequired": "Preencha o conteúdo ou remova este item.",
+      "contentTooLong": "Cada conteúdo pode ter no máximo {{contentMax}} caracteres.",
+      "contentsRequired": "Inclua ao menos um conteúdo.",
+      "contentsTooMany": "Inclua no máximo {{contentsMax}} conteúdos.",
+      "contentsServerInvalid": "Revise os conteúdos: cada um precisa de texto, com até {{contentMax}} caracteres.",
+      "objectiveTooLong": "O objetivo pode ter no máximo {{objectiveMax}} caracteres.",
+      "materialUrlTooLong": "O link pode ter no máximo {{urlMax}} caracteres.",
+      "materialUrlInvalid": "Informe um link válido, começando com http:// ou https://.",
+      "serverInvalid": "Revise este campo e tente de novo."
+    }
+  },
+  "archive": {
+    "title": "Arquivar plano de aula",
+    "warningTitle": "Arquivar tira o plano das novas sequências",
+    "warningDescription": "Cursos e aulas que já usam o plano continuam como estão. Nada é excluído (RN-27).",
+    "reason": "Motivo (opcional)",
+    "reasonExample": "Conteúdo revisado em um novo plano.",
+    "reasonHelp": "Fica registrado no histórico do plano.",
+    "back": "Voltar",
+    "confirm": "Arquivar plano",
+    "confirming": "Arquivando…",
+    "errors": {
+      "reasonTooLong": "O motivo pode ter no máximo {{reasonMax}} caracteres."
+    }
+  },
+  "close": "Fechar",
+  "detail": {
+    "routeTitle": "Plano de aula",
+    "loading": "Carregando o plano de aula…",
+    "notFoundTitle": "Plano de aula não encontrado",
+    "notFoundDescription": "Este plano de aula não existe ou foi removido. Volte para a listagem e escolha outro.",
+    "backToList": "Voltar para planos de aula",
+    "loadError": "Não foi possível carregar o plano de aula. Tente novamente.",
+    "editPlan": "Editar plano",
+    "duplicate": {
+      "action": "Duplicar plano",
+      "success": "Plano duplicado",
+      "errors": {
+        "notFound": "Não foi possível duplicar: este plano de aula não existe mais.",
+        "network": "Não foi possível duplicar o plano. Verifique sua conexão e tente novamente.",
+        "unknown": "Não foi possível duplicar o plano. Tente novamente."
+      }
+    },
+    "tags": {
+      "duration": "{{duration}} previstos",
+      "hasMaterial": "Com material"
+    },
+    "data": {
+      "title": "Dados do plano de aula",
+      "fields": {
+        "title": "Título",
+        "expectedDuration": "Duração prevista",
+        "status": "Situação",
+        "contents": "Conteúdos",
+        "material": "Material",
+        "objective": "Objetivo",
+        "createdBy": "Criado por",
+        "updatedAt": "Última alteração"
+      },
+      "createdByValue": "{{name}} — {{date}}",
+      "unknownPerson": "Não informado",
+      "empty": "—",
+      "opensInNewTab": "(abre em nova aba)"
+    },
+    "usage": {
+      "title": "Onde este plano é usado",
+      "columns": {
+        "course": "Curso",
+        "position": "Ordem no curso",
+        "category": "Categoria"
+      },
+      "position": "{{position}} de {{total}}",
+      "archivedCourse": "Curso arquivado",
+      "empty": "Este plano ainda não faz parte de nenhum curso.",
+      "note": "Alterar este plano muda o catálogo dos cursos acima. As turmas já em andamento não mudam: elas guardam a cópia do título e do objetivo feita na geração das aulas (RN-18)."
+    },
+    "classes": {
+      "title": "Turmas que já usaram este plano",
+      "columns": {
+        "class": "Turma",
+        "course": "Curso",
+        "edition": "Edição",
+        "status": "Status"
+      },
+      "archivedClass": "Turma arquivada",
+      "status": {
+        "planned": "Planejada",
+        "inProgress": "Em andamento",
+        "completed": "Encerrada",
+        "cancelled": "Cancelada"
+      },
+      "empty": "Nenhuma turma usou este plano ainda."
+    },
+    "beforeChange": {
+      "title": "Antes de alterar",
+      "affectedCourses": "Cursos afetados"
+    },
+    "history": {
+      "title": "Histórico"
+    }
+  },
+  "category": {
+    "basic": "Básico",
+    "intermediate": "Intermediário",
+    "advanced": "Avançado"
+  },
+  "confirmChange": {
+    "title": "Confirmar alteração do plano",
+    "warningTitle_one": "Este plano é usado em {{count}} curso",
+    "warningTitle_other": "Este plano é usado em {{count}} cursos",
+    "warningDescription": "A alteração vale para o catálogo e para as turmas criadas daqui em diante. As turmas em andamento continuam com o conteúdo que já foi gerado.",
+    "coursesTitle": "Cursos que usam este plano",
+    "columns": {
+      "course": "Curso",
+      "currentWorkload": "Carga atual",
+      "newWorkload": "Carga nova"
+    },
+    "position": "Item {{position}} de {{total}}",
+    "whatChanges": "O que muda",
+    "durationChange": "Duração prevista: {{current}} → {{next}}. A carga horária de cada curso é recalculada.",
+    "back": "Voltar",
+    "confirm": "Salvar alteração",
+    "saving": "Salvando…"
+  },
+  "course": {
+    "routeTitle": "Curso",
+    "loading": "Carregando o curso…",
+    "notFoundTitle": "Curso não encontrado",
+    "notFoundDescription": "Este curso não existe ou foi removido.",
+    "loadError": "Não foi possível carregar o curso. Tente novamente.",
+    "empty": "—",
+    "notInformed": "Não informado",
+    "status": {
+      "active": "Ativo",
+      "archived": "Arquivado"
+    },
+    "header": {
+      "lessonPlanCount_zero": "0 planos de aula",
+      "lessonPlanCount_one": "{{count}} plano de aula",
+      "lessonPlanCount_other": "{{count}} planos de aula",
+      "workload": "{{duration}} previstas"
+    },
+    "data": {
+      "title": "Dados do curso",
+      "fields": {
+        "name": "Nome do curso",
+        "category": "Categoria",
+        "status": "Status",
+        "createdAt": "Criado em",
+        "description": "Descrição",
+        "objective": "Objetivo"
+      }
+    },
+    "workload": {
+      "title": "Carga horária prevista",
+      "total": "Total previsto",
+      "lessonsPerClass": "Aulas por turma"
+    },
+    "prerequisites": {
+      "title": "Pré-requisitos",
+      "required": "Cursos exigidos",
+      "requiredBy": "É pré-requisito de"
+    },
+    "history": {
+      "title": "Catálogo e histórico",
+      "createdBy": "Criado por",
+      "archivedAt": "Arquivado em",
+      "archiveReason": "Motivo"
+    },
+    "plan": {
+      "title": "Plano do curso",
+      "columns": {
+        "position": "Ordem",
+        "lessonPlan": "Plano de aula",
+        "contents": "Conteúdos",
+        "duration": "Duração prevista",
+        "courseCount": "Usado em",
+        "material": "Material"
+      },
+      "noMaterial": "Sem material",
+      "empty": "Este curso ainda não tem planos de aula na sequência.",
+      "note": "A carga horária prevista ({{workload}}) é a soma da duração dos planos — o sistema recalcula sozinho quando um plano ou a composição do curso muda. O mesmo plano de aula pode compor outros cursos, com ordem própria em cada um.",
+      "editSequence": "Editar sequência",
+      "archivedHint": "Curso arquivado: a sequência não pode ser alterada (RN-27)."
+    },
+    "sequence": {
+      "title": "Montar sequência do curso",
+      "addLabel": "Adicionar plano de aula",
+      "addPlaceholder": "Escolha um plano de aula",
+      "add": "Adicionar",
+      "optionLabel": "{{title}} · {{duration}}",
+      "pickRequired": "Escolha um plano de aula para adicionar.",
+      "optionsError": "Não foi possível carregar os planos de aula do catálogo. Tente de novo mais tarde.",
+      "allAdded": "Todos os planos de aula do catálogo já estão na sequência.",
+      "noActivePlans": "Ainda não há planos de aula ativos no catálogo.",
+      "createLessonPlan": "Criar plano de aula",
+      "limit": "A sequência pode ter no máximo {{max}} planos de aula.",
+      "listLabel": "Sequência do curso",
+      "listTitle_zero": "Sequência do curso — {{count}} planos",
+      "listTitle_one": "Sequência do curso — {{count}} plano",
+      "listTitle_other": "Sequência do curso — {{count}} planos",
+      "empty": "A sequência está vazia. Adicione planos de aula acima.",
+      "itemLabel": "{{position}}. {{title}}",
+      "itemSubtitle": "{{duration}} · plano de aula do catálogo",
+      "moveUp": "Mover {{title}} para cima",
+      "moveDown": "Mover {{title}} para baixo",
+      "remove": "Remover",
+      "removeLabel": "Remover {{title}} da sequência",
+      "drag": "Arrastar {{title}} para reordenar",
+      "moved": "{{title}} movido para a posição {{position}} de {{total}}.",
+      "added": "{{title}} adicionado na posição {{position}} de {{total}}. Carga horária prevista: {{workload}}.",
+      "removed_zero": "{{title}} removido. A sequência ficou vazia. Carga horária prevista: {{workload}}.",
+      "removed_one": "{{title}} removido. Resta {{count}} plano. Carga horária prevista: {{workload}}.",
+      "removed_other": "{{title}} removido. Restam {{count}} planos. Carga horária prevista: {{workload}}.",
+      "workload": "Carga horária prevista: {{workload}}",
+      "workloadHint": "Soma das durações — recalculada automaticamente (RF-018)",
+      "cancel": "Cancelar",
+      "save": "Salvar sequência",
+      "saving": "Salvando…",
+      "errors": {
+        "duplicate": "Um plano de aula não pode aparecer duas vezes na sequência. Remova o repetido e tente de novo.",
+        "courseArchived": "Este curso está arquivado e a sequência não pode ser alterada.",
+        "planArchived": "Um dos planos de aula está arquivado e não pode entrar na sequência. Remova-o e tente de novo.",
+        "planNotFound": "Um dos planos de aula não foi encontrado. Feche esta janela, atualize a página e tente de novo.",
+        "courseNotFound": "Este curso não existe mais. Nada foi salvo.",
+        "network": "Não foi possível conectar. Verifique sua conexão e tente novamente.",
+        "unknown": "Não foi possível salvar a sequência. Tente novamente."
+      }
+    },
+    "duplicate": {
+      "action": "Duplicar curso",
+      "title": "Duplicar curso",
+      "nameLabel": "Nome do novo curso",
+      "suggestedName": "{{name}} (cópia)",
+      "copiedTitle": "O que é copiado",
+      "copiedDescription_zero": "Este curso ainda não tem planos de aula na sequência. Descrição, objetivo e categoria são copiados. Pré-requisitos e turmas não são copiados.",
+      "copiedDescription_one": "O {{count}} plano de aula e a ordem dele. Descrição, objetivo e categoria também. Pré-requisitos e turmas não são copiados.",
+      "copiedDescription_other": "Os {{count}} planos de aula e a ordem deles. Descrição, objetivo e categoria também. Pré-requisitos e turmas não são copiados.",
+      "back": "Voltar",
+      "submit": "Duplicar curso",
+      "submitting": "Duplicando…",
+      "success": "Curso duplicado",
+      "fieldErrors": {
+        "nameRequired": "Informe o nome do novo curso.",
+        "nameTooLong": "O nome pode ter no máximo {{nameMax}} caracteres.",
+        "nameTaken": "Já existe um curso com este nome. Escolha outro nome.",
+        "nameInvalid": "Revise o nome do novo curso."
+      },
+      "errors": {
+        "courseNotFound": "Não foi possível duplicar: este curso não existe mais.",
+        "network": "Não foi possível duplicar o curso. Verifique sua conexão e tente novamente.",
+        "unknown": "Não foi possível duplicar o curso. Tente novamente."
+      }
+    },
+    "archive": {
+      "action": "Arquivar curso",
+      "title": "Arquivar curso",
+      "warningTitle": "Arquivar impede novas turmas",
+      "keepsClasses_one": "A {{count}} turma já criada continua como está e segue visível. O curso sai da lista de opções ao criar turma e pode ser reativado depois.",
+      "keepsClasses_other": "As {{count}} turmas já criadas continuam como estão e seguem visíveis. O curso sai da lista de opções ao criar turma e pode ser reativado depois.",
+      "keepsClassesNoCount": "As turmas já criadas continuam como estão e seguem visíveis. O curso sai da lista de opções ao criar turma e pode ser reativado depois.",
+      "reason": "Motivo (opcional)",
+      "reasonExample": "Conteúdo substituído pelo curso Redes Sociais 2026.",
+      "reasonHelp": "Fica registrado no histórico do curso.",
+      "back": "Voltar",
+      "confirm": "Arquivar curso",
+      "confirming": "Arquivando…",
+      "success": "Curso arquivado.",
+      "errors": {
+        "reasonTooLong": "O motivo pode ter no máximo {{reasonMax}} caracteres."
+      }
+    },
+    "unarchive": {
+      "action": "Reativar curso",
+      "title": "Reativar curso",
+      "description": "O curso volta a aceitar novas turmas e a aparecer nas listas de opções. As turmas já criadas não mudam.",
+      "back": "Voltar",
+      "confirm": "Reativar curso",
+      "confirming": "Reativando…",
+      "success": "Curso reativado."
+    },
+    "actionErrors": {
+      "archived": "Este curso está arquivado.",
+      "notFound": "Curso não encontrado. Ele pode ter sido removido.",
+      "network": "Não foi possível conectar. Verifique sua conexão e tente novamente.",
+      "unknown": "Não foi possível concluir a ação. Tente novamente."
+    },
+    "form": {
+      "newTitle": "Novo curso",
+      "editTitle": "Editar curso",
+      "action": "Novo curso",
+      "editAction": "Editar curso",
+      "name": "Nome do curso",
+      "category": "Categoria",
+      "categoryPlaceholder": "Escolha a categoria",
+      "prerequisites": "Pré-requisitos",
+      "prerequisitesPlaceholder": "Nenhum",
+      "prerequisitesLoading": "Carregando cursos…",
+      "prerequisitesLoadError": "Não foi possível carregar os cursos. Os pré-requisitos atuais continuam.",
+      "archivedPrerequisite": "{{name}} (arquivado)",
+      "description": "Descrição",
+      "objective": "Objetivo",
+      "categoryChangedTitle": "A categoria vai mudar",
+      "categoryChangedDescription": "As turmas deste curso passam a mostrar a nova categoria.",
+      "cancel": "Cancelar",
+      "save": "Salvar curso",
+      "saveChanges": "Salvar alterações",
+      "saving": "Salvando…",
+      "created": "Curso criado.",
+      "updated": "Curso atualizado.",
+      "loading": "Carregando o curso…",
+      "loadError": "Não foi possível carregar o curso. Feche e tente de novo.",
+      "archivedHint": "Curso arquivado: reative o curso para editar.",
+      "errors": {
+        "nameRequired": "Informe o nome do curso.",
+        "nameTooLong": "O nome pode ter no máximo {{nameMax}} caracteres.",
+        "nameTaken": "Já existe um curso com esse nome (arquivados também contam).",
+        "categoryRequired": "Escolha a categoria.",
+        "descriptionRequired": "Informe a descrição.",
+        "descriptionTooLong": "A descrição pode ter no máximo {{descriptionMax}} caracteres.",
+        "objectiveTooLong": "O objetivo pode ter no máximo {{objectiveMax}} caracteres.",
+        "prerequisitesTooMany": "Escolha no máximo {{prerequisitesMax}} pré-requisitos.",
+        "prerequisiteCycle": "Esses pré-requisitos formariam um ciclo: um curso acabaria exigindo a si mesmo.",
+        "prerequisiteNotFound": "Um dos pré-requisitos não existe mais. Revise a lista.",
+        "prerequisiteArchived": "Um dos pré-requisitos foi arquivado e não pode ser adicionado.",
+        "serverInvalid": "Revise este campo."
+      }
+    }
+  },
+  "mock": {
+    "objectives": {
+      "lesson-plan-04": "Gravar, ouvir e enviar um áudio no WhatsApp.",
+      "lesson-plan-01": "Aprender a ligar e desligar o computador com segurança.",
+      "lesson-plan-03": "Pesquisar informações e navegar na internet com segurança.",
+      "lesson-plan-05": "Criar senhas seguras e proteger informações pessoais."
+    }
+  },
+  "actionsHeader": "Ações",
+  "listPending": {
+    "title": "A listagem de planos de aula chega em breve",
+    "description": "Os planos cadastrados aparecerão aqui."
+  },
+  "actions": {
+    "edit": "Editar plano de aula: {{title}}",
+    "archive": "Arquivar plano de aula: {{title}}",
+    "unarchive": "Reativar plano",
+    "unarchiveFor": "Reativar plano: {{title}}"
+  },
+  "toast": {
+    "created": "Plano de aula criado.",
+    "updated": "Plano de aula atualizado.",
+    "archived": "Plano de aula arquivado.",
+    "unarchived": "Plano de aula reativado.",
+    "unarchiveFailed": "Não foi possível reativar o plano de aula. Tente novamente.",
+    "sequenceSaved": "Sequência do curso salva."
+  },
+  "errors": {
+    "archived": "Este plano de aula está arquivado e não pode ser editado. Reative o plano para editar.",
+    "notFound": "Plano de aula não encontrado.",
+    "network": "Não foi possível conectar. Verifique sua conexão e tente novamente.",
+    "unknown": "Não foi possível concluir a ação. Tente novamente."
+  },
+  "courses": {
+    "title_one": "Cursos ({{count}})",
+    "title_other": "Cursos ({{count}})",
+    "search": "Buscar curso por nome",
+    "searchPlaceholder": "Buscar curso por nome...",
+    "filters": {
+      "category": "Categoria",
+      "prerequisite": "Pré-requisito",
+      "status": "Status",
+      "all": "Todos",
+      "allFeminine": "Todas",
+      "withPrerequisite": "Com pré-requisito",
+      "withoutPrerequisite": "Sem pré-requisito"
+    },
+    "columns": {
+      "course": "Curso",
+      "category": "Categoria",
+      "lessonPlans": "Planos de aula",
+      "workload": "Carga prevista",
+      "prerequisite": "Pré-requisito",
+      "classes": "Turmas",
+      "status": "Status",
+      "actions": "Ações"
+    },
+    "actions": {
+      "archive": "Arquivar curso: {{name}}",
+      "unarchive": "Reativar curso: {{name}}",
+      "unarchiveShort": "Reativar",
+      "edit": "Editar curso: {{name}}"
+    },
+    "summary": "Mostrando {{shown}} de {{total}} cursos",
+    "pagination": "Páginas de cursos",
+    "loading": "Carregando cursos…",
+    "error": "Não foi possível carregar os cursos.",
+    "empty": "Nenhum curso ainda",
+    "emptyDescription": "Os cursos do catálogo aparecem aqui.",
+    "noResults": "Nenhum curso encontrado com esses filtros.",
+    "create": "+ Novo curso"
+  }
+}

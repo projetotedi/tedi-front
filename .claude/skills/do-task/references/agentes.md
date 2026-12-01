@@ -2,12 +2,12 @@
 
 Definições em `.claude/agents/` deste repositório (versionadas; valem para quem clonar). O modelo pode ser sobrescrito por chamada (parâmetro `model` da ferramenta Agent), mas o **esforço só vem da definição**; por isso cada papel tem seu arquivo.
 
-| Papel | `subagent_type` | Modelo | Esforço | Edita? |
-|---|---|---|---|---|
-| Planejamento | `tedi-planner` | Opus 5 | high | não (Read/Glob/Grep/Bash, plan) |
-| Planejamento (alternativa) | `tedi-planner-fable` | Fable 5.1 | low | não |
-| Implementação | `tedi-dev` | Sonnet 5 | max | sim (acceptEdits) |
-| Revisão | `tedi-reviewer` | Opus 5 | medium | não |
+| Papel                      | `subagent_type`      | Modelo    | Esforço | Edita?                          |
+| -------------------------- | -------------------- | --------- | ------- | ------------------------------- |
+| Planejamento               | `tedi-planner`       | Opus 5    | high    | não (Read/Glob/Grep/Bash, plan) |
+| Planejamento (alternativa) | `tedi-planner-fable` | Fable 5.1 | low     | não                             |
+| Implementação              | `tedi-dev`           | Sonnet 5  | max     | sim (acceptEdits)               |
+| Revisão                    | `tedi-reviewer`      | Opus 5    | medium  | não                             |
 
 Padrão: `tedi-planner`. Use `tedi-planner-fable` quando o usuário pedir Fable ou quando o Opus não estiver disponível.
 
@@ -42,6 +42,8 @@ Um agente por repositório tocado. Card que mexe nos dois repos (raro; a `plan-f
 3. `## Saída esperada` — "veredito, achados por severidade, cobertura, fora do card".
 
 Depois da revisão, a skill separa os achados: `bloqueante` e `importante` voltam para o `tedi-dev` em **uma** rodada de correção (prompt com a lista de achados e a instrução "corrija só isto, commite, rode a qualidade de novo"); `menor` fica registrado no relatório para o usuário decidir no CRIT. Uma segunda rodada de revisão só se houve correção bloqueante, e só sobre o diff novo.
+
+**Card com tela (front)**, para os três agentes: acrescente `## Design` ao prompt com o caminho de `.agents/artifacts/design-GUS-<n>.md` (resumo) e de `.agents/artifacts/design-GUS-<n>.tsx` (código de referência). Eles leem os arquivos; nenhum deles chama o Figma. O dev registra "Divergências do design" e "Estados não desenhados" no relatório; o revisor confere as duas coisas (item g da revisão).
 
 ## Falhas
 

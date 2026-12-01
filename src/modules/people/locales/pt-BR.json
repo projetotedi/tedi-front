@@ -1,0 +1,495 @@
+{
+  "profile": {
+    "title": "Meu perfil",
+    "loading": "Carregando o seu perfil…",
+    "loadError": "Não foi possível carregar o seu perfil. Tente novamente.",
+    "retry": "Tentar de novo",
+    "chips": {
+      "ra": "RA {{ra}}",
+      "since": "Desde {{date}}"
+    },
+    "actions": {
+      "editData": "Editar meus dados"
+    },
+    "edit": {
+      "title": "Editar meus dados",
+      "description": "Só a coordenação altera nome, RA, CPF, data de nascimento, departamento, função principal, entrada no projeto e termo de voluntariado.",
+      "close": "Fechar",
+      "cancel": "Cancelar",
+      "save": "Salvar alterações",
+      "saving": "Salvando…",
+      "saved": "Seus dados foram atualizados.",
+      "actionErrors": {
+        "forbidden": "Você não tem permissão para editar os seus dados.",
+        "noMemberProfile": "Sua conta não tem cadastro de membro, então não há dados para editar aqui.",
+        "registrationNotApproved": "Seu cadastro ainda não foi aprovado pela coordenação.",
+        "memberInactive": "Sua participação no projeto foi encerrada, e os seus dados não podem mais ser editados. Fale com a coordenação.",
+        "invalidData": "Algum dado não foi aceito. Confira os campos e tente de novo.",
+        "network": "Não foi possível conectar. Tente de novo.",
+        "unknown": "Não foi possível salvar. Tente de novo."
+      }
+    },
+    "personal": {
+      "title": "Informações pessoais",
+      "fullName": "Nome completo",
+      "birthDate": "Data de nascimento",
+      "phone": "Telefone",
+      "personalEmail": "E-mail pessoal",
+      "address": "Endereço",
+      "city": "Cidade",
+      "state": "Estado (UF)"
+    },
+    "academic": {
+      "title": "Dados acadêmicos e institucionais",
+      "ra": "RA",
+      "department": "Departamento",
+      "mainFunction": "Função principal",
+      "course": "Curso da faculdade",
+      "className": "Turma",
+      "semester": "Período",
+      "semesterValue": "{{count}}º",
+      "institutionalEmail": "E-mail institucional",
+      "cpf": "CPF",
+      "volunteerTerm": "Termo de voluntariado",
+      "volunteerTermLink": "Abrir o termo",
+      "opensInNewTab": "(abre em nova aba)"
+    },
+    "account": {
+      "title": "Conta e acesso",
+      "role": "Perfil de acesso",
+      "status": "Status",
+      "joinedAt": "Entrada no projeto",
+      "lastAccess": "Último acesso",
+      "signOut": "Sair do sistema"
+    },
+    "status": {
+      "active": "Ativa",
+      "inactive": "Inativa"
+    },
+    "empty": "—",
+    "notProvided": "Não informado"
+  },
+  "student": {
+    "routeTitle": "Aluno",
+    "loading": "Carregando o aluno…",
+    "loadError": "Não foi possível carregar o aluno. Tente novamente.",
+    "retry": "Tentar de novo",
+    "notFoundTitle": "Aluno não encontrado",
+    "notFoundDescription": "Este aluno não existe ou foi removido.",
+    "status": {
+      "active": "Ativa",
+      "archived": "Arquivada"
+    },
+    "ageValue_one": "{{count}} ano",
+    "ageValue_other": "{{count}} anos",
+    "header": {
+      "accessibility": "Acessibilidade: {{needs}}",
+      "activeClasses_one": "{{count}} turma ativa",
+      "activeClasses_other": "{{count}} turmas ativas"
+    },
+    "archived": {
+      "notice": "Cadastro arquivado em {{date}}.",
+      "reason": "Motivo: {{reason}}"
+    },
+    "yes": "Sim",
+    "no": "Não",
+    "accessibilityNeed": {
+      "visual": "Visual",
+      "hearing": "Auditiva",
+      "motor": "Motora",
+      "cognitive": "Cognitiva",
+      "other": "Outra"
+    },
+    "noAccessibilityNeed": "Nenhuma",
+    "personal": {
+      "title": "Dados pessoais",
+      "fullName": "Nome completo",
+      "birthDate": "Data de nascimento",
+      "age": "Idade",
+      "phone": "Telefone",
+      "email": "E-mail",
+      "education": "Escolaridade",
+      "hasSmartphone": "Tem smartphone",
+      "hasComputer": "Tem computador",
+      "howFoundUs": "Como conheceu o TEDI",
+      "emergencyContactName": "Contato de emergência",
+      "emergencyContactPhone": "Telefone de emergência",
+      "registeredBy": "Cadastrada por",
+      "registeredByValue": "{{name}} — {{date}}",
+      "registeredOn": "Em {{date}}"
+    },
+    "accessibility": {
+      "title": "Necessidades de acessibilidade",
+      "columns": {
+        "category": "Categoria",
+        "classNeeds": "O que a pessoa precisa",
+        "supportResource": "Recurso de apoio",
+        "registeredBy": "Registrado por"
+      },
+      "empty": "Nenhuma necessidade de acessibilidade registrada."
+    },
+    "enrollments": {
+      "title": "Matrículas",
+      "loading": "Carregando as matrículas…",
+      "loadError": "Não foi possível carregar as matrículas.",
+      "empty": "Nenhuma matrícula ainda.",
+      "columns": {
+        "class": "Turma",
+        "course": "Curso",
+        "edition": "Edição",
+        "status": "Situação",
+        "attendance": "Frequência"
+      },
+      "status": {
+        "active": "Ativa",
+        "dropped": "Desistente",
+        "completed": "Concluída"
+      }
+    },
+    "summary": {
+      "title": "Resumo",
+      "loading": "Carregando o resumo…",
+      "loadError": "Não foi possível carregar o resumo.",
+      "attendance": "Frequência",
+      "activeClasses": "Turmas ativas",
+      "completedCourses": "Cursos concluídos",
+      "firstEnrollment": "Primeira matrícula"
+    },
+    "courseHistory": {
+      "title": "Histórico de cursos",
+      "loading": "Carregando o histórico de cursos…",
+      "loadError": "Não foi possível carregar o histórico de cursos.",
+      "empty": "Nenhum curso ainda.",
+      "columns": {
+        "course": "Curso",
+        "status": "Situação"
+      },
+      "status": {
+        "completed": "Concluído",
+        "inProgress": "Cursando"
+      }
+    },
+    "record": {
+      "title": "Registro",
+      "registeredBy": "Cadastrada por",
+      "updatedAt": "Última atualização"
+    },
+    "actions": {
+      "enroll": "Matricular em turma",
+      "edit": "Editar dados",
+      "archive": "Arquivar aluno",
+      "unarchive": "Reativar aluno"
+    },
+    "form": {
+      "newTitle": "Novo aluno",
+      "editTitle": "Editar dados do aluno",
+      "close": "Fechar",
+      "cancel": "Cancelar",
+      "save": "Salvar aluno",
+      "saveChanges": "Salvar alterações",
+      "saving": "Salvando…",
+      "created": "Aluno cadastrado",
+      "updated": "Dados do aluno atualizados",
+      "loading": "Carregando os dados do aluno…",
+      "loadError": "Não foi possível carregar os dados do aluno. Feche e tente de novo.",
+      "notInformed": "Não informado",
+      "phonePlaceholder": "(11) 98888-1234",
+      "ageHint_one": "{{count}} ano",
+      "ageHint_other": "{{count}} anos",
+      "accessibilityNeed": "Necessidades de acessibilidade",
+      "accessibilityNeedHint": "Escolha uma ou mais. Deixe em branco se a pessoa não tiver nenhuma.",
+      "classNeeds": "O que a pessoa precisa em aula",
+      "noDiagnosisHint": "Registre a necessidade em aula, nunca o diagnóstico.",
+      "sections": {
+        "personal": "Dados pessoais",
+        "technology": "Uso de tecnologia",
+        "emergency": "Contato de emergência",
+        "accessibility": "Acessibilidade"
+      },
+      "educationLevels": {
+        "elementaryIncomplete": "Fundamental incompleto",
+        "elementaryComplete": "Fundamental completo",
+        "highSchoolIncomplete": "Médio incompleto",
+        "highSchoolComplete": "Médio completo",
+        "higherIncomplete": "Superior incompleto",
+        "higherComplete": "Superior completo"
+      },
+      "errors": {
+        "nameRequired": "Informe o nome completo.",
+        "nameTooLong": "Use no máximo {{nameMax}} caracteres.",
+        "nameServerInvalid": "Confira o nome.",
+        "birthDateRequired": "Informe a data de nascimento.",
+        "birthDateInvalid": "Informe uma data entre 01/01/1900 e hoje.",
+        "phoneInvalid": "Informe o telefone com DDD (10 a 13 dígitos).",
+        "emailInvalid": "Informe um e-mail válido.",
+        "emailTooLong": "Use no máximo {{emailMax}} caracteres.",
+        "emailInUse": "Este e-mail já está em uso por outra pessoa.",
+        "educationTooLong": "Use no máximo {{educationMax}} caracteres.",
+        "howFoundUsTooLong": "Use no máximo {{howFoundUsMax}} caracteres.",
+        "emergencyContactNameTooLong": "Use no máximo {{emergencyContactNameMax}} caracteres.",
+        "supportResourceTooLong": "Use no máximo {{supportResourceMax}} caracteres.",
+        "classNeedsTooLong": "Use no máximo {{classNeedsMax}} caracteres.",
+        "reasonTooLong": "Use no máximo {{reasonMax}} caracteres.",
+        "serverInvalid": "Confira este campo."
+      }
+    },
+    "archive": {
+      "title": "Arquivar aluno",
+      "warningTitle": "Arquivar tira o aluno das listagens ativas",
+      "warningDescription": "Matrículas e histórico de cursos continuam guardados. Só a coordenação pode arquivar e reativar (RN-27).",
+      "reason": "Motivo (opcional)",
+      "reasonHelp": "Fica registrado na ficha do aluno.",
+      "back": "Voltar",
+      "confirm": "Arquivar aluno",
+      "confirming": "Arquivando…",
+      "success": "Aluno arquivado"
+    },
+    "unarchive": {
+      "title": "Reativar aluno",
+      "description": "O aluno volta para as listagens ativas e pode ser matriculado de novo.",
+      "back": "Voltar",
+      "confirm": "Reativar aluno",
+      "confirming": "Reativando…",
+      "success": "Aluno reativado"
+    },
+    "actionErrors": {
+      "archived": "Este aluno está arquivado e não pode ser editado. Reative o aluno antes.",
+      "notFound": "Este aluno não existe mais.",
+      "hasActiveEnrollments": "Este aluno tem matrícula ativa. Encerre ou cancele a matrícula antes de arquivar.",
+      "network": "Sem conexão com o servidor. Tente de novo.",
+      "unknown": "Não foi possível concluir. Tente de novo."
+    }
+  },
+  "member": {
+    "routeTitle": "Membro",
+    "loading": "Carregando o membro…",
+    "loadError": "Não foi possível carregar o membro. Tente novamente.",
+    "retry": "Tentar de novo",
+    "notFoundTitle": "Membro não encontrado",
+    "notFoundDescription": "Este membro não existe ou foi removido.",
+    "backToList": "Voltar para Membros",
+    "breadcrumb": "Trilha de navegação",
+    "status": {
+      "active": "Ativa",
+      "inactive": "Inativa"
+    },
+    "chips": {
+      "ra": "RA {{ra}}"
+    },
+    "data": {
+      "title": "Dados do membro",
+      "fullName": "Nome completo",
+      "birthDate": "Data de nascimento",
+      "phone": "Telefone",
+      "personalEmail": "E-mail pessoal",
+      "address": "Endereço",
+      "city": "Cidade",
+      "state": "Estado (UF)",
+      "ra": "RA",
+      "department": "Departamento",
+      "mainFunction": "Função principal",
+      "course": "Curso da faculdade",
+      "className": "Turma da faculdade",
+      "semester": "Período",
+      "semesterValue": "{{count}}º",
+      "institutionalEmail": "E-mail institucional",
+      "cpf": "CPF",
+      "volunteerTerm": "Termo de voluntariado",
+      "role": "Perfil de acesso",
+      "status": "Status",
+      "joinedAt": "Entrada no projeto",
+      "exitDate": "Saída"
+    },
+    "record": {
+      "title": "Registro e permissões",
+      "approvedBy": "Cadastro aprovado por",
+      "approvedByValue": "{{name}} em {{date}}",
+      "approvedOn": "Em {{date}}"
+    },
+    "actions": {
+      "deactivate": "Inativar",
+      "edit": "Editar membro"
+    },
+    "edit": {
+      "title": "Editar membro",
+      "close": "Fechar",
+      "cancel": "Cancelar",
+      "save": "Salvar alterações",
+      "saving": "Salvando…",
+      "saved": "Dados de {{name}} atualizados.",
+      "dataTitle": "Dados do membro",
+      "loading": "Carregando os dados do membro…",
+      "loadError": "Não foi possível carregar os dados do membro.",
+      "loadForbidden": "Você não tem acesso aos dados deste membro.",
+      "loadNotFound": "Este membro não existe mais. Atualize a lista.",
+      "retry": "Tentar de novo",
+      "readOnly": "Os dados só podem ser editados de um membro ativo, com o cadastro aprovado.",
+      "summary": {
+        "name": "Nome",
+        "ra": "RA",
+        "email": "E-mail"
+      },
+      "sections": {
+        "personal": "Informações pessoais",
+        "academic": "Dados acadêmicos e institucionais"
+      },
+      "fields": {
+        "name": "Nome completo",
+        "birthDate": "Data de nascimento",
+        "phone": "Telefone",
+        "phonePlaceholder": "(11) 98123-4567",
+        "email": "E-mail pessoal",
+        "cpf": "CPF",
+        "cpfPlaceholder": "000.000.000-00",
+        "cpfHintMasked": "CPF atual: {{cpf}}. Preencha só para trocar.",
+        "cpfHint": "Preencha só para informar o CPF.",
+        "address": "Endereço",
+        "city": "Cidade",
+        "state": "Estado (UF)",
+        "statePlaceholder": "Selecione o estado",
+        "noState": "Não informar",
+        "ra": "RA",
+        "institutionalEmail": "E-mail institucional",
+        "course": "Curso da faculdade",
+        "semester": "Período",
+        "semesterHint": "O número do período.",
+        "className": "Turma da faculdade",
+        "department": "Departamento",
+        "departmentPlaceholder": "Selecione o departamento",
+        "departmentLoading": "Carregando departamentos…",
+        "departmentLocked": "Só a coordenação muda o departamento de um membro.",
+        "departmentsError": "Não foi possível carregar os departamentos.",
+        "mainFunction": "Função principal",
+        "joinedAt": "Entrada no projeto",
+        "volunteerTermUrl": "Link do termo de voluntariado",
+        "volunteerTermHint": "O link do termo assinado no Drive, começando com https://."
+      },
+      "errors": {
+        "nameRequired": "Informe o nome completo.",
+        "nameMax": "O nome pode ter no máximo {{nameMax}} caracteres.",
+        "nameInvalid": "O nome não foi aceito. Confira e tente de novo.",
+        "birthDateRequired": "Informe a data de nascimento.",
+        "birthDateInvalid": "Informe uma data de nascimento válida, entre 01/01/1900 e hoje.",
+        "phoneInvalid": "Informe o telefone com DDD.",
+        "emailInvalid": "Informe um e-mail pessoal válido.",
+        "emailInUse": "Este e-mail já é de outra pessoa.",
+        "cpfInvalid": "Informe um CPF válido, com 11 números.",
+        "addressMax": "O endereço pode ter no máximo {{addressMax}} caracteres.",
+        "cityMax": "A cidade pode ter no máximo {{cityMax}} caracteres.",
+        "stateInvalid": "Escolha um estado da lista.",
+        "raRequired": "Informe o RA.",
+        "raMax": "O RA pode ter no máximo {{raMax}} caracteres.",
+        "raInvalid": "O RA não foi aceito. Confira e tente de novo.",
+        "raInUse": "Este RA já é de outra pessoa.",
+        "institutionalEmailRequired": "Informe o e-mail institucional.",
+        "institutionalEmailInvalid": "Informe um e-mail institucional válido.",
+        "courseRequired": "Informe o curso da faculdade.",
+        "courseMax": "O curso pode ter no máximo {{courseMax}} caracteres.",
+        "courseInvalid": "O curso não foi aceito. Confira e tente de novo.",
+        "semesterRequired": "Informe o período.",
+        "semesterInvalid": "Informe um período de {{semesterMin}} a {{semesterMax}}.",
+        "classNameRequired": "Informe a turma da faculdade.",
+        "classNameMax": "A turma pode ter no máximo {{classNameMax}} caracteres.",
+        "classNameInvalid": "A turma não foi aceita. Confira e tente de novo.",
+        "departmentInvalid": "Escolha um departamento da lista.",
+        "departmentNotFound": "Este departamento não existe mais. Escolha outro.",
+        "departmentScope": "Só a coordenação muda o departamento de um membro.",
+        "mainFunctionRequired": "Informe a função principal.",
+        "mainFunctionMax": "A função principal pode ter no máximo {{mainFunctionMax}} caracteres.",
+        "mainFunctionInvalid": "A função principal não foi aceita. Confira e tente de novo.",
+        "joinedAtRequired": "Informe a data de entrada no projeto.",
+        "joinedAtInvalid": "Informe uma data entre 01/01/2000 e hoje.",
+        "volunteerTermUrlRequired": "Informe o link do termo de voluntariado. Ele pode ser trocado, mas não apagado.",
+        "volunteerTermUrlInvalid": "Informe um link que comece com https://.",
+        "volunteerTermUrlMax": "O link pode ter no máximo {{volunteerTermUrlMax}} caracteres."
+      },
+      "actionErrors": {
+        "forbidden": "Você não pode editar os dados deste membro.",
+        "notFound": "Este membro não existe mais. Atualize a lista.",
+        "noMemberProfile": "Esta conta não tem cadastro de membro para editar.",
+        "registrationNotApproved": "Só dá para editar um membro com o cadastro aprovado.",
+        "memberInactive": "Este membro está inativo e os dados dele não podem mais ser editados.",
+        "invalidData": "Algum dado não foi aceito. Confira os campos e tente de novo.",
+        "network": "Não foi possível conectar. Tente de novo.",
+        "unknown": "Não foi possível salvar. Tente de novo."
+      }
+    },
+    "deactivate": {
+      "title": "Inativar membro",
+      "close": "Fechar",
+      "back": "Voltar",
+      "confirm": "Inativar membro",
+      "confirming": "Inativando…",
+      "warningTitle": "{{name}} deixa de participar do projeto",
+      "warningDescription": "Sai das opções de Nova alocação e perde o acesso ao sistema. O que já fez no projeto continua registrado.",
+      "exitDate": "Data de saída",
+      "reason": "Motivo da saída",
+      "reasonHelp": "Aparece na lista de membros. Não escreva informações de saúde nem diagnósticos.",
+      "note": "Observação (opcional)",
+      "noteHelp": "Fica guardada, mas não aparece em nenhuma tela. Não escreva informações de saúde nem diagnósticos.",
+      "success": "Inativação de {{name}} registrada.",
+      "errors": {
+        "exitDateRequired": "Informe a data de saída.",
+        "exitDateInvalid": "Informe uma data entre 01/01/2000 e hoje.",
+        "exitDateBeforeJoinedAt": "A saída não pode ser antes da entrada no projeto.",
+        "reasonRequired": "Informe o motivo da saída.",
+        "reasonMax": "O motivo pode ter no máximo {{reasonMax}} caracteres.",
+        "noteMax": "A observação pode ter no máximo {{noteMax}} caracteres."
+      },
+      "actionErrors": {
+        "ownAccount": "Você não pode inativar a própria conta.",
+        "lastCoordinator": "Esta é a última coordenação ativa. Promova outra pessoa a Coordenação antes de inativá-la.",
+        "alreadyInactive": "Este membro já está inativo. Atualize a lista.",
+        "noMemberProfile": "Esta conta não tem cadastro de membro para inativar.",
+        "registrationNotApproved": "Só dá para inativar um membro com o cadastro aprovado.",
+        "forbidden": "Você não pode inativar este membro.",
+        "notFound": "Este membro não existe mais. Atualize a lista.",
+        "invalidData": "Algum dado não foi aceito. Confira os campos e tente de novo.",
+        "network": "Não foi possível conectar. Tente de novo.",
+        "unknown": "Não foi possível inativar. Tente de novo."
+      }
+    }
+  },
+  "students": {
+    "title_one": "Alunos ({{count}})",
+    "title_other": "Alunos ({{count}})",
+    "search": "Buscar aluno",
+    "searchPlaceholder": "Buscar aluno por nome, e-mail ou telefone…",
+    "filters": {
+      "class": "Turma",
+      "situation": "Situação",
+      "accessibility": "Acessibilidade",
+      "allFeminine": "Todas",
+      "anyAccessibility": "Qualquer necessidade",
+      "accessibilityOff": "Com Turma ou Situação, o filtro de acessibilidade não se aplica."
+    },
+    "situation": {
+      "enrolled": "Matriculado",
+      "not_enrolled": "Sem turma"
+    },
+    "columns": {
+      "name": "Nome",
+      "age": "Idade",
+      "class": "Turma",
+      "situation": "Situação",
+      "contact": "Contato",
+      "actions": "Ações"
+    },
+    "loading": "Carregando os alunos…",
+    "error": "Não foi possível carregar os alunos",
+    "retry": "Tentar de novo",
+    "empty": "Nenhum aluno ainda",
+    "noResults": "Nenhum aluno encontrado com esses filtros",
+    "clear": "Limpar filtros",
+    "summary": "Mostrando {{shown}} de {{total}} alunos",
+    "pagination": "Páginas da lista de alunos",
+    "previous": "Página anterior",
+    "next": "Próxima página",
+    "page": "Página {{page}}",
+    "create": "+ Novo aluno",
+    "row": {
+      "edit": "Editar dados de {{name}}",
+      "archive": "Arquivar {{name}}"
+    }
+  }
+}
